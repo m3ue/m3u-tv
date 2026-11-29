@@ -20,6 +20,7 @@ import 'package:m3u_tv/shared/app_icons.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/app_menu_dialog.dart';
 import 'package:m3u_tv/shared/app_modal.dart';
+import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/gradient_border_effect.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
 import 'package:material_ui/material_ui.dart';
@@ -502,7 +503,7 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
         unawaited(_handleClose());
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF09090b),
+        backgroundColor: AppPaletteTheme.of(context).background,
         body: SafeArea(
           child: Listener(
             behavior: HitTestBehavior.translucent,

@@ -15,6 +15,7 @@ import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/epg_service.dart';
 import 'package:m3u_tv/services/view_settings_service.dart'
     show ChannelColumnLayout, EpgPreviewPlayback, EpgStartView, OptimizeFor;
+import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/cached_media_thumbnail.dart';
 import 'package:m3u_tv/shared/catchup_badge.dart';
 import 'package:m3u_tv/shared/channel_rows.dart';
@@ -1948,7 +1949,6 @@ class _CursorRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     return IgnorePointer(
       child: CustomPaint(
         key: const ValueKey('timeline-cursor'),
@@ -1958,7 +1958,7 @@ class _CursorRing extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
-            colors: [colorScheme.primary, colorScheme.secondary],
+            colors: focusGradientColors(context),
           ),
         ),
       ),

@@ -27,7 +27,7 @@ import 'package:m3u_tv/services/sports_models.dart';
 import 'package:m3u_tv/services/view_settings_service.dart';
 import 'package:m3u_tv/shared/app_callout.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
-import 'package:m3u_tv/shared/app_page_route.dart' show kAppPageBackground;
+import 'package:m3u_tv/shared/app_page_route.dart' show appPageBackground;
 import 'package:m3u_tv/shared/channel_context.dart';
 import 'package:m3u_tv/shared/channel_grid_tile.dart';
 import 'package:m3u_tv/shared/channel_sort.dart';
@@ -700,8 +700,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          kAppPageBackground.withValues(alpha: 0.7),
-                          kAppPageBackground.withValues(alpha: 0),
+                          appPageBackground(context).withValues(alpha: 0.7),
+                          appPageBackground(context).withValues(alpha: 0),
                         ],
                       ),
                     ),

@@ -1,10 +1,11 @@
 import 'package:dpad/dpad.dart';
+import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A [DpadEffect] that paints an animated gradient border on focus.
 ///
-/// The gradient runs from [ColorScheme.primary] at the top-right corner to
-/// [ColorScheme.secondary] at the bottom-left, fading in/out on focus state.
+/// The gradient runs through the active palette's [focusGradientColors]
+/// from the top-right corner to the bottom-left, fading in/out on focus state.
 class GradientBorderEffect extends DpadEffect {
   const GradientBorderEffect({
     this.borderRadius = const BorderRadius.all(Radius.circular(12)),
@@ -18,7 +19,7 @@ class GradientBorderEffect extends DpadEffect {
 
   @override
   Widget build(BuildContext context, DpadFocusState state, Widget child) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = focusGradientColors(context);
     return Stack(
       fit: StackFit.passthrough,
       children: [
@@ -35,7 +36,7 @@ class GradientBorderEffect extends DpadEffect {
                   gradient: LinearGradient(
                     begin: Alignment.topRight,
                     end: Alignment.bottomLeft,
-                    colors: [scheme.primary, scheme.secondary],
+                    colors: colors,
                   ),
                 ),
               ),

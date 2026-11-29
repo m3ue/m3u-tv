@@ -107,7 +107,7 @@ class ChannelGridTile extends StatelessWidget {
                         ),
                         child: Icon(
                           Icons.star,
-                          color: Colors.white,
+                          color: colorScheme.onPrimary,
                           size: 14 * scale,
                         ),
                       ),

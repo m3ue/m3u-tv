@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,15 +30,13 @@ class FrostedSurface extends StatelessWidget {
   final double borderAlpha;
   final EdgeInsetsGeometry? padding;
 
-  static const Color _tint = Color(0xFF09090b);
-
   @override
   Widget build(BuildContext context) {
     final blur = ImageQualityScope.allowsBlurOf(context);
     final panel = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: _tint.withValues(
+        color: AppPaletteTheme.of(context).background.withValues(
           alpha: blur || tintAlpha >= 0.85 ? tintAlpha : 0.85,
         ),
         borderRadius: borderRadius,
