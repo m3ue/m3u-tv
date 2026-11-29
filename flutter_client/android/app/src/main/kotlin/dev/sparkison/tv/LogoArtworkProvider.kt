@@ -12,13 +12,16 @@ import android.graphics.RectF
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 
 /**
  * Channel logos for Android Auto's lists. Those draw every icon as a square
@@ -87,11 +90,24 @@ class LogoArtworkProvider : ContentProvider() {
         private const val CACHE_DIR = "car_logos"
         private const val CARDS_PATH = "cards"
         private const val CARDS_DIR = "home_screen_cards"
+        private const val CARD_FAILURES_DIR = "home_screen_card_failures"
         private const val CARD_WIDTH = 640
         private const val CARD_HEIGHT = 360
         private const val CARD_BACKGROUND = 0xFF15171C.toInt()
         private const val SIZE = 256
         private const val TIMEOUT_MS = 10_000
+
+        // Logos are small; anything past this is the wrong URL, and reading
+        // it whole would spike memory.
+        private const val MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+        // A card is drawn again after this, in case a provider replaced the
+        // logo behind the same URL (or a game card is missing a team).
+        private val CARD_MAX_AGE_MS = TimeUnit.DAYS.toMillis(7)
+
+        // A card none of whose logos could be fetched isn't tried again
+        // before this, so a dead URL doesn't hold up every refresh.
+        private val CARD_RETRY_MS = TimeUnit.HOURS.toMillis(6)
 
         // Keeps the logo clear of the rounded corners the car draws.
         private const val INSET_FRACTION = 0.1f
@@ -106,7 +122,14 @@ class LogoArtworkProvider : ContentProvider() {
                 connection.instanceFollowRedirects = true
                 try {
                     if (connection.responseCode >= 400) return null
-                    val bytes = connection.inputStream.use { it.readBytes() }
+                    if (connection.contentLengthLong > MAX_IMAGE_BYTES) {
+                        Log.w(TAG, "Logo skipped: ${connection.contentLengthLong} bytes")
+                        return null
+                    }
+                    val bytes = connection.inputStream.use { readCapped(it) } ?: run {
+                        Log.w(TAG, "Logo skipped: over $MAX_IMAGE_BYTES bytes")
+                        return null
+                    }
                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
                     var sample = 1
@@ -128,6 +151,18 @@ class LogoArtworkProvider : ContentProvider() {
             } catch (error: IllegalArgumentException) {
                 Log.w(TAG, "Bad logo URL", error)
                 null
+            }
+        }
+
+        /** [input] whole, or null once it passes [MAX_IMAGE_BYTES]. */
+        private fun readCapped(input: InputStream): ByteArray? {
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(8 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) return out.toByteArray()
+                if (out.size() + read > MAX_IMAGE_BYTES) return null
+                out.write(buffer, 0, read)
             }
         }
 
@@ -164,25 +199,44 @@ class LogoArtworkProvider : ContentProvider() {
         internal fun cardFile(context: Context, key: String): File =
             File(File(context.filesDir, CARDS_DIR).apply { mkdirs() }, "$key.png")
 
-        /** The `content://` URI the launcher reads card [key] from. */
-        internal fun cardUri(context: Context, key: String): Uri = Uri.Builder()
+        private fun failureFile(context: Context, key: String): File =
+            File(File(context.cacheDir, CARD_FAILURES_DIR).apply { mkdirs() }, key)
+
+        /**
+         * The `content://` URI the launcher reads card [key] from. [version]
+         * (when it was drawn) only changes the URI, so a redrawn card is a
+         * changed card and the launcher reads it again; [openFile] ignores it.
+         */
+        internal fun cardUri(context: Context, key: String, version: Long): Uri = Uri.Builder()
             .scheme("content")
             .authority("${context.packageName}.logos")
             .appendPath(CARDS_PATH)
             .appendPath("$key.png")
+            .appendQueryParameter("v", version.toString())
             .build()
 
         /**
          * Draws [urls] (a channel's logo, or a game's two teams) side by side
          * on a dark 16:9 card, once: home screen cards are landscape and
-         * cropped to fill, which cut wide and square logos apart. False when
-         * no logo can be fetched.
+         * cropped to fill, which cut wide and square logos apart. Drawn
+         * again once [CARD_MAX_AGE_MS] old, keeping the old one if that
+         * fails. The card's version for [cardUri], or null when there's no
+         * card (no logo could be fetched, lately).
          */
-        internal fun writeCard(context: Context, key: String, urls: List<String>): Boolean {
+        internal fun writeCard(context: Context, key: String, urls: List<String>): Long? {
             val file = cardFile(context, key)
-            if (file.exists()) return true
+            val now = System.currentTimeMillis()
+            val existing = file.lastModified().takeIf { it > 0L }
+            if (existing != null && now - existing < CARD_MAX_AGE_MS) return existing
+            val failure = failureFile(context, key)
+            if (failure.exists() && now - failure.lastModified() < CARD_RETRY_MS) return existing
             val logos = urls.mapNotNull { download(it) }.filter { it.width > 0 && it.height > 0 }
-            if (logos.isEmpty()) return false
+            if (logos.isEmpty()) {
+                // Empty marker; its time is when this last failed.
+                failure.writeBytes(ByteArray(0))
+                return existing
+            }
+            failure.delete()
             val card = Bitmap.createBitmap(CARD_WIDTH, CARD_HEIGHT, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(card)
             canvas.drawColor(CARD_BACKGROUND)
@@ -199,16 +253,25 @@ class LogoArtworkProvider : ContentProvider() {
                 val top = (CARD_HEIGHT - height) / 2f
                 canvas.drawBitmap(logo, null, RectF(left, top, left + width, top + height), paint)
             }
+            logos.forEach(Bitmap::recycle)
             val temp = File(file.parentFile, "$key.tmp")
             temp.outputStream().use { card.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            card.recycle()
             if (!temp.renameTo(file)) temp.delete()
-            return file.exists()
+            return file.lastModified().takeIf { it > 0L }
         }
 
-        /** Removes the drawn cards whose keys aren't in [keep]. */
+        /**
+         * Removes the drawn cards whose keys aren't in [keep], and failure
+         * markers that no longer hold anything back.
+         */
         internal fun pruneCards(context: Context, keep: Set<String>) {
             File(context.filesDir, CARDS_DIR).listFiles()?.forEach { file ->
                 if (file.name.removeSuffix(".png") !in keep) file.delete()
+            }
+            val now = System.currentTimeMillis()
+            File(context.cacheDir, CARD_FAILURES_DIR).listFiles()?.forEach { file ->
+                if (file.name !in keep && now - file.lastModified() >= CARD_RETRY_MS) file.delete()
             }
         }
 

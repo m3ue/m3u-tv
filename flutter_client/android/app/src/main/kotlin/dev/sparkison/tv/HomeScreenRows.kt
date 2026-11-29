@@ -411,9 +411,10 @@ internal object HomeScreenRows {
     private fun cardUri(context: Context, logos: List<String>, cardKeys: MutableSet<String>): Uri? {
         if (logos.isEmpty()) return null
         val cardKey = LogoArtworkProvider.keyFor(logos.joinToString("|"))
-        if (!LogoArtworkProvider.writeCard(context, cardKey, logos)) return null
+        // Kept from pruning even without a card, so its failure marker stays.
         cardKeys += cardKey
-        return LogoArtworkProvider.cardUri(context, cardKey)
+        val version = LogoArtworkProvider.writeCard(context, cardKey, logos) ?: return null
+        return LogoArtworkProvider.cardUri(context, cardKey, version)
     }
 
     @SuppressLint("RestrictedApi")

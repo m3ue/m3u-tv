@@ -67,13 +67,17 @@ class HomeScreenRefreshWorker(
         private const val TAG = "HomeScreenRefresh"
         private const val PERIODIC_WORK = "home_screen_rows_periodic"
         private const val NEXT_WORK = "home_screen_rows_next"
-        private const val PERIODIC_MINUTES = 30L
+        // A fallback: the programme-boundary run below keeps On Now and
+        // Sports current, and the app writes Continue Watching itself.
+        private const val PERIODIC_MINUTES = 60L
         private const val COLLECT_TIMEOUT_MS = 90_000L
 
         // A programme boundary refresh waits a little past the end, so the
         // guide already lists the next one as airing.
         private const val BOUNDARY_SLACK_MS = 30_000L
-        private const val MIN_DELAY_MS = 60_000L
+        // Channels whose programmes end a minute or two apart would
+        // otherwise start the engine for each one.
+        private val MIN_DELAY_MS = TimeUnit.MINUTES.toMillis(5)
 
         private val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -92,7 +96,9 @@ class HomeScreenRefreshWorker(
             }
             workManager.enqueueUniquePeriodicWork(
                 PERIODIC_WORK,
-                ExistingPeriodicWorkPolicy.KEEP,
+                // Not KEEP: that would leave installs on the old interval.
+                // UPDATE changes it in place without resetting the timer.
+                ExistingPeriodicWorkPolicy.UPDATE,
                 PeriodicWorkRequestBuilder<HomeScreenRefreshWorker>(PERIODIC_MINUTES, TimeUnit.MINUTES)
                     .setConstraints(constraints)
                     .build(),
