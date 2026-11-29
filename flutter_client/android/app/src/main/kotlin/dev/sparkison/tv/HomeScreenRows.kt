@@ -6,7 +6,8 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import android.util.Log
 import androidx.tvprovider.media.tv.ChannelLogoUtils
@@ -48,6 +49,7 @@ internal object HomeScreenRows {
         TvContractCompat.PreviewPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,
     )
     private const val REMOVED_KEY = "removed_watch_next"
+    private const val LOGO_SIZE_PX = 256
 
     const val ACTION_OPEN = "dev.sparkison.tv.action.HOME_SCREEN_OPEN"
     private const val EXTRA_PREFIX = "home_screen."
@@ -68,6 +70,7 @@ internal object HomeScreenRows {
             Log.w(TAG, "Watch Next update failed", error)
         }
         val channels = (payload["channels"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
+        var allSynced = true
         for (row in channels) {
             val id = row["id"] as? String ?: continue
             try {
@@ -90,10 +93,13 @@ internal object HomeScreenRows {
                     }
                 }
             } catch (error: RuntimeException) {
+                allSynced = false
                 Log.w(TAG, "$id update failed", error)
             }
         }
-        LogoArtworkProvider.pruneCards(context, cardKeys)
+        // A channel that failed partway still lists cards it didn't get to
+        // report, so pruning then would leave the launcher blank art.
+        if (allSynced) LogoArtworkProvider.pruneCards(context, cardKeys)
     }
 
     // -------------------------------------------------------------------------
@@ -449,13 +455,13 @@ internal object HomeScreenRows {
             if (existing.displayName != title) {
                 resolver.update(TvContractCompat.buildChannelUri(existing.id), values, null, null)
             }
+            // Channels made before the logo was drawn correctly have none.
+            storeLogoOnce(context, existing.id)
             return existing.id
         }
         val uri = resolver.insert(TvContractCompat.Channels.CONTENT_URI, values) ?: return null
         val channelId = ContentUris.parseId(uri)
-        BitmapFactory.decodeResource(context.resources, R.mipmap.launcher_icon)?.let { icon ->
-            ChannelLogoUtils.storeChannelLogo(context, channelId, icon)
-        }
+        storeLogoOnce(context, channelId)
         // Only the app's first channel is shown without asking; the launcher
         // lists any others for the viewer to turn on.
         try {
@@ -464,6 +470,31 @@ internal object HomeScreenRows {
             Log.w(TAG, "Couldn't show the $id channel", error)
         }
         return channelId
+    }
+
+    /**
+     * Gives channel [channelId] the app icon as its logo, unless it already
+     * has one. The icon is an adaptive icon on every version this runs on
+     * (26+), which `BitmapFactory` can't decode, so it is drawn instead, in
+     * the device's icon shape.
+     */
+    private fun storeLogoOnce(context: Context, channelId: Long) {
+        if (hasLogo(context, channelId)) return
+        val icon = context.packageManager.getApplicationIcon(context.applicationInfo)
+        val bitmap = Bitmap.createBitmap(LOGO_SIZE_PX, LOGO_SIZE_PX, Bitmap.Config.ARGB_8888)
+        icon.setBounds(0, 0, LOGO_SIZE_PX, LOGO_SIZE_PX)
+        icon.draw(Canvas(bitmap))
+        val saved = ChannelLogoUtils.storeChannelLogo(context, channelId, bitmap)
+        bitmap.recycle()
+        if (!saved) Log.w(TAG, "Channel $channelId: logo not stored")
+    }
+
+    private fun hasLogo(context: Context, channelId: Long): Boolean = try {
+        context.contentResolver
+            .openAssetFileDescriptor(TvContractCompat.buildChannelLogoUri(channelId), "r")
+            ?.use { true } ?: false
+    } catch (error: java.io.FileNotFoundException) {
+        false
     }
 
     @SuppressLint("RestrictedApi")
