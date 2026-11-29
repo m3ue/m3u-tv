@@ -60,6 +60,12 @@ class PlaybackSettingsPage extends StatelessWidget {
   bool get _showBackgroundAudioToggle =>
       HostPlatform.isIOS || (HostPlatform.isAndroid && !isTv);
 
+  // Phones and tablets have no floating player (they use the system PiP),
+  // so there is nothing for Back to minimize to. Matches AppShell's
+  // _isNativeMobile: native iOS/Android that isn't a TV.
+  bool get _showBackMinimizesToggle =>
+      isTv || !(HostPlatform.isIOS || HostPlatform.isAndroid);
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -79,6 +85,7 @@ class PlaybackSettingsPage extends StatelessWidget {
               showRefreshRate: _showRefreshRateToggle,
               showDeinterlace: _showDeinterlaceToggle,
               showBackgroundAudio: _showBackgroundAudioToggle,
+              showBackMinimizes: _showBackMinimizesToggle,
               onHandleTopLevelBack: onHandleTopLevelBack,
             ),
           ),
@@ -255,6 +262,7 @@ class PlayerSettingsGroup extends StatelessWidget {
     required this.showRefreshRate,
     required this.showDeinterlace,
     this.showBackgroundAudio = false,
+    this.showBackMinimizes = true,
     this.onHandleTopLevelBack,
   });
 
@@ -264,6 +272,7 @@ class PlayerSettingsGroup extends StatelessWidget {
   final bool showRefreshRate;
   final bool showDeinterlace;
   final bool showBackgroundAudio;
+  final bool showBackMinimizes;
   final bool Function()? onHandleTopLevelBack;
 
   @override
@@ -330,13 +339,14 @@ class PlayerSettingsGroup extends StatelessWidget {
           value: service.hideOverlayOnStartSync,
           onChanged: service.setHideOverlayOnStart,
         ),
-        SettingsSwitchRow(
-          title: l.settingsBackMinimizesPlayer,
-          subtitle: l.settingsBackMinimizesPlayerHint,
-          icon: Icons.picture_in_picture_alt_outlined,
-          value: service.backMinimizesPlayerSync,
-          onChanged: service.setBackMinimizesPlayer,
-        ),
+        if (showBackMinimizes)
+          SettingsSwitchRow(
+            title: l.settingsBackMinimizesPlayer,
+            subtitle: l.settingsBackMinimizesPlayerHint,
+            icon: Icons.picture_in_picture_alt_outlined,
+            value: service.backMinimizesPlayerSync,
+            onChanged: service.setBackMinimizesPlayer,
+          ),
         if (showBackgroundAudio)
           SettingsSwitchRow(
             title: l.settingsBackgroundAudio,

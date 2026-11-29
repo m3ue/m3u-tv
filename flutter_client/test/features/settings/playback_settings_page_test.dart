@@ -16,6 +16,7 @@ void main() {
     bool showHdr = true,
     bool showRefreshRate = true,
     bool showDeinterlace = true,
+    bool showBackMinimizes = true,
   }) async {
     await tester.pumpWidget(
       Dpad(
@@ -32,6 +33,7 @@ void main() {
                   showHdr: showHdr,
                   showRefreshRate: showRefreshRate,
                   showDeinterlace: showDeinterlace,
+                  showBackMinimizes: showBackMinimizes,
                 ),
               ),
             ),
@@ -104,5 +106,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(service.hideOverlayOnStartSync, isTrue);
+  });
+
+  testWidgets('Back minimizes is hidden where there is no floating player', (
+    tester,
+  ) async {
+    var l = await pump(tester);
+    expect(find.text(l.settingsBackMinimizesPlayer), findsOneWidget);
+
+    l = await pump(tester, showBackMinimizes: false);
+    expect(find.text(l.settingsBackMinimizesPlayer), findsNothing);
   });
 }

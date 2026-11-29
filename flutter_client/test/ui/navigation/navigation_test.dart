@@ -2837,6 +2837,26 @@ void main() {
       },
     );
 
+    for (final deviceType in [DeviceType.phone, DeviceType.tablet]) {
+      testWidgets(
+        'on $deviceType there is no floating player, even with Back set to '
+        'minimize, so the system PiP keeps working',
+        (tester) async {
+          final appState = await connectedAppState();
+          addTearDown(appState.dispose);
+          await appState.viewSettingsService.setBackMinimizesPlayer(true);
+          await openPlayer(tester, appState, deviceType: deviceType);
+
+          expect(
+            tester.widget<PlayerScreen>(find.byType(PlayerScreen)).onMinimize,
+            isNull,
+          );
+          expect(find.byTooltip('Minimize'), findsNothing);
+          await tester.pumpWidget(const SizedBox.shrink());
+        },
+      );
+    }
+
     testWidgets(
       'the Minimize button floats the player; Now Playing brings it back, '
       'and Stop closes it',

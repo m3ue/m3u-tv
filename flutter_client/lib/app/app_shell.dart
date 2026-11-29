@@ -1147,6 +1147,11 @@ class AppShellState extends ConsumerState<AppShell>
         : _contentFocusNode.focusedChild;
   }
 
+  /// iOS/Android phones and tablets (not Android TV or mobile web), which
+  /// get no floating player and rely on the system PiP instead.
+  bool get _isNativeMobile =>
+      !HostPlatform.isWeb && isTouchDeviceType(widget.deviceType);
+
   /// Shrinks the full-screen player to a floating window over the app, still
   /// playing, and hands focus back to where it was before the player opened.
   void _minimizePlayer() {
@@ -2637,7 +2642,9 @@ class AppShellState extends ConsumerState<AppShell>
                 unawaited(_systemUiPolicy.applyBrowsing());
               },
               onClose: _closePlayer,
-              onMinimize: _minimizePlayer,
+              // Phones and tablets use the system PiP instead: the floating
+              // window is too small there and blocks auto-PiP while shown.
+              onMinimize: _isNativeMobile ? null : _minimizePlayer,
               minimized: playerFloating,
               backController: _playerBackController,
               // Through the shared echo guard: the player handles the key
