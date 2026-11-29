@@ -9,6 +9,7 @@ import 'package:flutter/services.dart'
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/view_settings_service.dart' show OptimizeFor;
 import 'package:m3u_tv/shared/app_button.dart' show kStadiumFocusEffects;
+import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/gradient_border_effect.dart';
 import 'package:m3u_tv/shared/hover_scroll_arrows.dart';
@@ -400,7 +401,7 @@ class _InlineMediaSearchFieldState extends State<InlineMediaSearchField> {
                     gradient: LinearGradient(
                       begin: Alignment.topRight,
                       end: Alignment.bottomLeft,
-                      colors: [colorScheme.primary, colorScheme.secondary],
+                      colors: focusGradientColors(context),
                     ),
                   ),
                 ),
@@ -2391,7 +2392,7 @@ class _MediaPreviewCardState extends State<MediaPreviewCard>
                       ),
                       child: Icon(
                         Icons.star,
-                        color: Colors.white,
+                        color: colorScheme.onPrimary,
                         size: 14 * scale,
                       ),
                     ),

@@ -2,9 +2,10 @@ import 'dart:async';
 
 import 'package:dpad/dpad.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/navigation/route_names.dart';
+import 'package:m3u_tv/shared/app_logo.dart';
+import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/gradient_border_effect.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
 import 'package:m3u_tv/shared/media_browsing_widgets.dart';
@@ -125,11 +126,7 @@ class NavigationSidebar extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        SvgPicture.asset(
-                          'assets/icons/logo.svg',
-                          width: 36 * scale,
-                          height: 36 * scale,
-                        ),
+                        AppLogo(size: 36 * scale),
                         if (expanded) ...[
                           const SizedBox(width: 12),
                           Text(
@@ -629,7 +626,9 @@ class _SidebarDestinationItemState extends State<SidebarDestinationItem> {
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [colorScheme.secondary, colorScheme.primary],
+                          colors: focusGradientColors(
+                            context,
+                          ).reversed.toList(),
                         ),
                       ),
                     ),
@@ -655,10 +654,7 @@ class _SidebarDestinationItemState extends State<SidebarDestinationItem> {
                         gradient: LinearGradient(
                           begin: Alignment.topRight,
                           end: Alignment.bottomLeft,
-                          colors: [
-                            colorScheme.primary,
-                            colorScheme.secondary,
-                          ],
+                          colors: focusGradientColors(context),
                         ),
                       ),
                     ),

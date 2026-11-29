@@ -3878,6 +3878,90 @@ abstract class AppLocalizations {
   /// **'Very Large'**
   String get settingsFontSizeVeryLarge;
 
+  /// No description provided for @settingsColorTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Color theme'**
+  String get settingsColorTheme;
+
+  /// No description provided for @settingsColorThemePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get settingsColorThemePreview;
+
+  /// No description provided for @settingsColorThemePresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get settingsColorThemePresets;
+
+  /// No description provided for @settingsColorThemeTv.
+  ///
+  /// In en, this message translates to:
+  /// **'M3U TV'**
+  String get settingsColorThemeTv;
+
+  /// No description provided for @settingsColorThemeEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'M3U Editor'**
+  String get settingsColorThemeEditor;
+
+  /// No description provided for @settingsColorThemeProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'M3U Proxy'**
+  String get settingsColorThemeProxy;
+
+  /// No description provided for @settingsColorThemeOled.
+  ///
+  /// In en, this message translates to:
+  /// **'OLED Black'**
+  String get settingsColorThemeOled;
+
+  /// No description provided for @settingsColorThemeDracula.
+  ///
+  /// In en, this message translates to:
+  /// **'Dracula'**
+  String get settingsColorThemeDracula;
+
+  /// No description provided for @settingsColorThemeCyberpunk.
+  ///
+  /// In en, this message translates to:
+  /// **'Cyberpunk'**
+  String get settingsColorThemeCyberpunk;
+
+  /// No description provided for @settingsColorFocusBorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus border'**
+  String get settingsColorFocusBorder;
+
+  /// No description provided for @settingsColorPrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary'**
+  String get settingsColorPrimary;
+
+  /// No description provided for @settingsColorSecondary.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary'**
+  String get settingsColorSecondary;
+
+  /// No description provided for @settingsColorSurface.
+  ///
+  /// In en, this message translates to:
+  /// **'Surface'**
+  String get settingsColorSurface;
+
+  /// No description provided for @settingsColorCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get settingsColorCard;
+
   /// No description provided for @personDetailsFilmography.
   ///
   /// In en, this message translates to:

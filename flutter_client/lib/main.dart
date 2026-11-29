@@ -34,6 +34,7 @@ import 'package:m3u_tv/services/persistent_store.dart';
 import 'package:m3u_tv/services/production_storage.dart';
 import 'package:m3u_tv/services/view_settings_service.dart';
 import 'package:m3u_tv/services/window_state_service.dart';
+import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/desktop_back_key.dart';
 import 'package:m3u_tv/shared/gradient_border_effect.dart';
 import 'package:m3u_tv/shared/host_platform.dart';
@@ -141,6 +142,7 @@ Future<void> main([List<String> args = const []]) async {
   // reads below and the start page already reflect them.
   await appState.viewSettingsService.loadManagedSettings();
   await appState.viewSettingsService.fontSize();
+  await appState.viewSettingsService.colorPalette();
   await Future.wait([
     appState.viewSettingsService.rememberMediaSort(),
     appState.viewSettingsService.vodSortOption(),
@@ -254,7 +256,7 @@ bool get _isDesktop => HostPlatform.isDesktop;
 ///
 /// On macOS this also hides the native titlebar and lets app content extend
 /// under the traffic lights (the "hidden inline titlebar" look). AppShell
-/// paints the app's background color (0xFF09090b) into a DragToMoveArea + top
+/// paints the active palette's background color into a DragToMoveArea + top
 /// inset for macOS desktop so the window stays draggable, the titlebar reads
 /// as a solid bar, and the sidebar logo doesn't sit under the traffic lights.
 ///
@@ -541,11 +543,13 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    const primary = Color(0xFF4f39f6);
-    const secondary = Color(0xFFec003f);
-    const background = Color(0xFF09090b);
-    const card = Color(0xFF18181b);
-    const elevated = Color(0xFF18181b);
+    final palette =
+        widget.appState?.viewSettingsService.colorPaletteSync ?? AppPalette.tv;
+    final primary = palette.primary;
+    final secondary = palette.secondary;
+    final background = palette.background;
+    final card = palette.card;
+    final elevated = palette.elevated;
     final locale = widget.appState?.locale;
 
     return MaterialApp.router(
@@ -674,6 +678,7 @@ class _MyAppState extends State<MyApp> {
         useMaterial3: true,
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         scaffoldBackgroundColor: Colors.transparent,
+        extensions: [AppPaletteTheme(palette)],
         colorScheme:
             ColorScheme.fromSeed(
               seedColor: primary,
@@ -682,7 +687,7 @@ class _MyAppState extends State<MyApp> {
               primary: primary,
               error: const Color(0xFFff0033),
               onError: Colors.white,
-              onPrimary: Colors.white,
+              onPrimary: palette.onPrimary,
               secondary: secondary,
               surface: background,
               surfaceContainerLowest: background,
@@ -705,14 +710,17 @@ class _MyAppState extends State<MyApp> {
         ),
         // Neutral card, text first, matching the push toasts in
         // shared/notification_toast.dart
-        snackBarTheme: const SnackBarThemeData(
+        snackBarTheme: SnackBarThemeData(
           backgroundColor: card,
-          contentTextStyle: TextStyle(color: Color(0xFFEDEDED), fontSize: 15),
-          actionTextColor: Color(0xFFEDEDED),
+          contentTextStyle: const TextStyle(
+            color: Color(0xFFEDEDED),
+            fontSize: 15,
+          ),
+          actionTextColor: const Color(0xFFEDEDED),
           elevation: 6,
           behavior: SnackBarBehavior.floating,
-          insetPadding: EdgeInsets.all(16),
-          shape: RoundedRectangleBorder(
+          insetPadding: const EdgeInsets.all(16),
+          shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(12)),
           ),
         ),

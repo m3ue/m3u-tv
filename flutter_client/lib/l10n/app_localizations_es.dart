@@ -2252,6 +2252,48 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsFontSizeVeryLarge => 'Muy grande';
 
   @override
+  String get settingsColorTheme => 'Tema de color';
+
+  @override
+  String get settingsColorThemePreview => 'Vista previa';
+
+  @override
+  String get settingsColorThemePresets => 'Predefinidos';
+
+  @override
+  String get settingsColorThemeTv => 'M3U TV';
+
+  @override
+  String get settingsColorThemeEditor => 'M3U Editor';
+
+  @override
+  String get settingsColorThemeProxy => 'M3U Proxy';
+
+  @override
+  String get settingsColorThemeOled => 'Negro OLED';
+
+  @override
+  String get settingsColorThemeDracula => 'Drácula';
+
+  @override
+  String get settingsColorThemeCyberpunk => 'Cyberpunk';
+
+  @override
+  String get settingsColorFocusBorder => 'Borde de enfoque';
+
+  @override
+  String get settingsColorPrimary => 'Primario';
+
+  @override
+  String get settingsColorSecondary => 'Secundario';
+
+  @override
+  String get settingsColorSurface => 'Superficie';
+
+  @override
+  String get settingsColorCard => 'Tarjeta';
+
+  @override
   String get personDetailsFilmography => 'Filmografía';
 
   @override

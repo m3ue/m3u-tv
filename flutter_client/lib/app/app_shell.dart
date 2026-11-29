@@ -47,11 +47,11 @@ import 'package:m3u_tv/services/dvr_actions.dart';
 import 'package:m3u_tv/services/memory_watchdog.dart';
 import 'package:m3u_tv/services/tv_notification_service.dart';
 import 'package:m3u_tv/services/xtream_service.dart' show AIOStreamsCatalog;
-import 'package:m3u_tv/shared/app_background.dart';
 import 'package:m3u_tv/shared/app_button.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/app_menu_dialog.dart';
 import 'package:m3u_tv/shared/app_modal.dart';
+import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/background_frame.dart';
 import 'package:m3u_tv/shared/channel_context.dart';
 import 'package:m3u_tv/shared/desktop_back_key.dart';
@@ -2779,8 +2779,12 @@ class AppShellState extends ConsumerState<AppShell>
             backgroundColor: Theme.of(context).colorScheme.surface,
             body: Stack(
               children: [
-                const Positioned.fill(
-                  child: DecoratedBox(decoration: kAppGradientBg),
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: AppPaletteTheme.of(
+                      context,
+                    ).backgroundDecoration,
+                  ),
                 ),
                 content,
                 sidebar,

@@ -2157,6 +2157,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsFontSizeVeryLarge => '特大';
 
   @override
+  String get settingsColorTheme => '颜色主题';
+
+  @override
+  String get settingsColorThemePreview => '预览';
+
+  @override
+  String get settingsColorThemePresets => '预设';
+
+  @override
+  String get settingsColorThemeTv => 'M3U TV';
+
+  @override
+  String get settingsColorThemeEditor => 'M3U Editor';
+
+  @override
+  String get settingsColorThemeProxy => 'M3U Proxy';
+
+  @override
+  String get settingsColorThemeOled => 'OLED 纯黑';
+
+  @override
+  String get settingsColorThemeDracula => '德古拉';
+
+  @override
+  String get settingsColorThemeCyberpunk => '赛博朋克';
+
+  @override
+  String get settingsColorFocusBorder => '焦点边框';
+
+  @override
+  String get settingsColorPrimary => '主色';
+
+  @override
+  String get settingsColorSecondary => '辅助色';
+
+  @override
+  String get settingsColorSurface => '表面';
+
+  @override
+  String get settingsColorCard => '卡片';
+
+  @override
   String get personDetailsFilmography => '作品年表';
 
   @override

@@ -4,6 +4,7 @@ import 'package:m3u_tv/navigation/route_names.dart';
 import 'package:m3u_tv/services/client_config.dart';
 import 'package:m3u_tv/services/home_screen_config.dart';
 import 'package:m3u_tv/services/persistent_store.dart';
+import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/host_platform.dart';
 
 /// Which top-level screen the app opens on a fresh launch. Defaults to Home;
@@ -287,6 +288,7 @@ class ViewSettingsService extends ChangeNotifier {
   static const windowBoundsKey = 'm3ue_tv_window_bounds';
   static const optimizeForKey = 'm3ue_tv_optimize_for';
   static const fontSizeKey = 'm3ue_tv_font_size';
+  static const colorPaletteKey = 'm3ue_tv_color_palette';
   static const navigationSoundEnabledKey = 'm3ue_tv_navigation_sound_enabled';
   static const volumeKey = 'm3ue_tv_volume';
 
@@ -1123,6 +1125,20 @@ class ViewSettingsService extends ChangeNotifier {
 
   Future<void> setFontSize(AppFontSize value) async {
     await _write(fontSizeKey, value.value);
+    notifyListeners();
+  }
+
+  Future<AppPalette> colorPalette() async {
+    final raw = await _read(colorPaletteKey);
+    return AppPalette.fromValue(raw as String?);
+  }
+
+  /// Synchronous access to the in-memory cached color palette.
+  AppPalette get colorPaletteSync =>
+      AppPalette.fromValue(_memory[colorPaletteKey] as String?);
+
+  Future<void> setColorPalette(AppPalette value) async {
+    await _write(colorPaletteKey, value.value);
     notifyListeners();
   }
 

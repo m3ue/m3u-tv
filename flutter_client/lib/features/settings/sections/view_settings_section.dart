@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:m3u_tv/app/app_shell.dart' show DeviceType;
+import 'package:m3u_tv/features/settings/sections/color_theme_page.dart';
 import 'package:m3u_tv/features/settings/sections/nav_layout_page.dart';
 import 'package:m3u_tv/features/settings/settings_ui.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
@@ -446,6 +447,24 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
                     ),
                   ],
                   onSelected: widget.service.setFontSize,
+                ),
+              ),
+            ),
+            SettingsRow(
+              title: l.settingsColorTheme,
+              subtitle: colorPaletteLabel(
+                l,
+                widget.service.colorPaletteSync,
+              ),
+              icon: Icons.palette_outlined,
+              trailing: const SettingsChevron(),
+              onTap: () => unawaited(
+                pushSettingsSubpage<void>(
+                  context,
+                  title: (context) =>
+                      AppLocalizations.of(context).settingsColorTheme,
+                  onBack: widget.onHandleTopLevelBack,
+                  builder: (_) => ColorThemePage(service: widget.service),
                 ),
               ),
             ),
