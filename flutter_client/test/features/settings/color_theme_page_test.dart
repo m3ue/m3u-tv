@@ -62,7 +62,8 @@ void main() {
 
     final context = tester.element(find.byType(ColorThemePage));
     expect(AppPaletteTheme.of(context), AppPalette.tv);
-    expect(find.byIcon(Icons.check), findsOneWidget);
+    // The preview's Selected chip plus the selected swatch's mark.
+    expect(find.byIcon(Icons.check), findsNWidgets(2));
 
     await tester.tap(find.text('M3U Editor'));
     await tester.pumpAndSettle();
@@ -73,7 +74,8 @@ void main() {
       AppPalette.editor,
     );
     expect(focusGradientColors(context), AppPalette.editor.focusGradient);
-    expect(find.byIcon(Icons.check), findsOneWidget);
+    // The preview's Selected chip plus the selected swatch's mark.
+    expect(find.byIcon(Icons.check), findsNWidgets(2));
     // Still on the page, so presets can be compared.
     expect(find.byType(ColorThemePage), findsOneWidget);
   });
@@ -146,18 +148,16 @@ void main() {
     );
   });
 
-  test('only Cyberpunk overrides the derived primary container', () {
+  test('every palette selects in a solid color', () {
+    // M3U TV selects in its rose secondary, not the washed out container
+    // Material derives from its primary.
+    expect(AppPalette.tv.primaryContainer, AppPalette.tv.secondary);
+    expect(AppPalette.cyberpunk.primaryContainer, const Color(0xFFfcee0a));
     for (final palette in AppPalette.values) {
-      final overridden = palette == AppPalette.cyberpunk;
       expect(
-        palette.primaryContainer != null,
-        overridden,
-        reason: palette.value,
-      );
-      expect(
-        palette.onPrimaryContainer != null,
-        overridden,
-        reason: palette.value,
+        palette.primaryContainer.a,
+        1,
+        reason: '${palette.value} selected color should be opaque',
       );
     }
   });

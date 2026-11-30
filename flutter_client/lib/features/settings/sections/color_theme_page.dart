@@ -120,6 +120,22 @@ class _PalettePreview extends StatelessWidget {
                 label: l.settingsColorFocusBorder,
                 child: _MiniCard(palette: palette, width: 160 * scale),
               ),
+              _Labeled(
+                label: l.settingsColorSelected,
+                child: Container(
+                  width: 72 * scale,
+                  height: 44 * scale,
+                  decoration: BoxDecoration(
+                    color: palette.primaryContainer,
+                    borderRadius: BorderRadius.circular(44 * scale),
+                  ),
+                  child: Icon(
+                    Icons.check,
+                    size: 22 * scale,
+                    color: palette.onPrimaryContainer,
+                  ),
+                ),
+              ),
               for (final (label, color) in [
                 (l.settingsColorPrimary, palette.primary),
                 (l.settingsColorSecondary, palette.secondary),

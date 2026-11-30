@@ -13,6 +13,8 @@ enum AppPalette {
     card: Color(0xFF18181b),
     elevated: Color(0xFF18181b),
     glow: Color(0xFF1a1528),
+    primaryContainer: Color(0xFFec003f),
+    onPrimaryContainer: Colors.white,
     tintsLogo: false,
   ),
   editor(
@@ -23,6 +25,8 @@ enum AppPalette {
     card: Color(0xFF18181b),
     elevated: Color(0xFF18181b),
     glow: Color(0xFF1b1424),
+    primaryContainer: Color(0xFF6366f1),
+    onPrimaryContainer: Colors.white,
     gradient: [Color(0xFF6366f1), Color(0xFFb3509f), Color(0xFFf43f5e)],
   ),
   proxy(
@@ -33,6 +37,8 @@ enum AppPalette {
     card: Color(0xFF18181b),
     elevated: Color(0xFF18181b),
     glow: Color(0xFF0c1a17),
+    primaryContainer: Color(0xFF10b981),
+    onPrimaryContainer: Color(0xFF062a1f),
     gradient: [Color(0xFF4f39f6), Color(0xFF10b981), Color(0xFF22c55e)],
   ),
   oled(
@@ -43,6 +49,8 @@ enum AppPalette {
     card: Color(0xFF121214),
     elevated: Color(0xFF121214),
     glow: Color(0xFF000000),
+    primaryContainer: Color(0xFFec003f),
+    onPrimaryContainer: Colors.white,
     tintsLogo: false,
   ),
   dracula(
@@ -53,6 +61,8 @@ enum AppPalette {
     card: Color(0xFF282a36),
     elevated: Color(0xFF343746),
     glow: Color(0xFF2e2940),
+    primaryContainer: Color(0xFFbd93f9),
+    onPrimaryContainer: Color(0xFF21222c),
     onPrimary: Color(0xFF21222c),
     gradient: [Color(0xFF8be9fd), Color(0xFFbd93f9), Color(0xFFff79c6)],
   ),
@@ -80,8 +90,8 @@ enum AppPalette {
     required this.elevated,
     required this.glow,
     this.onPrimary = Colors.white,
-    this.primaryContainer,
-    this.onPrimaryContainer,
+    required this.primaryContainer,
+    required this.onPrimaryContainer,
     this.tintsLogo = true,
     this.scene = AppBackgroundScene.none,
     this.gradient,
@@ -104,11 +114,13 @@ enum AppPalette {
   /// Text/icons on [primary]; dark for a light primary like Dracula's.
   final Color onPrimary;
 
-  /// Selected chips, pills and badges (`ColorScheme.primaryContainer`).
-  /// Null derives it from [primary], which for a bright primary like
-  /// Cyberpunk's yellow comes out a muddy olive, so those set it.
-  final Color? primaryContainer;
-  final Color? onPrimaryContainer;
+  /// Selected chips, pills and badges (`ColorScheme.primaryContainer`). Set
+  /// per palette as a solid color: the one Material derives from [primary]
+  /// comes out washed out (a muddy olive for Cyberpunk's yellow).
+  final Color primaryContainer;
+
+  /// Text and icons on [primaryContainer].
+  final Color onPrimaryContainer;
 
   /// Whether the logo is repainted in [focusGradient]. Off for palettes that
   /// keep the original brand colors, so they show the logo asset as is.

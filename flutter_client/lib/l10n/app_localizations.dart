@@ -3950,6 +3950,12 @@ abstract class AppLocalizations {
   /// **'Secondary'**
   String get settingsColorSecondary;
 
+  /// No description provided for @settingsColorSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get settingsColorSelected;
+
   /// No description provided for @settingsColorSurface.
   ///
   /// In en, this message translates to:

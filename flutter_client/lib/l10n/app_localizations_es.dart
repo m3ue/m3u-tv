@@ -2288,6 +2288,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsColorSecondary => 'Secundario';
 
   @override
+  String get settingsColorSelected => 'Seleccionado';
+
+  @override
   String get settingsColorSurface => 'Superficie';
 
   @override
