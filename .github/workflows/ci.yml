@@ -196,11 +196,36 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.50.0'
-          cache: true
+      # TEMPORARY (#369): Flutter 3.50.0/3.50.1 crash in NVIDIA's D3D11 driver
+      # on poster-heavy screens (flutter/flutter#196846). The fix
+      # (flutter/flutter#196991) is merged on the 3.50 release branch but not
+      # in a stable release yet, and that branch's engine.version still pins
+      # the pre-fix engine. So we check out the fix commit and point
+      # FLUTTER_PREBUILT_ENGINE_VERSION at it (Flutter's CI publishes engine
+      # artifacts for it). Revert to subosito/flutter-action with the other
+      # jobs' version once a 3.50.x stable containing #196991 ships.
+      - name: Set up Flutter (3.50.1 + D3D11 multithread fix)
+        working-directory: .
+        env:
+          FLUTTER_COMMIT: ec45c676296cb3c6b996577a91e3eaa4eaa3ea00
+          FLUTTER_BASE_TAG: '3.50.1'
+        run: |
+          $FlutterRoot = Join-Path $env:RUNNER_TEMP 'flutter'
+          git init --quiet $FlutterRoot
+          git -C $FlutterRoot remote add origin https://github.com/flutter/flutter.git
+          # The base tag lets the tool report a real version instead of 0.0.0-unknown.
+          git -C $FlutterRoot fetch --quiet --depth 50 origin $env:FLUTTER_COMMIT "refs/tags/$($env:FLUTTER_BASE_TAG):refs/tags/$($env:FLUTTER_BASE_TAG)"
+          git -C $FlutterRoot checkout --quiet $env:FLUTTER_COMMIT
+          $env:FLUTTER_PREBUILT_ENGINE_VERSION = $env:FLUTTER_COMMIT
+          "FLUTTER_PREBUILT_ENGINE_VERSION=$($env:FLUTTER_COMMIT)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "$FlutterRoot\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          & "$FlutterRoot\bin\flutter.bat" --version --suppress-analytics
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $EngineStamp = (Get-Content "$FlutterRoot\bin\cache\engine.stamp" -Raw).Trim()
+          if ($EngineStamp -ne $env:FLUTTER_COMMIT) {
+            Write-Error "Expected engine $($env:FLUTTER_COMMIT), got $EngineStamp"
+            exit 1
+          }
 
       - name: Get dependencies
         run: flutter pub get
