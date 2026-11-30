@@ -308,7 +308,7 @@ class _ChannelFilterChip extends StatelessWidget {
       onTap: onTap,
       effects: _effects,
       color: isSelected
-          ? colorScheme.secondaryContainer
+          ? colorScheme.primaryContainer
           : colorScheme.surfaceContainerHigh,
       borderRadius: _radius,
       child: Padding(
@@ -320,7 +320,7 @@ class _ChannelFilterChip extends StatelessWidget {
               isSelected ? Icons.check : Icons.add,
               size: 16,
               color: isSelected
-                  ? colorScheme.onSecondaryContainer
+                  ? colorScheme.onPrimaryContainer
                   : colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 4),
@@ -328,7 +328,7 @@ class _ChannelFilterChip extends StatelessWidget {
               label,
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: isSelected
-                    ? colorScheme.onSecondaryContainer
+                    ? colorScheme.onPrimaryContainer
                     : colorScheme.onSurfaceVariant,
               ),
             ),

@@ -2291,9 +2291,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsColorThemeCyberpunk => 'Cyberpunk';
 
   @override
-  String get settingsColorFocusBorder => 'Fokusrahmen';
-
-  @override
   String get settingsColorPrimary => 'Primär';
 
   @override

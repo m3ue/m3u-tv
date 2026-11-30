@@ -3962,12 +3962,6 @@ abstract class AppLocalizations {
   /// **'Cyberpunk'**
   String get settingsColorThemeCyberpunk;
 
-  /// No description provided for @settingsColorFocusBorder.
-  ///
-  /// In en, this message translates to:
-  /// **'Focus border'**
-  String get settingsColorFocusBorder;
-
   /// No description provided for @settingsColorPrimary.
   ///
   /// In en, this message translates to:

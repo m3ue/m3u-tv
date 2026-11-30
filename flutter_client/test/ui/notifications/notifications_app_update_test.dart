@@ -85,4 +85,21 @@ void main() {
 
     expect(find.text('App update available'), findsNothing);
   });
+
+  testWidgets('tabs show one at a time, with no sideways pager to nudge', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_screen(null));
+    await tester.pumpAndSettle();
+    expect(find.byType(PageView), findsNothing);
+
+    final l = AppLocalizations.of(
+      tester.element(find.byType(NotificationsScreen)),
+    );
+    await tester.tap(find.text(l.notificationsTabChannelSettings));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l.notificationsChannelSubscriptions), findsOneWidget);
+    expect(find.byType(PageView), findsNothing);
+  });
 }

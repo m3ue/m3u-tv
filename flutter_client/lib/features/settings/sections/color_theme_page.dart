@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:m3u_tv/features/settings/sections/theme_preview_scene.dart';
 import 'package:m3u_tv/features/settings/settings_ui.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/view_settings_service.dart';
@@ -10,8 +11,9 @@ import 'package:m3u_tv/shared/gradient_border_effect.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Settings > Display > Color theme: a live preview of the active palette
-/// over a grid of preset swatches. Selecting a swatch applies it at once
+/// Settings > Display > Color theme: an angled miniature of the app and a
+/// legend of the active palette's colors beside (TV/desktop) or above (phone)
+/// a grid of preset swatches. Selecting a swatch applies it at once
 /// (the whole app, this page included, re-themes) and stays on the page so
 /// presets can be compared.
 class ColorThemePage extends StatelessWidget {
@@ -19,17 +21,18 @@ class ColorThemePage extends StatelessWidget {
 
   final ViewSettingsService service;
 
+  /// Side by side from this width, when the page is also landscape.
+  static const wideMinWidth = 720.0;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final scale = FontSizeScope.scaleOf(context);
     final selected = AppPaletteTheme.of(context);
-    return Column(
+    final padding = settingsPagePadding(context);
+    final presets = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SettingsSectionHeader(l.settingsColorThemePreview),
-        _PalettePreview(palette: selected),
-        SizedBox(height: 16 * scale),
         SettingsSectionHeader(l.settingsColorThemePresets),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -57,6 +60,76 @@ class ColorThemePage extends StatelessWidget {
           },
         ),
       ],
+    );
+    // The preview never scrolls: only the presets do, so it stays in view
+    // while a remote (which can only move focus, and scrolls to follow it)
+    // or a finger works through them.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide =
+            constraints.maxWidth >= wideMinWidth &&
+            constraints.maxWidth > constraints.maxHeight;
+        if (wide) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                flex: 3,
+                child: Padding(
+                  padding: padding.copyWith(right: padding.right / 2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SettingsSectionHeader(l.settingsColorThemePreview),
+                      Expanded(
+                        child: Center(
+                          child: TiltedThemePreview(palette: selected),
+                        ),
+                      ),
+                      SizedBox(height: 8 * scale),
+                      _PalettePreview(palette: selected),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 2,
+                child: SettingsScrollView(
+                  padding: padding.copyWith(left: padding.left / 2),
+                  child: presets,
+                ),
+              ),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: padding.copyWith(bottom: 0),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: constraints.maxHeight * 0.34,
+                ),
+                child: TiltedThemePreview(palette: selected),
+              ),
+            ),
+            Expanded(
+              child: SettingsScrollView(
+                padding: padding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _PalettePreview(palette: selected),
+                    SizedBox(height: 16 * scale),
+                    presets,
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -110,55 +183,56 @@ class _PalettePreview extends StatelessWidget {
       child: AppPaletteBackground(
         palette: palette,
         child: Padding(
-          padding: EdgeInsets.all(16 * scale),
-          child: Wrap(
-            spacing: 24 * scale,
-            runSpacing: 16 * scale,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              _Labeled(
-                label: l.settingsColorFocusBorder,
-                child: _MiniCard(palette: palette, width: 160 * scale),
-              ),
-              _Labeled(
-                label: l.settingsColorSelected,
-                child: Container(
-                  width: 72 * scale,
-                  height: 44 * scale,
-                  decoration: BoxDecoration(
-                    color: palette.primaryContainer,
-                    borderRadius: BorderRadius.circular(44 * scale),
-                  ),
-                  child: Icon(
-                    Icons.check,
-                    size: 22 * scale,
-                    color: palette.onPrimaryContainer,
+          padding: EdgeInsets.all(12 * scale),
+          // One row, shrunk to fit rather than wrapping, so on a TV's large
+          // text it doesn't crowd out the preview above it.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              spacing: 20 * scale,
+              children: [
+                _Labeled(
+                  label: l.settingsColorSelected,
+                  child: Container(
+                    width: 60 * scale,
+                    height: 36 * scale,
+                    decoration: BoxDecoration(
+                      color: palette.primaryContainer,
+                      borderRadius: BorderRadius.circular(36 * scale),
+                    ),
+                    child: Icon(
+                      Icons.check,
+                      size: 20 * scale,
+                      color: palette.onPrimaryContainer,
+                    ),
                   ),
                 ),
-              ),
-              for (final (label, color) in [
-                (l.settingsColorPrimary, palette.primary),
-                (l.settingsColorSecondary, palette.secondary),
-                (l.settingsColorSurface, palette.background),
-                (l.settingsColorCard, palette.card),
-              ])
-                _Labeled(
-                  label: label,
-                  child: Container(
-                    width: 44 * scale,
-                    height: 44 * scale,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.2,
+                for (final (label, color) in [
+                  (l.settingsColorPrimary, palette.primary),
+                  (l.settingsColorSecondary, palette.secondary),
+                  (l.settingsColorSurface, palette.background),
+                  (l.settingsColorCard, palette.card),
+                ])
+                  _Labeled(
+                    label: label,
+                    child: Container(
+                      width: 36 * scale,
+                      height: 36 * scale,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.2,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

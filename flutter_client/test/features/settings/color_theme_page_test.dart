@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:m3u_tv/features/settings/sections/color_theme_page.dart';
+import 'package:m3u_tv/features/settings/sections/theme_preview_scene.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/view_settings_service.dart';
 import 'package:m3u_tv/shared/app_logo.dart';
@@ -51,11 +52,7 @@ void main() {
           theme: ThemeData(
             extensions: [AppPaletteTheme(service.colorPaletteSync)],
           ),
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: ColorThemePage(service: service),
-            ),
-          ),
+          home: Scaffold(body: ColorThemePage(service: service)),
         ),
       ),
     );
@@ -172,5 +169,63 @@ void main() {
         reason: palette.value,
       );
     }
+  });
+
+  testWidgets('the angled preview lays out for every palette and width', (
+    tester,
+  ) async {
+    for (final width in const [360.0, 1280.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 900));
+      for (final palette in AppPalette.values) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(extensions: [AppPaletteTheme(palette)]),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: TiltedThemePreview(palette: palette),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: palette.value);
+        final size = tester.getSize(find.byType(TiltedThemePreview));
+        expect(size.width, width, reason: palette.value);
+        expect(
+          size.height,
+          lessThan(TiltedThemePreview.maxWidth),
+          reason: palette.value,
+        );
+      }
+    }
+    await tester.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('the preview stays in view while the presets scroll', (
+    tester,
+  ) async {
+    // A TV (landscape: side by side) and a phone (portrait: pinned on top).
+    for (final size in const [Size(960, 540), Size(390, 760)]) {
+      await tester.binding.setSurfaceSize(size);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: ColorThemePage(service: ViewSettingsService())),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$size');
+      expect(
+        find.ancestor(
+          of: find.byType(TiltedThemePreview),
+          matching: find.byType(Scrollable),
+        ),
+        findsNothing,
+        reason: '$size',
+      );
+      expect(find.byType(Scrollable), findsOneWidget, reason: '$size');
+    }
+    await tester.binding.setSurfaceSize(null);
   });
 }

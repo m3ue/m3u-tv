@@ -494,11 +494,12 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
               icon: Icons.palette_outlined,
               trailing: const SettingsChevron(),
               onTap: () => unawaited(
-                pushSettingsSubpage<void>(
+                pushSettingsSubpageFullHeight<void>(
                   context,
                   title: (context) =>
                       AppLocalizations.of(context).settingsColorTheme,
                   onBack: widget.onHandleTopLevelBack,
+                  padBody: false,
                   builder: (_) => ColorThemePage(service: widget.service),
                 ),
               ),

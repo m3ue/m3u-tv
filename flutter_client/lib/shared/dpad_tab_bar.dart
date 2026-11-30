@@ -137,16 +137,16 @@ class DpadTabBarState extends State<DpadTabBar> {
   }
 }
 
-/// A [TabBarView] that disables swipe-to-switch on desktop.
+/// The pages under a [DpadTabBar]: only the selected one, switched from
+/// the tab bar.
 ///
-/// On desktop, a click-drag that starts on a right-aligned action button
-/// (e.g. a row action on the DVR Recordings screen) is picked up by
-/// [TabBarView]'s default [PageView] physics as a horizontal drag, so the
-/// page nudges left and snaps back before the click registers. Desktop
-/// users switch tabs by clicking [DpadTabBar] directly, so swipe gains
-/// nothing there. Touch and D-pad/TV navigation are unaffected — TV never
-/// drives this via mouse drag, and touch swipe is a primary affordance on
-/// mobile.
+/// Not a [TabBarView]. Its pages sit side by side in a [PageView], and when
+/// focus lands on (or a press focuses) an item near a side edge, D-pad's
+/// reveal-on-focus scrolls every scrollable above the item, that PageView
+/// included: the page nudged toward the next tab and snapped back. On
+/// desktop a click-drag starting on a button did the same through the
+/// PageView's swipe. Showing only the selected page leaves nothing to nudge,
+/// at the cost of swiping between tabs on touch screens.
 class DpadTabBarView extends StatelessWidget {
   const DpadTabBarView({
     super.key,
@@ -159,12 +159,12 @@ class DpadTabBarView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TabBarView(
-      controller: controller,
-      physics: isDesktopPlatform(context)
-          ? const NeverScrollableScrollPhysics()
-          : const PageScrollPhysics(),
-      children: children,
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) => KeyedSubtree(
+        key: ValueKey(controller.index),
+        child: children[controller.index],
+      ),
     );
   }
 }

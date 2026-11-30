@@ -2201,9 +2201,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsColorThemeCyberpunk => '赛博朋克';
 
   @override
-  String get settingsColorFocusBorder => '焦点边框';
-
-  @override
   String get settingsColorPrimary => '主色';
 
   @override
