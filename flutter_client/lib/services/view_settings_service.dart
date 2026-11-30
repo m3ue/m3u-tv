@@ -338,6 +338,10 @@ class ViewSettingsService extends ChangeNotifier {
       storageKey: homeScreenStyleKey,
       accepts: _oneOf(HomeScreenStyle.values.map((style) => style.value)),
     ),
+    'mobile_home_spotlight': (
+      storageKey: mobileHomeSpotlightKey,
+      accepts: _isBool,
+    ),
     'live_tv_layout': (
       storageKey: liveTvLayoutKey,
       accepts: _oneOf(LiveTvLayout.values.map((layout) => layout.value)),
@@ -357,6 +361,10 @@ class ViewSettingsService extends ChangeNotifier {
     'epg_preview_delay_seconds': (
       storageKey: epgPreviewDelayKey,
       accepts: _oneOf(epgPreviewDelayOptions),
+    ),
+    'guide_sync_indicator': (
+      storageKey: guideSyncIndicatorKey,
+      accepts: _oneOf(GuideSyncIndicator.values.map((mode) => mode.value)),
     ),
     'remember_media_sort': (storageKey: rememberMediaSortKey, accepts: _isBool),
     'vod_sort_option': (
@@ -392,9 +400,34 @@ class ViewSettingsService extends ChangeNotifier {
       storageKey: showPlaybackDiagnosticsKey,
       accepts: _isBool,
     ),
+    'hide_overlay_on_start': (
+      storageKey: hideOverlayOnStartKey,
+      accepts: _isBool,
+    ),
+    'back_minimizes_player': (
+      storageKey: backMinimizesPlayerKey,
+      accepts: _isBool,
+    ),
+    'background_audio': (storageKey: backgroundAudioKey, accepts: _isBool),
+    'android_home_watch_next': (
+      storageKey: androidHomeWatchNextKey,
+      accepts: _isBool,
+    ),
+    'android_home_on_now': (
+      storageKey: androidHomeOnNowKey,
+      accepts: _isBool,
+    ),
+    'android_home_sports': (
+      storageKey: androidHomeSportsKey,
+      accepts: _isBool,
+    ),
     'navigation_sound_enabled': (
       storageKey: navigationSoundEnabledKey,
       accepts: _isBool,
+    ),
+    'color_palette': (
+      storageKey: colorPaletteKey,
+      accepts: _oneOf(AppPalette.values.map((palette) => palette.value)),
     ),
   };
 
@@ -1166,13 +1199,13 @@ class ViewSettingsService extends ChangeNotifier {
   }
 
   Future<AppPalette> colorPalette() async {
-    final raw = await _read(colorPaletteKey);
+    final raw = await _readResolved(colorPaletteKey);
     return AppPalette.fromValue(raw as String?);
   }
 
   /// Synchronous access to the in-memory cached color palette.
   AppPalette get colorPaletteSync =>
-      AppPalette.fromValue(_memory[colorPaletteKey] as String?);
+      AppPalette.fromValue(_cached(colorPaletteKey) as String?);
 
   Future<void> setColorPalette(AppPalette value) async {
     await _write(colorPaletteKey, value.value);

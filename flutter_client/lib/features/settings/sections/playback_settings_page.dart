@@ -334,6 +334,7 @@ class PlayerSettingsGroup extends StatelessWidget {
           ),
         SettingsSwitchRow(
           title: l.settingsHideOverlayOnStart,
+          locked: service.isEnforced(ViewSettingsService.hideOverlayOnStartKey),
           subtitle: l.settingsHideOverlayOnStartHint,
           icon: Icons.visibility_off_outlined,
           value: service.hideOverlayOnStartSync,
@@ -342,6 +343,9 @@ class PlayerSettingsGroup extends StatelessWidget {
         if (showBackMinimizes)
           SettingsSwitchRow(
             title: l.settingsBackMinimizesPlayer,
+            locked: service.isEnforced(
+              ViewSettingsService.backMinimizesPlayerKey,
+            ),
             subtitle: l.settingsBackMinimizesPlayerHint,
             icon: Icons.picture_in_picture_alt_outlined,
             value: service.backMinimizesPlayerSync,
@@ -350,6 +354,7 @@ class PlayerSettingsGroup extends StatelessWidget {
         if (showBackgroundAudio)
           SettingsSwitchRow(
             title: l.settingsBackgroundAudio,
+            locked: service.isEnforced(ViewSettingsService.backgroundAudioKey),
             subtitle: l.settingsBackgroundAudioHint,
             icon: Icons.headphones_outlined,
             value: service.backgroundAudioSync,

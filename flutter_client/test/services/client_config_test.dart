@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:m3u_tv/services/client_config.dart';
 import 'package:m3u_tv/services/persistent_store.dart';
 import 'package:m3u_tv/services/view_settings_service.dart';
+import 'package:m3u_tv/shared/app_palette.dart';
 
 ClientConfig _config(
   Map<String, Map<String, Object?>> settings, {
@@ -102,6 +103,40 @@ void main() {
       expect(service.deinterlaceSync, isFalse);
       expect(await service.defaultStartPage(), DefaultStartPage.search);
       expect(service.managedProfileName, isNull);
+    });
+
+    test('manages the settings added after profiles first shipped', () async {
+      await service.applyClientConfig(
+        _config({
+          'guide_sync_indicator': {'mode': 'enforced', 'value': 'off'},
+          'hide_overlay_on_start': {'mode': 'enforced', 'value': true},
+          'android_home_sports': {'mode': 'default', 'value': false},
+        }),
+      );
+
+      expect(service.guideSyncIndicatorSync, GuideSyncIndicator.off);
+      expect(
+        service.isEnforced(ViewSettingsService.guideSyncIndicatorKey),
+        isTrue,
+      );
+      expect(service.hideOverlayOnStartSync, isTrue);
+      expect(await service.androidHomeSports(), isFalse);
+    });
+
+    test('manages the color theme', () async {
+      await service.setColorPalette(AppPalette.dracula);
+      await service.applyClientConfig(
+        _config({
+          'color_palette': {'mode': 'enforced', 'value': 'editor'},
+        }),
+      );
+
+      expect(service.colorPaletteSync, AppPalette.editor);
+      expect(await service.colorPalette(), AppPalette.editor);
+      expect(service.isEnforced(ViewSettingsService.colorPaletteKey), isTrue);
+
+      await service.applyClientConfig(null);
+      expect(service.colorPaletteSync, AppPalette.dracula);
     });
 
     test(

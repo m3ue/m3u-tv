@@ -189,6 +189,9 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
             else
               SettingsSwitchRow(
                 title: l.settingsMobileHomeSpotlight,
+                locked: widget.service.isEnforced(
+                  ViewSettingsService.mobileHomeSpotlightKey,
+                ),
                 subtitle: l.settingsMobileHomeSpotlightSubtitle,
                 icon: Icons.view_carousel_outlined,
                 value: _mobileHomeSpotlight,
@@ -310,6 +313,9 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
             ),
             SettingsRow(
               title: l.settingsGuideSyncIndicator,
+              locked: widget.service.isEnforced(
+                ViewSettingsService.guideSyncIndicatorKey,
+              ),
               subtitle: _guideSyncIndicatorLabel(l, _guideSyncIndicator),
               icon: Icons.sync,
               trailing: const SettingsChevron(),
@@ -478,6 +484,9 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
             ),
             SettingsRow(
               title: l.settingsColorTheme,
+              locked: widget.service.isEnforced(
+                ViewSettingsService.colorPaletteKey,
+              ),
               subtitle: colorPaletteLabel(
                 l,
                 widget.service.colorPaletteSync,
@@ -503,6 +512,9 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
             children: [
               SettingsSwitchRow(
                 title: l.settingsAndroidHomeWatchNext,
+                locked: widget.service.isEnforced(
+                  ViewSettingsService.androidHomeWatchNextKey,
+                ),
                 subtitle: l.settingsAndroidHomeWatchNextHint,
                 icon: Icons.play_circle_outline,
                 value: _androidHomeWatchNext,
@@ -510,6 +522,9 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
               ),
               SettingsSwitchRow(
                 title: l.settingsAndroidHomeOnNow,
+                locked: widget.service.isEnforced(
+                  ViewSettingsService.androidHomeOnNowKey,
+                ),
                 subtitle: l.settingsAndroidHomeOnNowHint,
                 icon: Icons.live_tv_outlined,
                 value: _androidHomeOnNow,
@@ -517,6 +532,9 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
               ),
               SettingsSwitchRow(
                 title: l.settingsAndroidHomeSports,
+                locked: widget.service.isEnforced(
+                  ViewSettingsService.androidHomeSportsKey,
+                ),
                 subtitle: l.settingsAndroidHomeSportsHint,
                 icon: Icons.stadium_outlined,
                 value: _androidHomeSports,
