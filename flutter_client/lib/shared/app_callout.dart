@@ -1,3 +1,4 @@
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AppCalloutVariant { info, warning, error }
@@ -44,7 +45,7 @@ class AppCallout extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: onContainer),
+            AppIcon(icon, color: onContainer),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

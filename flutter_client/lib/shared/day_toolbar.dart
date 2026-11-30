@@ -2,6 +2,7 @@ import 'package:dpad/dpad.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,7 +94,7 @@ class DayToolbar extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 6 * scale),
           child: Center(
-            child: Icon(
+            child: AppIcon(
               icon,
               size: 26 * scale,
               color: enabled
@@ -169,7 +170,7 @@ class DayToolbar extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
+                  AppIcon(
                     Icons.today,
                     size: 18 * scale,
                     color: colorScheme.onPrimaryContainer,

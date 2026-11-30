@@ -1,4 +1,5 @@
 import 'package:m3u_tv/l10n/app_localizations.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_switch.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
@@ -40,7 +41,7 @@ class SortOptionRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 20 * scale),
+            AppIcon(icon, size: 20 * scale),
             SizedBox(width: 12 * scale),
             Expanded(
               child: Text(
@@ -52,7 +53,11 @@ class SortOptionRow extends StatelessWidget {
               ),
             ),
             if (isActive)
-              Icon(Icons.check, color: colorScheme.primary, size: 24 * scale),
+              AppIcon(
+                Icons.check,
+                color: colorScheme.primary,
+                size: 24 * scale,
+              ),
           ],
         ),
       ),
@@ -99,7 +104,7 @@ class _FavoritesFirstSortRowState extends State<FavoritesFirstSortRow> {
         ),
         child: Row(
           children: [
-            Icon(Icons.star, size: 20 * scale),
+            AppIcon(Icons.star, size: 20 * scale),
             SizedBox(width: 12 * scale),
             Expanded(
               child: Text(AppLocalizations.of(context).mediaSortFavoritesFirst),

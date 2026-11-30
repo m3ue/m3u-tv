@@ -4,6 +4,7 @@ import 'package:dpad/dpad.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -95,7 +96,7 @@ class _ViewerManagementDialogState extends State<ViewerManagementDialog> {
                       onSelect: () => Navigator.of(context).pop(),
                       effects: kStadiumFocusEffects,
                       child: IconButton(
-                        icon: Icon(Icons.close, size: 24 * scale),
+                        icon: AppIcon(Icons.close, size: 24 * scale),
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ),
@@ -251,7 +252,7 @@ class _ViewerRow extends StatelessWidget {
             ),
           if (isActive) ...[
             if (viewer.isAdmin) SizedBox(width: 8 * scale),
-            Icon(
+            AppIcon(
               Icons.check_circle,
               size: 16 * scale,
               color: theme.colorScheme.primary,

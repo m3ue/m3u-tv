@@ -4,6 +4,7 @@ import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/desktop_fullscreen_service.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_page_route.dart';
 import 'package:m3u_tv/shared/app_top_bar.dart';
 import 'package:m3u_tv/shared/desktop_back_key.dart';
@@ -461,7 +462,7 @@ class _DvrSeriesRuleOptionsScreenState
                 ),
                 child: Row(
                   children: [
-                    Icon(
+                    AppIcon(
                       Icons.warning_amber_rounded,
                       color: theme.colorScheme.onErrorContainer,
                     ),

@@ -9,6 +9,7 @@ import 'package:m3u_tv/navigation/nav_layout.dart';
 import 'package:m3u_tv/providers/app_providers.dart';
 import 'package:m3u_tv/services/view_settings_service.dart';
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_switch.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/gradient_border_effect.dart';
@@ -207,7 +208,7 @@ class _NavLayoutPageState extends ConsumerState<NavLayoutPage> {
         if (locked)
           Row(
             children: [
-              Icon(
+              AppIcon(
                 Icons.lock_outline,
                 size: 18 * scale,
                 color: theme.colorScheme.onSurfaceVariant,
@@ -293,7 +294,7 @@ class _NavLayoutPageState extends ConsumerState<NavLayoutPage> {
     final hiddenRows = locked
         ? const <String>{}
         : widget.service.hiddenHomeRowIds;
-    final handle = Icon(
+    final handle = AppIcon(
       isGrabbed ? Icons.swap_vert : Icons.drag_handle,
       size: 24 * scale,
       color: isGrabbed
@@ -352,7 +353,7 @@ class _NavLayoutPageState extends ConsumerState<NavLayoutPage> {
                         child: Row(
                           children: [
                             if (locked)
-                              Icon(
+                              AppIcon(
                                 Icons.lock_outline,
                                 size: 24 * scale,
                                 color: theme.colorScheme.onSurfaceVariant,
@@ -364,7 +365,7 @@ class _NavLayoutPageState extends ConsumerState<NavLayoutPage> {
                               ),
                             SizedBox(width: gap),
                             if (!compact) ...[
-                              Icon(
+                              AppIcon(
                                 navigationRouteIcon(route),
                                 size: 22 * scale,
                                 color: theme.colorScheme.onSurfaceVariant,

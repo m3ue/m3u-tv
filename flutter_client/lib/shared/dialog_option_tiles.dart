@@ -1,4 +1,5 @@
 import 'package:dpad/dpad.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/gradient_border_effect.dart';
 import 'package:material_ui/material_ui.dart';
@@ -106,7 +107,7 @@ class DialogPrimaryOption extends StatelessWidget {
             children: [
               CircleAvatar(
                 backgroundColor: colorScheme.primary,
-                child: Icon(icon, color: colorScheme.onPrimary),
+                child: AppIcon(icon, color: colorScheme.onPrimary),
               ),
               SizedBox(width: compact ? 12 : 16),
               Expanded(
@@ -161,7 +162,7 @@ class DialogActionTile extends StatelessWidget {
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: colorScheme.surfaceContainerHighest,
-          child: Icon(icon, color: colorScheme.onSurface),
+          child: AppIcon(icon, color: colorScheme.onSurface),
         ),
         title: Text(label),
         subtitle: subtitle == null ? null : Text(subtitle!),

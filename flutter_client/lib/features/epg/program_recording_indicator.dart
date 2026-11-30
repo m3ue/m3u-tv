@@ -1,5 +1,6 @@
 import 'package:m3u_tv/features/epg/epg_recording_state.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/epg_icon_pill.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,7 +59,7 @@ class ProgramRecordingIndicator extends StatelessWidget {
       child: EpgIconPill(
         color: containerColor,
         borderColor: borderColor,
-        child: Icon(icon, size: 10, color: iconColor),
+        child: AppIcon(icon, size: 10, color: iconColor),
       ),
     );
   }

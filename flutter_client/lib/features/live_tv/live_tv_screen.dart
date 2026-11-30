@@ -24,6 +24,7 @@ import 'package:m3u_tv/services/favorites_service.dart';
 import 'package:m3u_tv/services/view_settings_service.dart';
 import 'package:m3u_tv/services/xtream_service.dart';
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/app_menu_dialog.dart';
 import 'package:m3u_tv/shared/app_modal.dart';
@@ -815,7 +816,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
         return AppMenuDialog(
           title: Row(
             children: [
-              Icon(Icons.tv, size: 18 * scale),
+              AppIcon(Icons.tv, size: 18 * scale),
               SizedBox(width: 8 * scale),
               Expanded(
                 child: Text(
@@ -1579,7 +1580,7 @@ class _ChannelRow extends StatelessWidget {
                 if (isFavorite)
                   Padding(
                     padding: const EdgeInsets.only(left: 8),
-                    child: Icon(
+                    child: AppIcon(
                       Icons.star,
                       color: colorScheme.tertiary,
                       size: 20 * scale,

@@ -1,3 +1,4 @@
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
 import 'package:material_ui/material_ui.dart';
@@ -73,7 +74,7 @@ class AppMenuOption extends StatelessWidget {
             EdgeInsets.symmetric(vertical: 10 * scale, horizontal: 24 * scale),
         child: Row(
           children: [
-            Icon(icon, size: 20 * scale),
+            AppIcon(icon, size: 20 * scale),
             SizedBox(width: 12 * scale),
             Expanded(
               child: subtitle != null

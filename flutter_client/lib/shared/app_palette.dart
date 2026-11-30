@@ -1,3 +1,4 @@
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A selectable color theme for the app (Settings > Display > Color theme).
@@ -25,6 +26,7 @@ enum AppPalette {
     card: Color(0xFF18181b),
     elevated: Color(0xFF18181b),
     glow: Color(0xFF1b1424),
+    iconStyle: AppIconStyle.outlined,
     primaryContainer: Color(0xFF6366f1),
     onPrimaryContainer: Colors.white,
     gradient: [Color(0xFF6366f1), Color(0xFFb3509f), Color(0xFFf43f5e)],
@@ -37,6 +39,7 @@ enum AppPalette {
     card: Color(0xFF18181b),
     elevated: Color(0xFF18181b),
     glow: Color(0xFF0c1a17),
+    iconStyle: AppIconStyle.rounded,
     primaryContainer: Color(0xFF10b981),
     onPrimaryContainer: Color(0xFF062a1f),
     gradient: [Color(0xFF4f39f6), Color(0xFF10b981), Color(0xFF22c55e)],
@@ -61,6 +64,7 @@ enum AppPalette {
     card: Color(0xFF282a36),
     elevated: Color(0xFF343746),
     glow: Color(0xFF2e2940),
+    iconStyle: AppIconStyle.rounded,
     primaryContainer: Color(0xFFbd93f9),
     onPrimaryContainer: Color(0xFF21222c),
     onPrimary: Color(0xFF21222c),
@@ -74,6 +78,7 @@ enum AppPalette {
     card: Color(0xFF16141d),
     elevated: Color(0xFF16141d),
     glow: Color(0xFF1a0b2b),
+    iconStyle: AppIconStyle.sharp,
     onPrimary: Color(0xFF0a0a0c),
     primaryContainer: Color(0xFFfcee0a),
     onPrimaryContainer: Color(0xFF0a0a0c),
@@ -96,6 +101,7 @@ enum AppPalette {
     this.tintsLogo = true,
     this.washColor,
     this.scene = AppBackgroundScene.none,
+    this.iconStyle = AppIconStyle.material,
     this.gradient,
   });
 
@@ -135,6 +141,9 @@ enum AppPalette {
   /// for cards without art). [primary] unless [washColor] is set: a bright
   /// primary like Cyberpunk's yellow turns a muddy olive at low opacity.
   Color get wash => washColor ?? primary;
+
+  /// How the app's icons are drawn (see `AppIcon`).
+  final AppIconStyle iconStyle;
 
   /// Artwork painted over the background gradient (see
   /// `AppPaletteBackground`).

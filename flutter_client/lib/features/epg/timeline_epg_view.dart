@@ -15,6 +15,7 @@ import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/epg_service.dart';
 import 'package:m3u_tv/services/view_settings_service.dart'
     show ChannelColumnLayout, EpgPreviewPlayback, EpgStartView, OptimizeFor;
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/cached_media_thumbnail.dart';
 import 'package:m3u_tv/shared/catchup_badge.dart';
@@ -2105,7 +2106,7 @@ class _ProgramCell extends StatelessWidget {
                                   borderColor: colorScheme.tertiary.withValues(
                                     alpha: 0.55,
                                   ),
-                                  child: Icon(
+                                  child: AppIcon(
                                     Icons.replay_rounded,
                                     size: 12,
                                     color: colorScheme.onTertiaryContainer,
@@ -2325,7 +2326,7 @@ class _ChannelCell extends StatelessWidget {
 
   Widget _logo(double size) {
     final url = channel.logoUrl;
-    final fallback = Icon(Icons.tv, size: size * 0.8);
+    final fallback = AppIcon(Icons.tv, size: size * 0.8);
     if (url == null || url.isEmpty) return fallback;
     return CachedMediaThumbnail(
       url: url,

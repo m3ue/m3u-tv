@@ -1,6 +1,7 @@
 import 'package:dpad/dpad.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_page_route.dart';
 import 'package:m3u_tv/shared/app_top_bar.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
@@ -396,7 +397,7 @@ class MediaCategoryFilterScreen extends StatelessWidget {
             title: Text(tab.name),
             selected: tab.id == selectedId,
             trailing: count == null
-                ? const Icon(Icons.chevron_right)
+                ? const AppIcon(Icons.chevron_right)
                 : Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -405,7 +406,7 @@ class MediaCategoryFilterScreen extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const SizedBox(width: 4),
-                      const Icon(Icons.chevron_right),
+                      const AppIcon(Icons.chevron_right),
                     ],
                   ),
             onTap: () => Navigator.of(context).pop(tab.id),

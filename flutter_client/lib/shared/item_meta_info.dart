@@ -1,5 +1,6 @@
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
 import 'package:m3u_tv/shared/media_browsing_widgets.dart';
 import 'package:m3u_tv/shared/media_image_provider.dart';
@@ -453,7 +454,7 @@ class MetadataChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: iconSize, color: iconColor),
+              AppIcon(icon, size: iconSize, color: iconColor),
               SizedBox(width: 5 * scale),
             ],
             Flexible(

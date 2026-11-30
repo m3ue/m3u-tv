@@ -49,6 +49,7 @@ import 'package:m3u_tv/services/memory_watchdog.dart';
 import 'package:m3u_tv/services/tv_notification_service.dart';
 import 'package:m3u_tv/services/xtream_service.dart' show AIOStreamsCatalog;
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/app_menu_dialog.dart';
 import 'package:m3u_tv/shared/app_modal.dart';
@@ -2868,7 +2869,7 @@ class AppShellState extends ConsumerState<AppShell>
               items: [
                 ...routes.take(primaryCount).map((route) {
                   return BottomNavigationBarItem(
-                    icon: Icon(_routeIcon(route)),
+                    icon: AppIcon(_routeIcon(route)),
                     label: navigationRouteLabel(context, route),
                   );
                 }),
@@ -2877,7 +2878,7 @@ class AppShellState extends ConsumerState<AppShell>
                     icon: Badge(
                       isLabelVisible: overflowUnread > 0,
                       label: Text('$overflowUnread'),
-                      child: const Icon(Icons.more_vert),
+                      child: const AppIcon(Icons.more_vert),
                     ),
                     label: AppLocalizations.of(context).navMore,
                   ),
@@ -2908,7 +2909,7 @@ class AppShellState extends ConsumerState<AppShell>
                       overflowRoutes[i] == RouteNames.notifications &&
                       unreadCount > 0,
                   label: Text('$unreadCount'),
-                  child: Icon(_routeIcon(overflowRoutes[i])),
+                  child: AppIcon(_routeIcon(overflowRoutes[i])),
                 ),
                 title: Text(
                   navigationRouteLabel(sheetContext, overflowRoutes[i]),

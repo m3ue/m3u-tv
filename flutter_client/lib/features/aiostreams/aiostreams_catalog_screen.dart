@@ -12,6 +12,7 @@ import 'package:m3u_tv/services/aiostreams_favorites_service.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/view_settings_service.dart';
 import 'package:m3u_tv/services/xtream_service.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_icons.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/app_modal.dart';
@@ -225,7 +226,7 @@ class _AIOStreamsCatalogScreenState extends State<AIOStreamsCatalogScreen> {
                           ),
                           onTap: () => Navigator.of(context).maybePop(),
                           child: IconButton(
-                            icon: Icon(
+                            icon: AppIcon(
                               AppIcons.back(context),
                               size: 24 * scale,
                             ),
@@ -375,7 +376,7 @@ class _AIOStreamsSearchEntry extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            Icon(Icons.search, color: colorScheme.onSurfaceVariant),
+            AppIcon(Icons.search, color: colorScheme.onSurfaceVariant),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

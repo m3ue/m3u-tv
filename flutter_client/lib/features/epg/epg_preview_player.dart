@@ -4,6 +4,7 @@ import 'package:m3u_tv/playback/native_video_surface.dart';
 import 'package:m3u_tv/playback/playback_orchestrator.dart';
 import 'package:m3u_tv/playback/player_adapter.dart';
 import 'package:m3u_tv/services/domain_models.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -328,7 +329,7 @@ class EpgPreviewVideo extends StatelessWidget {
               ),
               if (hasError)
                 const Center(
-                  child: Icon(Icons.error_outline, color: Colors.white),
+                  child: AppIcon(Icons.error_outline, color: Colors.white),
                 )
               else if (loading)
                 const Center(

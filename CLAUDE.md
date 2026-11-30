@@ -23,6 +23,7 @@ This is the TV frontend for the `m3u-editor` system. It focuses on video playbac
   - Top bar: `AppTopBar`, not `AppBar`.
   - Dialogs and sheets: open with `showAppDialog` / `showAppModalSheet`, not `showDialog` / `showModalBottomSheet`. Use `AppAlertDialog` + `AppDialogAction` for title/message/buttons confirms and `AppMenuDialog` + `AppMenuOption` for option menus, not `AlertDialog` / `SimpleDialog`.
   - Controls: `AppButton` / `AppIconButton`, `AppSwitch`, `AppLoadingIndicator`, `DpadTabBar` / `DpadTabBarView`, and `AppIcons.back(context)` for the back arrow.
+  - Icons: `AppIcon(Icons.x)`, not `Icon(Icons.x)`: it draws the icon in the color theme's icon style (Material Symbols Outlined/Rounded/Sharp). After using a new `Icons.*` name, run `dart run scripts/generate_app_icon_symbols.dart` (a test fails until you do).
   - Pushed pages: `appPageRoute`, not `MaterialPageRoute` / `PageRouteBuilder`.
   - These render exactly the Material they wrap. Add a new wrapper to `lib/shared` before using a new raw control in more than one place.
 

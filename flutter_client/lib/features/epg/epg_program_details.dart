@@ -9,6 +9,7 @@ import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/epg_service.dart';
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_modal.dart';
 import 'package:m3u_tv/shared/auto_scroll_text.dart';
 import 'package:m3u_tv/shared/cached_media_thumbnail.dart';
@@ -321,7 +322,7 @@ class _ChannelLogoFallback extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final icon = LayoutBuilder(
-      builder: (context, constraints) => Icon(
+      builder: (context, constraints) => AppIcon(
         Icons.live_tv,
         size: constraints.biggest.shortestSide * 0.6,
         color: colorScheme.onSurfaceVariant,
@@ -616,7 +617,7 @@ class EpgStatusPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: foreground),
+            AppIcon(icon, size: 14, color: foreground),
             const SizedBox(width: 4),
           ],
           Text(label, style: style),
@@ -821,7 +822,7 @@ class _ChannelTag extends StatelessWidget {
             width: size,
             height: size,
             fit: BoxFit.contain,
-            fallback: Icon(Icons.tv, size: size),
+            fallback: AppIcon(Icons.tv, size: size),
           ),
           const SizedBox(width: 8),
         ],
@@ -840,7 +841,7 @@ class _ChannelTag extends StatelessWidget {
           EpgIconPill(
             color: colorScheme.tertiaryContainer,
             borderColor: colorScheme.tertiary.withValues(alpha: 0.55),
-            child: Icon(
+            child: AppIcon(
               Icons.history,
               size: 12,
               color: colorScheme.onTertiaryContainer,

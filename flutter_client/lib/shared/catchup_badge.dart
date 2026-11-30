@@ -1,4 +1,5 @@
 import 'package:m3u_tv/l10n/app_localizations.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/epg_icon_pill.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,7 +35,7 @@ class CatchupBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            AppIcon(
               Icons.replay_rounded,
               size: iconSize,
               color: colorScheme.onTertiaryContainer,

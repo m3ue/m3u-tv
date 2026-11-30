@@ -1,5 +1,6 @@
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/xtream_service.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Tells the viewer that M3U Editor already sends this login's watch
@@ -35,7 +36,7 @@ class ServerWatchHistoryNotice extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.cloud_done_outlined, color: theme.colorScheme.primary),
+        AppIcon(Icons.cloud_done_outlined, color: theme.colorScheme.primary),
         const SizedBox(width: 12),
         Expanded(
           child: Column(

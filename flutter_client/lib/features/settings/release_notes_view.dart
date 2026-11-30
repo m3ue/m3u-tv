@@ -9,6 +9,7 @@ import 'package:m3u_tv/services/app_version_service.dart';
 import 'package:m3u_tv/services/release_notes_service.dart';
 import 'package:m3u_tv/shared/app_button.dart';
 import 'package:m3u_tv/shared/app_callout.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
@@ -176,7 +177,7 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
                   _BadgePill(badge: _badgeFor(_releases[i])),
                   if (i == _selectedIndex) ...[
                     const SizedBox(width: 8),
-                    Icon(
+                    AppIcon(
                       Icons.check,
                       color: Theme.of(pageContext).colorScheme.primary,
                     ),
@@ -350,7 +351,7 @@ class _StatusBar extends StatelessWidget {
         return Row(
           children: [
             if (status != null) ...[
-              Icon(status.$1, size: 20 * scale, color: status.$2),
+              AppIcon(status.$1, size: 20 * scale, color: status.$2),
               SizedBox(width: 8 * scale),
             ],
             Expanded(
@@ -455,7 +456,7 @@ class _VersionHeader extends StatelessWidget {
                               ),
                             ),
                             SizedBox(width: 2 * scale),
-                            Icon(
+                            AppIcon(
                               Icons.expand_more,
                               size: 22 * scale,
                               color: theme.colorScheme.onSurfaceVariant,
@@ -611,7 +612,7 @@ class _RemoteHints extends StatelessWidget {
     Widget hint(List<IconData> icons, String label) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final icon in icons) Icon(icon, size: iconSize, color: color),
+        for (final icon in icons) AppIcon(icon, size: iconSize, color: color),
         const SizedBox(width: 6),
         Text(label, style: style),
       ],
@@ -993,7 +994,7 @@ class _SectionCard extends StatelessWidget {
                   color: accent.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 17 * scale, color: accent),
+                child: AppIcon(icon, size: 17 * scale, color: accent),
               ),
               SizedBox(width: 12 * scale),
               Flexible(

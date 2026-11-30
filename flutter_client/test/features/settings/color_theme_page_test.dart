@@ -3,10 +3,16 @@ import 'package:m3u_tv/features/settings/sections/color_theme_page.dart';
 import 'package:m3u_tv/features/settings/sections/theme_preview_scene.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/view_settings_service.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_logo.dart';
 import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/app_palette_background.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Check marks by the icon asked for, whatever style draws them.
+final Finder _checkMarks = find.byWidgetPredicate(
+  (widget) => widget is AppIcon && widget.icon == Icons.check,
+);
 
 void main() {
   test('defaults to the original M3U TV palette', () {
@@ -60,7 +66,7 @@ void main() {
     final context = tester.element(find.byType(ColorThemePage));
     expect(AppPaletteTheme.of(context), AppPalette.tv);
     // The preview's Selected chip plus the selected swatch's mark.
-    expect(find.byIcon(Icons.check), findsNWidgets(2));
+    expect(_checkMarks, findsNWidgets(2));
 
     await tester.tap(find.text('M3U Editor'));
     await tester.pumpAndSettle();
@@ -72,7 +78,7 @@ void main() {
     );
     expect(focusGradientColors(context), AppPalette.editor.focusGradient);
     // The preview's Selected chip plus the selected swatch's mark.
-    expect(find.byIcon(Icons.check), findsNWidgets(2));
+    expect(_checkMarks, findsNWidgets(2));
     // Still on the page, so presets can be compared.
     expect(find.byType(ColorThemePage), findsOneWidget);
   });

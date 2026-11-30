@@ -1,5 +1,6 @@
 import 'package:dpad/dpad.dart';
 import 'package:m3u_tv/services/desktop_fullscreen_service.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_icons.dart';
 import 'package:m3u_tv/shared/frosted_surface.dart';
 import 'package:m3u_tv/shared/gradient_border_effect.dart';
@@ -193,7 +194,7 @@ class _ItemDetailScaffoldState extends State<ItemDetailScaffold> {
                   ),
                 ],
                 child: IconButton(
-                  icon: Icon(AppIcons.back(context), size: 24 * scale),
+                  icon: AppIcon(AppIcons.back(context), size: 24 * scale),
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
               ),

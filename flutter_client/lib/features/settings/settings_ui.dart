@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/desktop_fullscreen_service.dart';
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_modal.dart';
 import 'package:m3u_tv/shared/app_page_route.dart';
 import 'package:m3u_tv/shared/app_switch.dart';
@@ -182,7 +183,7 @@ class SettingsRow extends StatelessWidget {
     final compact = isCompactSettingsLayout(context);
     final titleColor = destructive ? theme.colorScheme.error : null;
     final titleTrailing = locked
-        ? Icon(
+        ? AppIcon(
             Icons.lock_outline,
             size: 16 * scale,
             color: theme.colorScheme.onSurfaceVariant,
@@ -210,7 +211,7 @@ class SettingsRow extends StatelessWidget {
             leading!,
             SizedBox(width: (compact ? 12 : 16) * scale),
           ] else if (icon != null) ...[
-            Icon(
+            AppIcon(
               icon,
               size: 22 * scale,
               color: titleColor ?? theme.colorScheme.onSurfaceVariant,
@@ -287,7 +288,7 @@ class SettingsChevron extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Icon(
+    return AppIcon(
       Icons.chevron_right,
       size: 24 * FontSizeScope.scaleOf(context),
       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -706,7 +707,7 @@ Future<void> pushSettingsPicker<T>(
             title: option.label,
             icon: option.icon,
             trailing: option.value == selected
-                ? Icon(
+                ? AppIcon(
                     Icons.check,
                     color: Theme.of(pageContext).colorScheme.primary,
                   )

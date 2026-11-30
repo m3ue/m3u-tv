@@ -1,3 +1,4 @@
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,7 +45,7 @@ class LeadingTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: accent, width: 2),
         ),
-        child: Icon(
+        child: AppIcon(
           selected ? Icons.check_box : Icons.check_box_outline_blank,
           color: accent,
           size: 24 * scale,
@@ -59,7 +60,7 @@ class LeadingTile extends StatelessWidget {
         color: tileColor.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Icon(icon, color: tileColor, size: 24 * scale),
+      child: AppIcon(icon, color: tileColor, size: 24 * scale),
     );
   }
 }

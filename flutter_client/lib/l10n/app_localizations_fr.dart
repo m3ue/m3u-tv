@@ -2303,6 +2303,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsColorPrimary => 'Principale';
 
   @override
+  String get settingsColorIcons => 'Icônes';
+
+  @override
   String get settingsColorSecondary => 'Secondaire';
 
   @override

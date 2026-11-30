@@ -6,6 +6,7 @@ import 'package:m3u_tv/navigation/app_router.dart';
 import 'package:m3u_tv/services/aiostreams_api_service.dart';
 import 'package:m3u_tv/services/app_state_controller.dart';
 import 'package:m3u_tv/services/domain_models.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/app_modal.dart';
 import 'package:m3u_tv/shared/dominant_backdrop_color.dart';
@@ -748,7 +749,7 @@ class _AIOStreamsStreamPickerSheetState
                               ),
                               const Padding(
                                 padding: EdgeInsets.only(top: 2, left: 8),
-                                child: Icon(Icons.chevron_right),
+                                child: AppIcon(Icons.chevron_right),
                               ),
                             ],
                           ),

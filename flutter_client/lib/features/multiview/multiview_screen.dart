@@ -16,6 +16,7 @@ import 'package:m3u_tv/playback/playback_orchestrator.dart';
 import 'package:m3u_tv/playback/player_adapter.dart';
 import 'package:m3u_tv/providers/app_providers.dart';
 import 'package:m3u_tv/services/domain_models.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_icons.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/app_menu_dialog.dart';
@@ -586,7 +587,10 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
                         ],
                         child: Padding(
                           padding: EdgeInsets.all(8 * scale),
-                          child: Icon(AppIcons.back(context), size: 24 * scale),
+                          child: AppIcon(
+                            AppIcons.back(context),
+                            size: 24 * scale,
+                          ),
                         ),
                       ),
                       SizedBox(width: 16 * scale),
@@ -766,7 +770,7 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      AppIcon(
                         Icons.error_outline,
                         color: Colors.white,
                         size: 28 * scale,
@@ -800,7 +804,7 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
                     AnimatedOpacity(
                       opacity: _showsChrome || isFocused ? 1 : 0,
                       duration: _chromeFadeDuration,
-                      child: Icon(
+                      child: AppIcon(
                         isFocused ? Icons.volume_up : Icons.volume_off,
                         size: 16 * scale,
                         color: Colors.white,

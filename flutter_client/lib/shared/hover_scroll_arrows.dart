@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/dpad_tab_bar.dart' show isDesktopPlatform;
 import 'package:material_ui/material_ui.dart';
 
@@ -189,7 +190,7 @@ class _EdgeArrow extends StatelessWidget {
                     cursor: SystemMouseCursors.click,
                     child: Padding(
                       padding: const EdgeInsets.all(8),
-                      child: Icon(icon, size: 28, color: scheme.onSurface),
+                      child: AppIcon(icon, size: 28, color: scheme.onSurface),
                     ),
                   ),
                 ),

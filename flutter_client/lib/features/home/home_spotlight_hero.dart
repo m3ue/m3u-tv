@@ -9,6 +9,7 @@ import 'package:m3u_tv/features/home/home_spotlight.dart';
 import 'package:m3u_tv/features/sports/sports_fixture_card.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/providers/app_providers.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/auto_scroll_text.dart';
 import 'package:m3u_tv/shared/cached_backdrop_image.dart';
@@ -782,7 +783,7 @@ class _SpotlightShowcase extends StatelessWidget {
               ),
               child: SizedBox.square(
                 dimension: size,
-                child: Icon(
+                child: AppIcon(
                   spotlight.icon,
                   size: size * 0.42,
                   color: Colors.white.withValues(alpha: 0.92),

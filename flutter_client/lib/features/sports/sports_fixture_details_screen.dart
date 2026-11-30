@@ -13,6 +13,7 @@ import 'package:m3u_tv/services/desktop_fullscreen_service.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/sports_channel_lookup.dart';
 import 'package:m3u_tv/services/sports_models.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/app_page_route.dart';
 import 'package:m3u_tv/shared/app_top_bar.dart';
@@ -1091,7 +1092,7 @@ class _FollowChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
+              AppIcon(
                 following ? Icons.star : Icons.star_border,
                 size: 16 * scale,
               ),
@@ -1162,7 +1163,7 @@ class _ChannelRow extends StatelessWidget {
     final logo = channel.logoUrl;
     final logoWidth = 52 * scale;
     final logoHeight = 36 * scale;
-    final fallback = Icon(
+    final fallback = AppIcon(
       Icons.live_tv,
       size: logoHeight * 0.7,
       color: theme.colorScheme.onSurfaceVariant,
@@ -1228,7 +1229,7 @@ class _ChannelRow extends StatelessWidget {
               ),
             ),
             SizedBox(width: 10 * scale),
-            Icon(
+            AppIcon(
               Icons.play_circle_fill,
               size: 30 * scale,
               color: theme.colorScheme.primary,
@@ -1437,19 +1438,19 @@ class _EventIcon extends StatelessWidget {
       ),
     );
     return switch (kind) {
-      SportsEventKind.score => Icon(
+      SportsEventKind.score => AppIcon(
         Icons.sports_score,
         size: 18 * scale,
         color: theme.colorScheme.primary,
       ),
       SportsEventKind.yellowCard => card(const Color(0xFFFACC15)),
       SportsEventKind.redCard => card(theme.colorScheme.error),
-      SportsEventKind.substitution => Icon(
+      SportsEventKind.substitution => AppIcon(
         Icons.swap_horiz,
         size: 18 * scale,
         color: theme.colorScheme.onSurfaceVariant,
       ),
-      SportsEventKind.penalty => Icon(
+      SportsEventKind.penalty => AppIcon(
         Icons.gavel,
         size: 18 * scale,
         color: theme.colorScheme.onSurfaceVariant,
@@ -1655,7 +1656,7 @@ class _LeaderTile extends StatelessWidget {
     final team = this.team;
     final teamColor = team == null ? null : sportsTeamColor(team);
     final fallback = Center(
-      child: Icon(
+      child: AppIcon(
         Icons.person,
         size: size * 0.6,
         color: theme.colorScheme.onSurfaceVariant,

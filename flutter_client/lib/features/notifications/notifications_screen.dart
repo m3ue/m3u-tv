@@ -8,6 +8,7 @@ import 'package:m3u_tv/services/tv_notification_store.dart'
     show StoredTvNotification, TvNotificationChannel, TvNotificationStore;
 import 'package:m3u_tv/shared/apk_update_dialog.dart';
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/dpad_tab_bar.dart';
@@ -316,7 +317,7 @@ class _ChannelFilterChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            AppIcon(
               isSelected ? Icons.check : Icons.add,
               size: 16,
               color: isSelected
@@ -365,7 +366,10 @@ class _AppUpdateTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
         ),
         child: ListTile(
-          leading: Icon(Icons.system_update, color: theme.colorScheme.primary),
+          leading: AppIcon(
+            Icons.system_update,
+            color: theme.colorScheme.primary,
+          ),
           title: Text(
             l.settingsAppUpdateNoticeTitle,
             style: theme.textTheme.titleMedium?.copyWith(
@@ -379,7 +383,11 @@ class _AppUpdateTile extends StatelessWidget {
           ),
           trailing: notice.isRead
               ? null
-              : Icon(Icons.circle, size: 10, color: theme.colorScheme.primary),
+              : AppIcon(
+                  Icons.circle,
+                  size: 10,
+                  color: theme.colorScheme.primary,
+                ),
         ),
       ),
     );
@@ -438,7 +446,7 @@ class _NotificationTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
         ),
         child: ListTile(
-          leading: Icon(icon, color: color),
+          leading: AppIcon(icon, color: color),
           title: Text(
             item.title,
             style: theme.textTheme.titleMedium?.copyWith(
@@ -462,7 +470,11 @@ class _NotificationTile extends StatelessWidget {
           ),
           trailing: notification.isRead
               ? null
-              : Icon(Icons.circle, size: 10, color: theme.colorScheme.primary),
+              : AppIcon(
+                  Icons.circle,
+                  size: 10,
+                  color: theme.colorScheme.primary,
+                ),
         ),
       ),
     );

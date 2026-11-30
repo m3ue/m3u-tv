@@ -4,6 +4,7 @@ import 'package:m3u_tv/features/settings/sections/theme_preview_scene.dart';
 import 'package:m3u_tv/features/settings/settings_ui.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/view_settings_service.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/app_palette_background.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
@@ -194,6 +195,28 @@ class _PalettePreview extends StatelessWidget {
               spacing: 20 * scale,
               children: [
                 _Labeled(
+                  label: l.settingsColorIcons,
+                  child: SizedBox(
+                    height: 36 * scale,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 6 * scale,
+                      children: [
+                        for (final icon in const [
+                          Icons.home,
+                          Icons.search,
+                          Icons.settings,
+                        ])
+                          AppIcon(
+                            icon,
+                            size: 24 * scale,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                _Labeled(
                   label: l.settingsColorSelected,
                   child: Container(
                     width: 60 * scale,
@@ -202,7 +225,7 @@ class _PalettePreview extends StatelessWidget {
                       color: palette.primaryContainer,
                       borderRadius: BorderRadius.circular(36 * scale),
                     ),
-                    child: Icon(
+                    child: AppIcon(
                       Icons.check,
                       size: 20 * scale,
                       color: palette.onPrimaryContainer,
@@ -396,7 +419,7 @@ class _PaletteSwatch extends StatelessWidget {
                       ),
                     ),
                     if (selected)
-                      Icon(
+                      AppIcon(
                         Icons.check,
                         size: 20 * scale,
                         color: palette.primary,

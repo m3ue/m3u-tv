@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:intl/intl.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/sports_models.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/cached_media_thumbnail.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/draggable_text.dart';
@@ -30,7 +31,7 @@ class SportsTeamLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallback = Icon(
+    final fallback = AppIcon(
       Icons.shield_outlined,
       size: size * 0.8,
       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -169,7 +170,7 @@ class SportsFixtureCard extends StatelessWidget {
                 isResolving: isResolving,
                 inMultiview: inMultiview,
               );
-              final chevron = Icon(
+              final chevron = AppIcon(
                 Icons.chevron_right,
                 size: 20 * scale,
                 color: theme.colorScheme.onSurfaceVariant,

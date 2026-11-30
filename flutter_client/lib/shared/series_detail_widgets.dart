@@ -8,6 +8,7 @@ import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/shared/app_alert_dialog.dart';
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_modal.dart';
 import 'package:m3u_tv/shared/backdrop_detail_hero.dart';
 import 'package:m3u_tv/shared/cast_member_row.dart';
@@ -485,7 +486,7 @@ class SeasonPicker extends StatelessWidget {
               if (selected)
                 Padding(
                   padding: const EdgeInsets.only(left: 12, top: 2),
-                  child: Icon(
+                  child: AppIcon(
                     Icons.check,
                     size: 22 * scale,
                     color: scheme.primary,
@@ -1036,7 +1037,7 @@ class EpisodeCard extends StatelessWidget {
                       right: 6 * FontSizeScope.scaleOf(context),
                       child: _pill(
                         context,
-                        Icon(
+                        AppIcon(
                           Icons.check,
                           size: 13 * FontSizeScope.scaleOf(context),
                           color: Colors.white,
@@ -1191,7 +1192,7 @@ class EpisodeCard extends StatelessWidget {
                         right: 4 * FontSizeScope.scaleOf(context),
                         child: _pill(
                           context,
-                          Icon(
+                          AppIcon(
                             Icons.check,
                             size: 12 * FontSizeScope.scaleOf(context),
                             color: Colors.white,

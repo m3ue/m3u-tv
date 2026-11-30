@@ -7,6 +7,7 @@ import 'package:m3u_tv/providers/app_providers.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/xtream_service.dart';
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/app_top_bar.dart';
 import 'package:m3u_tv/shared/dpad_tab_bar.dart';
@@ -488,7 +489,7 @@ class _MyRequestCard extends StatelessWidget {
               color: color.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(_statusIcon(), color: color),
+            child: AppIcon(_statusIcon(), color: color),
           ),
           const SizedBox(width: MediaBrowsingMetrics.contentPadding),
           Expanded(

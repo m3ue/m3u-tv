@@ -1,6 +1,7 @@
 import 'package:dpad/dpad.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_modal.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
 import 'package:material_ui/material_ui.dart';
@@ -131,7 +132,7 @@ class _SyncOffsetBarState extends State<SyncOffsetBar> {
                   children: [
                     Row(
                       children: [
-                        Icon(
+                        AppIcon(
                           isAudio ? Icons.graphic_eq : Icons.subtitles,
                           size: 22 * scale,
                         ),

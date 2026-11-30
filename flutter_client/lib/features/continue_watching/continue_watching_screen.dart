@@ -2,6 +2,7 @@ import 'package:dpad/dpad.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/catalog_db/catalog_repository.dart';
 import 'package:m3u_tv/services/domain_models.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_icons.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/continue_watching_items.dart';
@@ -102,7 +103,7 @@ class _ContinueWatchingScreenState extends State<ContinueWatchingScreen> {
                     borderRadius: const BorderRadius.all(Radius.circular(50)),
                     onTap: () => Navigator.of(context).maybePop(),
                     child: IconButton(
-                      icon: Icon(AppIcons.back(context), size: 24 * scale),
+                      icon: AppIcon(AppIcons.back(context), size: 24 * scale),
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
                   ),

@@ -6,6 +6,7 @@ import 'package:m3u_tv/features/player/playback_controls.dart'
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_modal.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
@@ -364,7 +365,7 @@ class _EpisodeTile extends StatelessWidget {
                         ),
                         if (isCurrent) ...[
                           SizedBox(width: 6 * scale),
-                          Icon(
+                          AppIcon(
                             Icons.play_arrow,
                             size: 18 * scale,
                             color: scheme.onPrimaryContainer,

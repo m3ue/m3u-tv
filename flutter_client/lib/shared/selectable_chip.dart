@@ -1,3 +1,4 @@
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,7 +46,7 @@ class SelectableChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (selected) ...[
-              Icon(Icons.check, size: 16 * scale, color: foreground),
+              AppIcon(Icons.check, size: 16 * scale, color: foreground),
               SizedBox(width: 6 * scale),
             ],
             Text(

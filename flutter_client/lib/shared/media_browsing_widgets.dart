@@ -9,6 +9,7 @@ import 'package:flutter/services.dart'
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/view_settings_service.dart' show OptimizeFor;
 import 'package:m3u_tv/shared/app_button.dart' show kStadiumFocusEffects;
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/app_palette_background.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
@@ -84,7 +85,11 @@ class DetailRowHeader extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 20 * scale, color: theme.textTheme.titleSmall?.color),
+        AppIcon(
+          icon,
+          size: 20 * scale,
+          color: theme.textTheme.titleSmall?.color,
+        ),
         const SizedBox(width: 8),
         Text(
           label,
@@ -289,7 +294,7 @@ class _InlineMediaSearchFieldState extends State<InlineMediaSearchField> {
             padding: EdgeInsets.symmetric(horizontal: 12 * scale),
             child: Row(
               children: [
-                Icon(
+                AppIcon(
                   Icons.search,
                   size: 24 * scale,
                   color: colorScheme.onSurfaceVariant,
@@ -344,7 +349,7 @@ class _InlineMediaSearchFieldState extends State<InlineMediaSearchField> {
                       : null,
                   child: Row(
                     children: [
-                      Icon(
+                      AppIcon(
                         Icons.search,
                         size: 24 * scale,
                         color: colorScheme.onSurfaceVariant,
@@ -380,7 +385,7 @@ class _InlineMediaSearchFieldState extends State<InlineMediaSearchField> {
                             tooltip: AppLocalizations.of(
                               context,
                             ).mediaClearSearch,
-                            icon: Icon(Icons.clear, size: 24 * scale),
+                            icon: AppIcon(Icons.clear, size: 24 * scale),
                             onPressed: _clear,
                           ),
                         ),
@@ -697,7 +702,7 @@ class _MediaImageFallback extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         Center(
-          child: Icon(
+          child: AppIcon(
             icon,
             size: 48 * FontSizeScope.scaleOf(context),
             color: colorScheme.onSurfaceVariant,
@@ -1507,7 +1512,7 @@ class _MediaPreviewSectionState extends State<MediaPreviewSection> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (widget.titleIcon != null) ...[
-                Icon(
+                AppIcon(
                   widget.titleIcon,
                   size: 20 * fontScale,
                   color: Theme.of(context).textTheme.titleLarge?.color,
@@ -1759,7 +1764,7 @@ class PreviewActionCard extends StatelessWidget {
                 ),
                 child: Padding(
                   padding: EdgeInsets.all(12 * scale),
-                  child: Icon(
+                  child: AppIcon(
                     item.fallbackIcon,
                     size: 28 * scale,
                     color: colorScheme.onPrimaryContainer,
@@ -1993,7 +1998,7 @@ class _EntryTileFace extends StatelessWidget {
             bottom: -height * 0.18,
             child: Transform.rotate(
               angle: -0.18,
-              child: Icon(
+              child: AppIcon(
                 icon,
                 size: height * 0.95,
                 color: accent.withValues(alpha: 0.16),
@@ -2019,7 +2024,7 @@ class _EntryTileFace extends StatelessWidget {
             ),
             child: SizedBox.square(
               dimension: badge,
-              child: Icon(
+              child: AppIcon(
                 icon,
                 size: badge * 0.55,
                 color: Color.alphaBlend(
@@ -2433,7 +2438,7 @@ class _MediaPreviewCardState extends State<MediaPreviewCard>
                         color: colorScheme.primary,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(
+                      child: AppIcon(
                         Icons.star,
                         color: colorScheme.onPrimary,
                         size: 14 * scale,
@@ -2450,7 +2455,7 @@ class _MediaPreviewCardState extends State<MediaPreviewCard>
                         color: item.cornerBadgeColor ?? colorScheme.primary,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(
+                      child: AppIcon(
                         item.cornerBadgeIcon,
                         color: Colors.white,
                         size: 14 * scale,

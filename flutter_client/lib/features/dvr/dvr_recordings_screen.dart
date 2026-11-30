@@ -8,6 +8,7 @@ import 'package:m3u_tv/navigation/app_router.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/shared/app_button.dart';
 import 'package:m3u_tv/shared/app_callout.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/app_menu_dialog.dart';
 import 'package:m3u_tv/shared/app_modal.dart';
@@ -478,7 +479,7 @@ Future<DvrRecordingSort?> showDvrRecordingSortDialog(
       return AppMenuDialog(
         title: Row(
           children: [
-            Icon(Icons.sort, size: 18 * scale),
+            AppIcon(Icons.sort, size: 18 * scale),
             SizedBox(width: 8 * scale),
             Expanded(child: Text(l10n.dvrSortDialogTitle)),
           ],
@@ -1074,7 +1075,7 @@ class _DvrStorageSummary extends StatelessWidget {
                   color: barColor.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(Icons.sd_storage, color: barColor, size: 22),
+                child: AppIcon(Icons.sd_storage, color: barColor, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1637,7 +1638,7 @@ class _SelectionActionBar extends StatelessWidget {
                 child: IconButton(
                   tooltip: l10n.dvrExitSelection,
                   onPressed: onExit,
-                  icon: const Icon(Icons.close),
+                  icon: const AppIcon(Icons.close),
                 ),
               ),
               const SizedBox(width: 12),

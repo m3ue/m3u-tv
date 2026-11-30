@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/epg_service.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/app_menu_dialog.dart';
 import 'package:m3u_tv/shared/app_modal.dart';
@@ -29,7 +30,7 @@ Future<EpgProgram?> showCatchupShowsDialog(
     builder: (dialogContext) => AppMenuDialog(
       title: Row(
         children: [
-          const Icon(Icons.video_library, size: 18),
+          const AppIcon(Icons.video_library, size: 18),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -246,7 +247,7 @@ class _CatchupShowRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 24),
         child: Row(
           children: [
-            Icon(icon, size: 20),
+            AppIcon(icon, size: 20),
             const SizedBox(width: 12),
             Expanded(
               child: subtitle != null

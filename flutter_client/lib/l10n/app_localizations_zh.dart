@@ -2204,6 +2204,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsColorPrimary => '主色';
 
   @override
+  String get settingsColorIcons => '图标';
+
+  @override
   String get settingsColorSecondary => '辅助色';
 
   @override

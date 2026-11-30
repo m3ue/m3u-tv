@@ -3968,6 +3968,12 @@ abstract class AppLocalizations {
   /// **'Primary'**
   String get settingsColorPrimary;
 
+  /// No description provided for @settingsColorIcons.
+  ///
+  /// In en, this message translates to:
+  /// **'Icons'**
+  String get settingsColorIcons;
+
   /// No description provided for @settingsColorSecondary.
   ///
   /// In en, this message translates to:

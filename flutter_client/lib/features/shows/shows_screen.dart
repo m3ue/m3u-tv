@@ -8,6 +8,7 @@ import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/navigation/route_names.dart';
 import 'package:m3u_tv/providers/app_providers.dart';
 import 'package:m3u_tv/services/domain_models.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/media_browsing_widgets.dart';
@@ -266,7 +267,7 @@ class _ShowCard extends StatelessWidget {
                 color: theme.colorScheme.primary.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
+              child: AppIcon(
                 Icons.tv,
                 color: theme.colorScheme.primary,
               ),
@@ -305,7 +306,7 @@ class _ShowCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: MediaBrowsingMetrics.contentPadding),
-            Icon(
+            AppIcon(
               Icons.chevron_right,
               color: theme.colorScheme.onSurfaceVariant,
             ),

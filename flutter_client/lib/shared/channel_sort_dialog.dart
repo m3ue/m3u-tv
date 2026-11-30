@@ -1,6 +1,7 @@
 import 'package:dpad/dpad.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/view_settings_service.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_menu_dialog.dart';
 import 'package:m3u_tv/shared/app_modal.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
@@ -50,7 +51,7 @@ Future<ChannelSortOption?> showChannelSortDialog(
       return AppMenuDialog(
         title: Row(
           children: [
-            Icon(Icons.sort, size: 18 * scale),
+            AppIcon(Icons.sort, size: 18 * scale),
             SizedBox(width: 8 * scale),
             Expanded(child: Text(l.liveTvSortDialogTitle)),
           ],

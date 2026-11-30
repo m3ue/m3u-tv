@@ -6,6 +6,7 @@ import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/cache_service.dart';
 import 'package:m3u_tv/services/saved_playlists_service.dart';
 import 'package:m3u_tv/services/storage_usage.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/formatters.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
 import 'package:material_ui/material_ui.dart';
@@ -293,7 +294,7 @@ class _StoragePageState extends State<StoragePage> {
                   : '${formatBytes(usage.guideBytes)} · '
                         '${l.settingsStorageProgrammes(usage.guideProgrammes)}',
               icon: Icons.event_note_outlined,
-              trailing: const Icon(Icons.refresh),
+              trailing: const AppIcon(Icons.refresh),
               onTap: _refreshGuide,
             ),
             SettingsRow(
@@ -347,7 +348,7 @@ class _StoragePageState extends State<StoragePage> {
           : l.settingsStorageNotStored,
       icon: Icons.playlist_play,
       titleTrailing: entry.isShown
-          ? Icon(
+          ? AppIcon(
               Icons.check,
               size: 20 * FontSizeScope.scaleOf(context),
               color: theme.colorScheme.primary,

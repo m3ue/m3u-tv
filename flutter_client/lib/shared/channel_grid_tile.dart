@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/domain_models.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
 import 'package:m3u_tv/shared/media_browsing_widgets.dart';
@@ -105,7 +106,7 @@ class ChannelGridTile extends StatelessWidget {
                           color: colorScheme.primary,
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(
+                        child: AppIcon(
                           Icons.star,
                           color: colorScheme.onPrimary,
                           size: 14 * scale,

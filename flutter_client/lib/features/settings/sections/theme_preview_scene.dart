@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_logo.dart';
 import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/app_palette_background.dart';
@@ -209,7 +210,7 @@ class _PreviewScreen extends StatelessWidget {
                     ),
                   ),
                   Expanded(
-                    child: Icon(
+                    child: AppIcon(
                       icon,
                       size: 18,
                       color: index == 0
@@ -395,7 +396,7 @@ class _PreviewScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: Icon(
+                  child: AppIcon(
                     Icons.arrow_forward,
                     size: 16,
                     color: palette.onPrimaryContainer,

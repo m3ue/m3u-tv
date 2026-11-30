@@ -1,5 +1,6 @@
 import 'package:dpad/dpad.dart';
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/gradient_border_effect.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
 import 'package:material_ui/material_ui.dart';
@@ -162,7 +163,7 @@ class _RowActionMenuState extends State<RowActionMenu>
         SizedBox(
           width: _menuWidth * scale,
           child: MenuItemButton(
-            leadingIcon: Icon(
+            leadingIcon: AppIcon(
               action.icon,
               color: action.isDanger ? colorScheme.error : null,
             ),
@@ -193,7 +194,7 @@ class _RowActionMenuState extends State<RowActionMenu>
         child: IconButton(
           tooltip: widget.moreLabel,
           onPressed: _toggleMenu,
-          icon: Icon(Icons.more_vert, size: 24 * scale),
+          icon: AppIcon(Icons.more_vert, size: 24 * scale),
         ),
       ),
     );

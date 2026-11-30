@@ -1,4 +1,5 @@
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Brief, non-interactive indicator shown when a commercial segment was
@@ -19,7 +20,7 @@ class ComskipSkippedBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.fast_forward, color: Colors.white, size: 16),
+          const AppIcon(Icons.fast_forward, color: Colors.white, size: 16),
           const SizedBox(width: 6),
           Text(
             label,

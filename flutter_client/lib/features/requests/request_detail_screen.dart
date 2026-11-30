@@ -6,6 +6,7 @@ import 'package:m3u_tv/providers/app_providers.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/xtream_service.dart';
 import 'package:m3u_tv/shared/app_button.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/dominant_backdrop_color.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/formatters.dart';
@@ -459,7 +460,7 @@ class _SeasonToggle extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            AppIcon(
               isSelected ? Icons.check_box : Icons.check_box_outline_blank,
               size: 18,
               color: foreground,
@@ -474,7 +475,7 @@ class _SeasonToggle extends StatelessWidget {
             ),
             if (hasFile) ...[
               const SizedBox(width: 6),
-              Icon(Icons.check_circle, size: 14, color: colorScheme.primary),
+              AppIcon(Icons.check_circle, size: 14, color: colorScheme.primary),
             ],
           ],
         ),

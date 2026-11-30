@@ -4,6 +4,7 @@ import 'package:dpad/dpad.dart';
 import 'package:flutter/services.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/navigation/route_names.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_logo.dart';
 import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/gradient_border_effect.dart';
@@ -584,7 +585,7 @@ class _SidebarDestinationItemState extends State<SidebarDestinationItem> {
                       Badge(
                         isLabelVisible: widget.badgeCount > 0,
                         label: Text('${widget.badgeCount}'),
-                        child: Icon(
+                        child: AppIcon(
                           widget.icon,
                           color: foregroundColor,
                           size: 24 * scale,

@@ -1,4 +1,5 @@
 import 'package:dpad/dpad.dart';
+import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/gradient_border_effect.dart';
@@ -327,13 +328,13 @@ class AppButton extends StatelessWidget {
           ? ElevatedButton.icon(
               style: style,
               onPressed: effectiveOnPressed,
-              icon: Icon(icon, size: 18 * scale),
+              icon: AppIcon(icon, size: 18 * scale),
               label: Text(label),
             )
           : FilledButton.tonalIcon(
               style: style,
               onPressed: effectiveOnPressed,
-              icon: Icon(icon, size: 18 * scale),
+              icon: AppIcon(icon, size: 18 * scale),
               label: Text(label),
             );
     } else if (inlineProgressValue != null) {
@@ -343,7 +344,7 @@ class AppButton extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 18 * scale),
+            AppIcon(icon, size: 18 * scale),
             SizedBox(width: 10 * scale),
           ],
           SizedBox(
@@ -384,7 +385,7 @@ class AppButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 18 * scale),
+                AppIcon(icon, size: 18 * scale),
                 SizedBox(width: 8 * scale),
                 Text(label),
               ],
@@ -547,7 +548,7 @@ class AppIconButton extends StatelessWidget {
       final elevatedButton = ElevatedButton(
         style: style,
         onPressed: onPressed,
-        child: Icon(icon, size: (dense ? 20 : 24) * scale),
+        child: AppIcon(icon, size: (dense ? 20 : 24) * scale),
       );
       final tooltipMessage = tooltip;
       rawButton = tooltipMessage == null
@@ -558,7 +559,7 @@ class AppIconButton extends StatelessWidget {
         tooltip: tooltip,
         style: style,
         onPressed: onPressed,
-        icon: Icon(icon),
+        icon: AppIcon(icon),
       );
     }
     // IconButton's own `tooltip` only surfaces via a Tooltip, whose semantics
