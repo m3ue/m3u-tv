@@ -10,6 +10,7 @@ import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/view_settings_service.dart' show OptimizeFor;
 import 'package:m3u_tv/shared/app_button.dart' show kStadiumFocusEffects;
 import 'package:m3u_tv/shared/app_palette.dart';
+import 'package:m3u_tv/shared/app_palette_background.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/gradient_border_effect.dart';
 import 'package:m3u_tv/shared/hover_scroll_arrows.dart';
@@ -1706,8 +1707,10 @@ class _PreviewCardSkeleton extends StatelessWidget {
 /// [MediaPreviewSection.viewAll]: an icon and label centered on a card the
 /// size of the row's others.
 /// A card that leads somewhere rather than showing a title: a row's View all,
-/// or a one-card entry row (DVR, AIOStreams). An icon and a label on a
-/// faint wash of the theme colour, so it reads apart from the artwork cards.
+/// or a one-card entry row (DVR, AIOStreams). An icon in the palette's solid
+/// selected color and a label, over a glow of its secondary color inside a
+/// faint focus-gradient border, so it reads apart from the artwork cards
+/// (Cyberpunk adds a few glitch bars).
 class PreviewActionCard extends StatelessWidget {
   const PreviewActionCard({
     super.key,
@@ -1727,8 +1730,63 @@ class PreviewActionCard extends StatelessWidget {
     final scale = FontSizeScope.scaleOf(context);
     final subtitle = item.subtitle;
     final radius = BorderRadius.circular(MediaBrowsingMetrics.cardRadius);
-    final primary = colorScheme.primary;
+    final palette = AppPaletteTheme.of(context);
     final base = colorScheme.surfaceContainerHigh;
+    final content = Padding(
+      padding: const EdgeInsets.all(MediaBrowsingMetrics.chipGap),
+      child: Center(
+        // Scales down rather than overflowing the shorter Live TV tiles
+        // at large font sizes.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Solid selected color with a soft glow of itself.
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: colorScheme.primaryContainer.withValues(
+                        alpha: 0.45,
+                      ),
+                      blurRadius: 18 * scale,
+                      spreadRadius: scale,
+                    ),
+                  ],
+                ),
+                child: Padding(
+                  padding: EdgeInsets.all(12 * scale),
+                  child: Icon(
+                    item.fallbackIcon,
+                    size: 28 * scale,
+                    color: colorScheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
+              const SizedBox(height: MediaBrowsingMetrics.chipGap),
+              Text(
+                item.title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
     final card = SizedBox(
       width: width,
       child: DpadInkWell(
@@ -1740,66 +1798,51 @@ class PreviewActionCard extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: radius,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+            // A glow of the secondary color behind the icon: a wash of a
+            // bright primary (Cyberpunk's yellow) turns a muddy olive.
+            gradient: RadialGradient(
+              center: const Alignment(0, -0.2),
+              radius: 0.9,
               colors: [
-                Color.alphaBlend(primary.withValues(alpha: 0.18), base),
+                Color.alphaBlend(
+                  colorScheme.secondary.withValues(alpha: 0.14),
+                  base,
+                ),
                 base,
               ],
             ),
-            border: Border.all(color: primary.withValues(alpha: 0.18)),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(MediaBrowsingMetrics.chipGap),
-            child: Center(
-              // Scales down rather than overflowing the shorter Live TV tiles
-              // at large font sizes.
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: primary.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: primary.withValues(alpha: 0.35),
-                        ),
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.all(12 * scale),
-                        child: Icon(
-                          item.fallbackIcon,
-                          size: 28 * scale,
-                          color: Color.alphaBlend(
-                            primary.withValues(alpha: 0.55),
-                            colorScheme.onSurface,
+          child: CustomPaint(
+            // The focus gradient, faint, so the card wears the palette even
+            // unfocused; the focus border draws over it at full strength.
+            foregroundPainter: GradientBorderPainter(
+              borderRadius: radius,
+              width: 1.5,
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [
+                  for (final color in palette.focusGradient)
+                    color.withValues(alpha: 0.35),
+                ],
+              ),
+            ),
+            child: palette.scene == AppBackgroundScene.neonHaze
+                ? Stack(
+                    fit: StackFit.passthrough,
+                    alignment: Alignment.topLeft,
+                    children: [
+                      const Positioned.fill(
+                        child: IgnorePointer(
+                          child: ClipRect(
+                            child: CustomPaint(painter: GlitchBarsPainter()),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: MediaBrowsingMetrics.chipGap),
-                    Text(
-                      item.title,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
+                      content,
                     ],
-                  ],
-                ),
-              ),
-            ),
+                  )
+                : content,
           ),
         ),
       ),
@@ -1833,7 +1876,7 @@ class PreviewEntryTile extends StatelessWidget {
   final double width;
   final List<String> artworkUrls;
 
-  /// Tint for the face. Defaults to the theme's primary colour.
+  /// Tint for the face. Defaults to the palette's [AppPalette.wash].
   final Color? accent;
   final bool autofocus;
 
@@ -1860,7 +1903,7 @@ class PreviewEntryTile extends StatelessWidget {
               height: artHeight,
               child: _EntryTileFace(
                 icon: item.fallbackIcon,
-                accent: accent ?? colorScheme.primary,
+                accent: accent ?? AppPaletteTheme.of(context).wash,
                 artworkUrls: artworkUrls
                     .where((url) => url.trim().isNotEmpty)
                     .take(_maxArtwork)

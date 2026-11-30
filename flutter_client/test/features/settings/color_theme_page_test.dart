@@ -161,4 +161,16 @@ void main() {
       );
     }
   });
+
+  test('theme washes use the primary except where it turns olive', () {
+    for (final palette in AppPalette.values) {
+      expect(
+        palette.wash,
+        palette == AppPalette.cyberpunk
+            ? const Color(0xFFff2a6d)
+            : palette.primary,
+        reason: palette.value,
+      );
+    }
+  });
 }

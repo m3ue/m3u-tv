@@ -9,6 +9,7 @@ import 'package:m3u_tv/features/home/home_spotlight.dart';
 import 'package:m3u_tv/features/sports/sports_fixture_card.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/providers/app_providers.dart';
+import 'package:m3u_tv/shared/app_palette.dart';
 import 'package:m3u_tv/shared/auto_scroll_text.dart';
 import 'package:m3u_tv/shared/cached_backdrop_image.dart';
 import 'package:m3u_tv/shared/dominant_backdrop_color.dart';
@@ -504,11 +505,11 @@ class _SpotlightBackgroundState extends State<_SpotlightBackground> {
         (spotlight.artworkUrls.isNotEmpty || spotlight.icon != null);
     // A showcase has no backdrop to carry the hero, so its wash is the
     // brighter (vivid) tone. Icon-only cards have no image to take one from
-    // and glow in the theme colour instead.
+    // and glow in the theme colour (the palette's wash) instead.
     final swatch =
         _swatch ??
         (showcase && spotlight.toneUrl == null
-            ? Theme.of(context).colorScheme.primary
+            ? AppPaletteTheme.of(context).wash
             : null);
     final tone = swatch == null
         ? null
@@ -737,7 +738,7 @@ class _SpotlightShowcase extends StatelessWidget {
   }
 
   Widget _emblem(BuildContext context, double t) {
-    final primary = Theme.of(context).colorScheme.primary;
+    final primary = AppPaletteTheme.of(context).wash;
     final size = height * 0.62;
     final ring = size * 1.32;
     return Transform.scale(

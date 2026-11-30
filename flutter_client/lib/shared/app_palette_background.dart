@@ -70,7 +70,6 @@ class AppPaletteBackgroundScope extends InheritedWidget {
 class NeonHazePainter extends CustomPainter {
   const NeonHazePainter();
 
-  static const _yellow = Color(0xFFfcee0a);
   static const _cyan = Color(0xFF00f0ff);
   static const _magenta = Color(0xFFff2a6d);
   static const _violet = Color(0xFFb026ff);
@@ -82,7 +81,7 @@ class NeonHazePainter extends CustomPainter {
     if (size.isEmpty) return;
     final unit = math.max(1.5, size.shortestSide / 160);
     _paintHaze(canvas, size);
-    _paintGlitch(canvas, size, unit);
+    paintGlitchBars(canvas, size, unit: unit, seed: _seed + 4, count: 12);
     // Mutes the whole scene, base gradient included, so text reads easily.
     canvas.drawRect(
       Offset.zero & size,
@@ -124,52 +123,86 @@ class NeonHazePainter extends CustomPainter {
     );
   }
 
-  /// Torn horizontal slices across the frame, each a cyan bar with a
-  /// magenta ghost offset beside it, like a corrupted video signal. Some
-  /// come in small stacked clusters, and a few carry a thin yellow sliver.
-  void _paintGlitch(Canvas canvas, Size size, double unit) {
-    final random = math.Random(_seed + 4);
-    final paint = Paint();
-    for (var i = 0; i < 12; i++) {
-      // Some start or end past the edges, like a torn line of signal.
-      final x = size.width * (random.nextDouble() * 0.9 - 0.08);
-      var y = size.height * (0.04 + random.nextDouble() * 0.9);
-      final slices = random.nextDouble() < 0.35 ? 2 + random.nextInt(2) : 1;
-      for (var slice = 0; slice < slices; slice++) {
-        final width = size.width * (0.08 + random.nextDouble() * 0.27);
-        final height = unit * (0.4 + random.nextDouble() * 1.4);
-        final shift = unit * (random.nextDouble() * 12 - 6);
-        final alpha = 0.05 + random.nextDouble() * 0.05;
-        canvas
-          ..drawRect(
-            Rect.fromLTWH(x + shift, y, width, height),
-            paint..color = _cyan.withValues(alpha: alpha),
-          )
-          ..drawRect(
-            Rect.fromLTWH(
-              x + shift + unit * 2.5,
-              y + height,
-              width * 0.7,
-              height * 0.6,
-            ),
-            paint..color = _magenta.withValues(alpha: alpha),
-          );
-        if (random.nextDouble() < 0.15) {
-          canvas.drawRect(
-            Rect.fromLTWH(
-              x + shift + width * 0.6,
-              y - unit * 0.6,
-              width * 0.25,
-              math.max(1, unit * 0.3),
-            ),
-            paint..color = _yellow.withValues(alpha: alpha * 0.8),
-          );
-        }
-        y += height + unit * (1 + random.nextDouble() * 2);
+  @override
+  bool shouldRepaint(NeonHazePainter oldDelegate) => false;
+}
+
+/// Torn horizontal slices across [size], each a cyan bar with a magenta
+/// ghost offset beside it, like a corrupted video signal. Some come in small
+/// stacked clusters, and a few carry a thin yellow sliver. [count] clusters
+/// from [seed], at [alphaScale] times the background's faint strength.
+void paintGlitchBars(
+  Canvas canvas,
+  Size size, {
+  required double unit,
+  required int seed,
+  required int count,
+  double alphaScale = 1,
+}) {
+  const yellow = Color(0xFFfcee0a);
+  const cyan = Color(0xFF00f0ff);
+  const magenta = Color(0xFFff2a6d);
+  final random = math.Random(seed);
+  final paint = Paint();
+  for (var i = 0; i < count; i++) {
+    // Some start or end past the edges, like a torn line of signal.
+    final x = size.width * (random.nextDouble() * 0.9 - 0.08);
+    var y = size.height * (0.04 + random.nextDouble() * 0.9);
+    final slices = random.nextDouble() < 0.35 ? 2 + random.nextInt(2) : 1;
+    for (var slice = 0; slice < slices; slice++) {
+      final width = size.width * (0.08 + random.nextDouble() * 0.27);
+      final height = unit * (0.4 + random.nextDouble() * 1.4);
+      final shift = unit * (random.nextDouble() * 12 - 6);
+      final alpha = (0.05 + random.nextDouble() * 0.05) * alphaScale;
+      canvas
+        ..drawRect(
+          Rect.fromLTWH(x + shift, y, width, height),
+          paint..color = cyan.withValues(alpha: alpha),
+        )
+        ..drawRect(
+          Rect.fromLTWH(
+            x + shift + unit * 2.5,
+            y + height,
+            width * 0.7,
+            height * 0.6,
+          ),
+          paint..color = magenta.withValues(alpha: alpha),
+        );
+      if (random.nextDouble() < 0.15) {
+        canvas.drawRect(
+          Rect.fromLTWH(
+            x + shift + width * 0.6,
+            y - unit * 0.6,
+            width * 0.25,
+            math.max(1, unit * 0.3),
+          ),
+          paint..color = yellow.withValues(alpha: alpha * 0.8),
+        );
       }
+      y += height + unit * (1 + random.nextDouble() * 2);
     }
+  }
+}
+
+/// A few brighter [paintGlitchBars] for a card on the Cyberpunk palette.
+class GlitchBarsPainter extends CustomPainter {
+  const GlitchBarsPainter({this.seed = 404});
+
+  final int seed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    paintGlitchBars(
+      canvas,
+      size,
+      unit: math.max(1.5, size.shortestSide / 80),
+      seed: seed,
+      count: 4,
+      alphaScale: 4,
+    );
   }
 
   @override
-  bool shouldRepaint(NeonHazePainter oldDelegate) => false;
+  bool shouldRepaint(GlitchBarsPainter oldDelegate) => oldDelegate.seed != seed;
 }

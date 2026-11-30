@@ -77,6 +77,7 @@ enum AppPalette {
     onPrimary: Color(0xFF0a0a0c),
     primaryContainer: Color(0xFFfcee0a),
     onPrimaryContainer: Color(0xFF0a0a0c),
+    washColor: Color(0xFFff2a6d),
     scene: AppBackgroundScene.neonHaze,
     gradient: [Color(0xFFfcee0a), Color(0xFF00f0ff)],
   );
@@ -93,6 +94,7 @@ enum AppPalette {
     required this.primaryContainer,
     required this.onPrimaryContainer,
     this.tintsLogo = true,
+    this.washColor,
     this.scene = AppBackgroundScene.none,
     this.gradient,
   });
@@ -125,6 +127,14 @@ enum AppPalette {
   /// Whether the logo is repainted in [focusGradient]. Off for palettes that
   /// keep the original brand colors, so they show the logo asset as is.
   final bool tintsLogo;
+
+  /// Overrides [wash]; null uses [primary].
+  final Color? washColor;
+
+  /// Soft glows tinted "in the theme color" (the Home hero's wash and emblem
+  /// for cards without art). [primary] unless [washColor] is set: a bright
+  /// primary like Cyberpunk's yellow turns a muddy olive at low opacity.
+  Color get wash => washColor ?? primary;
 
   /// Artwork painted over the background gradient (see
   /// `AppPaletteBackground`).
