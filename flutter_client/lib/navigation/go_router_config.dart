@@ -28,18 +28,15 @@ import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/xtream_service.dart' show AIOStreamsCatalog;
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/app_page_route.dart';
-import 'package:m3u_tv/shared/app_palette.dart';
+import 'package:m3u_tv/shared/app_palette_background.dart';
 import 'package:m3u_tv/shared/desktop_back_key.dart';
 import 'package:m3u_tv/shared/host_platform.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// [top] false leaves the status bar inset to the screen itself (Home, whose
 /// touch spotlight carousel runs up behind the status bar).
-Widget _withGradient(Widget screen, {bool top = true}) => Builder(
-  builder: (context) => DecoratedBox(
-    decoration: AppPaletteTheme.of(context).backgroundDecoration,
-    child: SafeArea(top: top, bottom: false, child: screen),
-  ),
+Widget _withGradient(Widget screen, {bool top = true}) => AppPaletteBackground(
+  child: SafeArea(top: top, bottom: false, child: screen),
 );
 
 /// tvOS reports its overscan-safe area as real [MediaQuery] padding on every

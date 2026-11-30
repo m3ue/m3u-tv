@@ -353,6 +353,9 @@ class _EpisodeTile extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodyLarge?.copyWith(
+                              color: isCurrent
+                                  ? scheme.onPrimaryContainer
+                                  : null,
                               fontWeight: isCurrent
                                   ? FontWeight.w700
                                   : FontWeight.w500,
@@ -364,7 +367,7 @@ class _EpisodeTile extends StatelessWidget {
                           Icon(
                             Icons.play_arrow,
                             size: 18 * scale,
-                            color: scheme.primary,
+                            color: scheme.onPrimaryContainer,
                           ),
                         ],
                       ],
@@ -376,7 +379,11 @@ class _EpisodeTile extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                          color: isCurrent
+                              ? scheme.onPrimaryContainer.withValues(
+                                  alpha: 0.8,
+                                )
+                              : scheme.onSurfaceVariant,
                         ),
                       ),
                     ],

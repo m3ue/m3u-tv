@@ -60,11 +60,14 @@ enum AppPalette {
     'cyberpunk',
     primary: Color(0xFFfcee0a),
     secondary: Color(0xFF00f0ff),
-    background: Color(0xFF0a0a0c),
-    card: Color(0xFF17171b),
-    elevated: Color(0xFF17171b),
-    glow: Color(0xFF1c1b07),
+    background: Color(0xFF08070d),
+    card: Color(0xFF16141d),
+    elevated: Color(0xFF16141d),
+    glow: Color(0xFF1a0b2b),
     onPrimary: Color(0xFF0a0a0c),
+    primaryContainer: Color(0xFFfcee0a),
+    onPrimaryContainer: Color(0xFF0a0a0c),
+    scene: AppBackgroundScene.neonHaze,
     gradient: [Color(0xFFfcee0a), Color(0xFF00f0ff)],
   );
 
@@ -77,7 +80,10 @@ enum AppPalette {
     required this.elevated,
     required this.glow,
     this.onPrimary = Colors.white,
+    this.primaryContainer,
+    this.onPrimaryContainer,
     this.tintsLogo = true,
+    this.scene = AppBackgroundScene.none,
     this.gradient,
   });
 
@@ -98,9 +104,19 @@ enum AppPalette {
   /// Text/icons on [primary]; dark for a light primary like Dracula's.
   final Color onPrimary;
 
+  /// Selected chips, pills and badges (`ColorScheme.primaryContainer`).
+  /// Null derives it from [primary], which for a bright primary like
+  /// Cyberpunk's yellow comes out a muddy olive, so those set it.
+  final Color? primaryContainer;
+  final Color? onPrimaryContainer;
+
   /// Whether the logo is repainted in [focusGradient]. Off for palettes that
   /// keep the original brand colors, so they show the logo asset as is.
   final bool tintsLogo;
+
+  /// Artwork painted over the background gradient (see
+  /// `AppPaletteBackground`).
+  final AppBackgroundScene scene;
 
   /// Focus border stops when they differ from [primary] to [secondary].
   final List<Color>? gradient;
@@ -122,6 +138,14 @@ enum AppPalette {
     (palette) => palette.value == value,
     orElse: () => AppPalette.tv,
   );
+}
+
+/// A palette's painted background, over its glow gradient.
+enum AppBackgroundScene {
+  none,
+
+  /// Cyberpunk's neon haze, rain and scanlines (`NeonHazePainter`).
+  neonHaze,
 }
 
 /// Carries the active [AppPalette] on the [ThemeData], for the colors

@@ -688,6 +688,8 @@ class _MyAppState extends State<MyApp> {
               error: const Color(0xFFff0033),
               onError: Colors.white,
               onPrimary: palette.onPrimary,
+              primaryContainer: palette.primaryContainer,
+              onPrimaryContainer: palette.onPrimaryContainer,
               secondary: secondary,
               surface: background,
               surfaceContainerLowest: background,

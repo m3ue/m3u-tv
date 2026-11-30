@@ -51,7 +51,7 @@ import 'package:m3u_tv/shared/app_button.dart';
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
 import 'package:m3u_tv/shared/app_menu_dialog.dart';
 import 'package:m3u_tv/shared/app_modal.dart';
-import 'package:m3u_tv/shared/app_palette.dart';
+import 'package:m3u_tv/shared/app_palette_background.dart';
 import 'package:m3u_tv/shared/background_frame.dart';
 import 'package:m3u_tv/shared/channel_context.dart';
 import 'package:m3u_tv/shared/desktop_back_key.dart';
@@ -2779,14 +2779,10 @@ class AppShellState extends ConsumerState<AppShell>
             backgroundColor: Theme.of(context).colorScheme.surface,
             body: Stack(
               children: [
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: AppPaletteTheme.of(
-                      context,
-                    ).backgroundDecoration,
-                  ),
-                ),
-                content,
+                const Positioned.fill(child: AppPaletteBackground()),
+                // One background spans the window, sidebar included; pages
+                // inside skip their own so it doesn't restart beside it.
+                AppPaletteBackgroundScope(child: content),
                 sidebar,
                 if (showMacTitlebar)
                   Positioned(

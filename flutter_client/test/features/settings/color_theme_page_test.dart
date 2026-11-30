@@ -4,6 +4,7 @@ import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/view_settings_service.dart';
 import 'package:m3u_tv/shared/app_logo.dart';
 import 'package:m3u_tv/shared/app_palette.dart';
+import 'package:m3u_tv/shared/app_palette_background.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -97,5 +98,67 @@ void main() {
     expect(find.byType(ShaderMask), findsNothing);
     await pumpLogo(AppPalette.dracula);
     expect(find.byType(ShaderMask), findsOneWidget);
+  });
+
+  testWidgets('only Cyberpunk paints the neon scene', (tester) async {
+    for (final palette in AppPalette.values) {
+      await tester.pumpWidget(AppPaletteBackground(palette: palette));
+      final painters = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter);
+      expect(
+        painters.whereType<NeonHazePainter>(),
+        palette == AppPalette.cyberpunk ? hasLength(1) : isEmpty,
+        reason: palette.value,
+      );
+    }
+  });
+
+  testWidgets('pages inside the shell scope leave the background to it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(
+          extensions: const [AppPaletteTheme(AppPalette.cyberpunk)],
+        ),
+        home: const AppPaletteBackgroundScope(
+          child: Column(
+            children: [
+              Expanded(child: AppPaletteBackground(child: Text('page'))),
+              Expanded(
+                child: AppPaletteBackground(palette: AppPalette.cyberpunk),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('page'), findsOneWidget);
+    // Only the explicit (swatch-style) one paints.
+    expect(
+      tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .where((paint) => paint.painter is NeonHazePainter),
+      hasLength(1),
+    );
+  });
+
+  test('only Cyberpunk overrides the derived primary container', () {
+    for (final palette in AppPalette.values) {
+      final overridden = palette == AppPalette.cyberpunk;
+      expect(
+        palette.primaryContainer != null,
+        overridden,
+        reason: palette.value,
+      );
+      expect(
+        palette.onPrimaryContainer != null,
+        overridden,
+        reason: palette.value,
+      );
+    }
   });
 }

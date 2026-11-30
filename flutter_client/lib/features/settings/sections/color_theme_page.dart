@@ -4,6 +4,7 @@ import 'package:m3u_tv/features/settings/settings_ui.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/view_settings_service.dart';
 import 'package:m3u_tv/shared/app_palette.dart';
+import 'package:m3u_tv/shared/app_palette_background.dart';
 import 'package:m3u_tv/shared/dpad_ink_well.dart';
 import 'package:m3u_tv/shared/gradient_border_effect.dart';
 import 'package:m3u_tv/shared/image_quality_scope.dart';
@@ -98,42 +99,52 @@ class _PalettePreview extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final scale = FontSizeScope.scaleOf(context);
     final theme = Theme.of(context);
+    final radius = BorderRadius.circular(kSettingsGroupRadius);
     return Container(
-      padding: EdgeInsets.all(16 * scale),
-      decoration: palette.backgroundDecoration.copyWith(
-        borderRadius: BorderRadius.circular(kSettingsGroupRadius),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(borderRadius: radius),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: radius,
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
-      child: Wrap(
-        spacing: 24 * scale,
-        runSpacing: 16 * scale,
-        crossAxisAlignment: WrapCrossAlignment.end,
-        children: [
-          _Labeled(
-            label: l.settingsColorFocusBorder,
-            child: _MiniCard(palette: palette, width: 160 * scale),
-          ),
-          for (final (label, color) in [
-            (l.settingsColorPrimary, palette.primary),
-            (l.settingsColorSecondary, palette.secondary),
-            (l.settingsColorSurface, palette.background),
-            (l.settingsColorCard, palette.card),
-          ])
-            _Labeled(
-              label: label,
-              child: Container(
-                width: 44 * scale,
-                height: 44 * scale,
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
+      child: AppPaletteBackground(
+        palette: palette,
+        child: Padding(
+          padding: EdgeInsets.all(16 * scale),
+          child: Wrap(
+            spacing: 24 * scale,
+            runSpacing: 16 * scale,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            children: [
+              _Labeled(
+                label: l.settingsColorFocusBorder,
+                child: _MiniCard(palette: palette, width: 160 * scale),
+              ),
+              for (final (label, color) in [
+                (l.settingsColorPrimary, palette.primary),
+                (l.settingsColorSecondary, palette.secondary),
+                (l.settingsColorSurface, palette.background),
+                (l.settingsColorCard, palette.card),
+              ])
+                _Labeled(
+                  label: label,
+                  child: Container(
+                    width: 44 * scale,
+                    height: 44 * scale,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.2,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -262,8 +273,9 @@ class _PaletteSwatch extends StatelessWidget {
       onTap: onTap,
       child: Container(
         width: width,
-        padding: EdgeInsets.all(padding),
-        decoration: palette.backgroundDecoration.copyWith(
+        clipBehavior: Clip.antiAlias,
+        decoration: const BoxDecoration(borderRadius: radius),
+        foregroundDecoration: BoxDecoration(
           borderRadius: radius,
           border: Border.all(
             color: selected
@@ -272,61 +284,71 @@ class _PaletteSwatch extends StatelessWidget {
             width: selected ? 2 : 1,
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _MiniCard(palette: palette, width: inner),
-            SizedBox(height: 12 * scale),
-            Row(
+        child: AppPaletteBackground(
+          palette: palette,
+          child: Padding(
+            padding: EdgeInsets.all(padding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    colorPaletteLabel(l, palette),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                if (selected)
-                  Icon(Icons.check, size: 20 * scale, color: palette.primary),
-              ],
-            ),
-            SizedBox(height: 8 * scale),
-            Row(
-              children: [
-                for (final color in [
-                  palette.primary,
-                  palette.secondary,
-                  palette.background,
-                  palette.card,
-                ]) ...[
-                  Container(
-                    width: dot,
-                    height: dot,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.2),
+                _MiniCard(palette: palette, width: inner),
+                SizedBox(height: 12 * scale),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        colorPaletteLabel(l, palette),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-                  SizedBox(width: inner * 0.04),
-                ],
-                const Spacer(),
-                Container(
-                  width: inner * 0.22,
-                  height: 4 * scale,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(2 * scale),
-                    gradient: LinearGradient(colors: palette.focusGradient),
-                  ),
+                    if (selected)
+                      Icon(
+                        Icons.check,
+                        size: 20 * scale,
+                        color: palette.primary,
+                      ),
+                  ],
+                ),
+                SizedBox(height: 8 * scale),
+                Row(
+                  children: [
+                    for (final color in [
+                      palette.primary,
+                      palette.secondary,
+                      palette.background,
+                      palette.card,
+                    ]) ...[
+                      Container(
+                        width: dot,
+                        height: dot,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.2),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: inner * 0.04),
+                    ],
+                    const Spacer(),
+                    Container(
+                      width: inner * 0.22,
+                      height: 4 * scale,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(2 * scale),
+                        gradient: LinearGradient(colors: palette.focusGradient),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );
