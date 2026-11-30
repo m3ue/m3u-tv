@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:m3u_tv/app/epg_sweep_indicator.dart';
 import 'package:m3u_tv/app/floating_player_host.dart';
 import 'package:m3u_tv/app/navigation_sidebar.dart';
 import 'package:m3u_tv/app/system_ui_policy.dart';
@@ -192,6 +193,7 @@ class AppShellState extends ConsumerState<AppShell>
   StreamSubscription<TvNotificationDestination>? _notificationActivationSub;
   StreamSubscription<EpgSweepProgress?>? _epgSweepProgressSub;
   static const _epgSweepToastId = 'epg-sweep-progress';
+  late final EpgSweepIndicatorController _epgSweepIndicator;
   final _toastKey = GlobalKey<NotificationToastOverlayState>();
   late final DesktopNotificationDispatcher _desktopNotificationDispatcher;
 
@@ -296,6 +298,11 @@ class AppShellState extends ConsumerState<AppShell>
     _appState.addListener(_onAppStateChanged);
     _appState.viewSettingsService.addListener(_onAppStateChanged);
     _tvNotificationSub = _appState.tvNotifications.listen(_onTvNotification);
+    _epgSweepIndicator = EpgSweepIndicatorController(
+      mode: () => _appState.viewSettingsService.guideSyncIndicatorSync,
+      showToast: _showEpgSweepToast,
+      hideToast: () => _toastKey.currentState?.dismissById(_epgSweepToastId),
+    );
     _epgSweepProgressSub = _appState.epgSweepProgress.listen(
       _onEpgSweepProgress,
     );
@@ -544,10 +551,11 @@ class AppShellState extends ConsumerState<AppShell>
   // frequently-ticking progress value.
   void _onEpgSweepProgress(EpgSweepProgress? progress) {
     if (!mounted) return;
-    if (progress == null) {
-      _toastKey.currentState?.dismissById(_epgSweepToastId);
-      return;
-    }
+    _epgSweepIndicator.onProgress(progress);
+  }
+
+  void _showEpgSweepToast(EpgSweepProgress progress) {
+    if (!mounted) return;
     final l = AppLocalizations.of(context);
     _toastKey.currentState?.updateItem(
       TvNotificationItem(
@@ -604,7 +612,14 @@ class AppShellState extends ConsumerState<AppShell>
   }
 
   void _onToastTap(TvNotificationItem item) {
+    // A progress toast has nothing in Notifications to open; the tap only
+    // shrinks it (see _onToastUserDismiss).
+    if (item.id == _epgSweepToastId) return;
     _navigateToRoute(RouteNames.notifications);
+  }
+
+  void _onToastUserDismiss(TvNotificationItem item) {
+    if (item.id == _epgSweepToastId) _epgSweepIndicator.compact();
   }
 
   void _onNotificationActivation(TvNotificationDestination destination) {
@@ -623,6 +638,7 @@ class AppShellState extends ConsumerState<AppShell>
     _backExitTimer?.cancel();
     _tvNotificationSub?.cancel().ignore();
     _epgSweepProgressSub?.cancel().ignore();
+    _epgSweepIndicator.dispose();
     _notificationActivationSub?.cancel().ignore();
     _desktopNotificationDispatcher.dispose();
     _memoryWatchdog.stop();
@@ -2396,6 +2412,7 @@ class AppShellState extends ConsumerState<AppShell>
     return NotificationToastOverlay(
       key: _toastKey,
       onNotificationTap: playerOpen && !playerFloating ? null : _onToastTap,
+      onUserDismiss: _onToastUserDismiss,
       swipeToDismiss: isTouchDeviceType(widget.deviceType),
       child: Stack(
         children: [
@@ -2408,6 +2425,13 @@ class AppShellState extends ConsumerState<AppShell>
                 child: backAwareShell,
               ),
             ),
+          ),
+          // Under the player layer, so a floating player covers it rather
+          // than the other way round.
+          EpgSweepCompactIndicator(
+            progress: _epgSweepIndicator.compactProgress,
+            touch: isTouchDeviceType(widget.deviceType),
+            hidden: playerOpen && !playerFloating,
           ),
           ?playerLayer,
         ],

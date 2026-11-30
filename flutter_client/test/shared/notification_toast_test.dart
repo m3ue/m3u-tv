@@ -110,4 +110,60 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.getBottomLeft(find.text('Hello')).dy, restingBottom);
   });
+
+  testWidgets('swiping a toast away reports it to onUserDismiss', (
+    tester,
+  ) async {
+    final overlayKey = GlobalKey<NotificationToastOverlayState>();
+    final dismissed = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NotificationToastOverlay(
+          key: overlayKey,
+          swipeToDismiss: true,
+          onUserDismiss: (item) => dismissed.add(item.id),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    overlayKey.currentState!.updateItem(
+      const TvNotificationItem(
+        id: 'sweep',
+        channel: 'epg_sweep',
+        title: 'Loading',
+        status: 'info',
+        sticky: true,
+        progressValue: 0.5,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.drag(find.text('Loading'), const Offset(0, 300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Loading'), findsNothing);
+    expect(dismissed, ['sweep']);
+  });
+
+  testWidgets('dismissById does not report to onUserDismiss', (tester) async {
+    final overlayKey = GlobalKey<NotificationToastOverlayState>();
+    final dismissed = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NotificationToastOverlay(
+          key: overlayKey,
+          onUserDismiss: (item) => dismissed.add(item.id),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    overlayKey.currentState!.enqueue(item);
+    await tester.pump();
+    overlayKey.currentState!.dismissById(item.id);
+    await tester.pump();
+
+    expect(find.text('Hello'), findsNothing);
+    expect(dismissed, isEmpty);
+  });
 }

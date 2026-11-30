@@ -34,6 +34,7 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
   LiveTvLayout _liveTvLayout = LiveTvLayout.list;
   EpgStartView _epgStartView = EpgStartView.currentTime;
   EpgPreviewPlayback _epgPreviewPlayback = EpgPreviewPlayback.off;
+  GuideSyncIndicator _guideSyncIndicator = GuideSyncIndicator.compact;
   Duration _epgPreviewDelay = const Duration(
     seconds: ViewSettingsService.defaultEpgPreviewDelaySeconds,
   );
@@ -82,6 +83,7 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
     final startView = await widget.service.epgStartView();
     final epgPreviewPlayback = await widget.service.epgPreviewPlayback();
     final epgPreviewDelay = await widget.service.epgPreviewDelay();
+    final guideSyncIndicator = await widget.service.guideSyncIndicator();
     final channelColumnLayout = await widget.service.channelColumnLayout();
     final rememberMediaSort = await widget.service.rememberMediaSort();
     final defaultStartPage = await widget.service.defaultStartPage();
@@ -104,6 +106,7 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
       _epgStartView = startView;
       _epgPreviewPlayback = epgPreviewPlayback;
       _epgPreviewDelay = epgPreviewDelay;
+      _guideSyncIndicator = guideSyncIndicator;
       _channelColumnLayout = channelColumnLayout;
       _rememberMediaSort = rememberMediaSort;
       _defaultStartPage = defaultStartPage;
@@ -302,6 +305,29 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
                     ),
                   ],
                   onSelected: widget.service.setEpgStartView,
+                ),
+              ),
+            ),
+            SettingsRow(
+              title: l.settingsGuideSyncIndicator,
+              subtitle: _guideSyncIndicatorLabel(l, _guideSyncIndicator),
+              icon: Icons.sync,
+              trailing: const SettingsChevron(),
+              onTap: () => unawaited(
+                pushSettingsPicker<GuideSyncIndicator>(
+                  context,
+                  title: (context) =>
+                      AppLocalizations.of(context).settingsGuideSyncIndicator,
+                  onBack: widget.onHandleTopLevelBack,
+                  selected: _guideSyncIndicator,
+                  options: [
+                    for (final mode in GuideSyncIndicator.values)
+                      SettingsPickerOption(
+                        value: mode,
+                        label: _guideSyncIndicatorLabel(l, mode),
+                      ),
+                  ],
+                  onSelected: widget.service.setGuideSyncIndicator,
                 ),
               ),
             ),
@@ -567,6 +593,15 @@ String _epgPreviewPlaybackLabel(
   EpgPreviewPlayback.pauseToPlay => l.settingsEpgPreviewPlaybackPauseToPlay,
   EpgPreviewPlayback.clickToPreview =>
     l.settingsEpgPreviewPlaybackClickToPreview,
+};
+
+String _guideSyncIndicatorLabel(
+  AppLocalizations l,
+  GuideSyncIndicator mode,
+) => switch (mode) {
+  GuideSyncIndicator.full => l.settingsGuideSyncIndicatorFull,
+  GuideSyncIndicator.compact => l.settingsGuideSyncIndicatorCompact,
+  GuideSyncIndicator.off => l.settingsGuideSyncIndicatorOff,
 };
 
 String _optimizeForLabel(AppLocalizations l, OptimizeFor optimizeFor) =>

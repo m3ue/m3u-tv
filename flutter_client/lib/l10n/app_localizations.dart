@@ -680,6 +680,12 @@ abstract class AppLocalizations {
   /// **'Hold OK'**
   String get epgKeyHoldOk;
 
+  /// Label on the compact guide sync indicator (a small pill in the corner on TV/desktop) that replaces the full progress toast. percent is 0-100.
+  ///
+  /// In en, this message translates to:
+  /// **'Guide {percent}%'**
+  String epgSweepCompactLabel(int percent);
+
   /// No description provided for @epgSweepLoadingTitle.
   ///
   /// In en, this message translates to:
@@ -3529,6 +3535,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Press OK to preview'**
   String get settingsEpgPreviewPlaybackClickToPreview;
+
+  /// Settings row choosing how the background program guide sync shows its progress: a full toast, a compact indicator, or nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Guide sync progress'**
+  String get settingsGuideSyncIndicator;
+
+  /// No description provided for @settingsGuideSyncIndicatorFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full notification'**
+  String get settingsGuideSyncIndicatorFull;
+
+  /// No description provided for @settingsGuideSyncIndicatorCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact'**
+  String get settingsGuideSyncIndicatorCompact;
+
+  /// No description provided for @settingsGuideSyncIndicatorOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsGuideSyncIndicatorOff;
 
   /// No description provided for @settingsEpgPreviewDelay.
   ///

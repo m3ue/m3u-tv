@@ -145,6 +145,14 @@
   "epgMoreOptions": "更多选项",
   "epgKeyOk": "确定",
   "epgKeyHoldOk": "长按确定",
+  "epgSweepCompactLabel": "节目指南 {percent}%",
+  "@epgSweepCompactLabel": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "epgSweepLoadingTitle": "正在加载节目指南",
   "epgSweepLoadingBody": "{total} 个频道中已加载 {loaded} 个",
   "@epgSweepLoadingBody": {
@@ -1001,6 +1009,10 @@
   "settingsEpgPreviewPlaybackOff": "关闭",
   "settingsEpgPreviewPlaybackPauseToPlay": "停留后播放",
   "settingsEpgPreviewPlaybackClickToPreview": "按 OK 键预览",
+  "settingsGuideSyncIndicator": "节目指南同步进度",
+  "settingsGuideSyncIndicatorFull": "完整通知",
+  "settingsGuideSyncIndicatorCompact": "紧凑",
+  "settingsGuideSyncIndicatorOff": "关闭",
   "settingsEpgPreviewDelay": "预览延迟",
   "settingsEpgPreviewDelaySeconds": "{count} 秒",
   "settingsFilterPersistence": "筛选保留",

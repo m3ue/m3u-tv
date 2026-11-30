@@ -119,6 +119,28 @@ enum EpgPreviewPlayback {
       );
 }
 
+/// How the background guide sync (Xtream EPG sweep) shows its progress.
+enum GuideSyncIndicator {
+  /// The progress toast stays up until the sync finishes.
+  full('full'),
+
+  /// A small indicator only (a thin bar on touch devices, a corner pill on
+  /// TV/desktop), never the toast.
+  compact('compact'),
+
+  /// Nothing is shown; the sync still runs.
+  off('off');
+
+  const GuideSyncIndicator(this.value);
+  final String value;
+
+  static GuideSyncIndicator fromValue(String? value) =>
+      GuideSyncIndicator.values.firstWhere(
+        (mode) => mode.value == value,
+        orElse: () => GuideSyncIndicator.compact,
+      );
+}
+
 /// What to display for each row of the EPG timeline's fixed Channels column.
 enum ChannelColumnLayout {
   logoAndTitle('logoAndTitle'),
@@ -262,6 +284,7 @@ class ViewSettingsService extends ChangeNotifier {
   /// Choices offered for [epgPreviewDelay], in seconds.
   static const epgPreviewDelayOptions = <int>[2, 3, 5, 8, 10];
   static const defaultEpgPreviewDelaySeconds = 5;
+  static const guideSyncIndicatorKey = 'm3ue_tv_guide_sync_indicator';
   static const hdrEnabledKey = 'm3ue_tv_hdr_enabled';
   static const rememberMediaSortKey = 'm3ue_tv_remember_vod_sort';
   static const vodSortOptionKey = 'm3ue_tv_vod_sort_option';
@@ -621,6 +644,20 @@ class ViewSettingsService extends ChangeNotifier {
 
   Future<void> setEpgPreviewPlayback(EpgPreviewPlayback mode) async {
     await _write(epgPreviewPlaybackKey, mode.value);
+    notifyListeners();
+  }
+
+  Future<GuideSyncIndicator> guideSyncIndicator() async {
+    final raw = await _readResolved(guideSyncIndicatorKey);
+    return GuideSyncIndicator.fromValue(raw as String?);
+  }
+
+  /// Synchronous access to the in-memory cached guide sync indicator mode.
+  GuideSyncIndicator get guideSyncIndicatorSync =>
+      GuideSyncIndicator.fromValue(_cached(guideSyncIndicatorKey) as String?);
+
+  Future<void> setGuideSyncIndicator(GuideSyncIndicator mode) async {
+    await _write(guideSyncIndicatorKey, mode.value);
     notifyListeners();
   }
 

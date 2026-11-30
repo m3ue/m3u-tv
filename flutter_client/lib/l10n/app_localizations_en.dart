@@ -334,6 +334,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get epgKeyHoldOk => 'Hold OK';
 
   @override
+  String epgSweepCompactLabel(int percent) {
+    return 'Guide $percent%';
+  }
+
+  @override
   String get epgSweepLoadingTitle => 'Loading program guide';
 
   @override
@@ -2040,6 +2045,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsEpgPreviewPlaybackClickToPreview => 'Press OK to preview';
+
+  @override
+  String get settingsGuideSyncIndicator => 'Guide sync progress';
+
+  @override
+  String get settingsGuideSyncIndicatorFull => 'Full notification';
+
+  @override
+  String get settingsGuideSyncIndicatorCompact => 'Compact';
+
+  @override
+  String get settingsGuideSyncIndicatorOff => 'Off';
 
   @override
   String get settingsEpgPreviewDelay => 'Preview delay';

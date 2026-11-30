@@ -145,6 +145,14 @@
   "epgMoreOptions": "Weitere Optionen",
   "epgKeyOk": "OK",
   "epgKeyHoldOk": "OK halten",
+  "epgSweepCompactLabel": "Guide {percent} %",
+  "@epgSweepCompactLabel": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "epgSweepLoadingTitle": "Programmführer wird geladen",
   "epgSweepLoadingBody": "{loaded} von {total} Sendern",
   "@epgSweepLoadingBody": {
@@ -1001,6 +1009,10 @@
   "settingsEpgPreviewPlaybackOff": "Aus",
   "settingsEpgPreviewPlaybackPauseToPlay": "Nach kurzem Verweilen abspielen",
   "settingsEpgPreviewPlaybackClickToPreview": "Mit OK Vorschau starten",
+  "settingsGuideSyncIndicator": "Fortschritt der Guide-Synchronisierung",
+  "settingsGuideSyncIndicatorFull": "Vollständige Benachrichtigung",
+  "settingsGuideSyncIndicatorCompact": "Kompakt",
+  "settingsGuideSyncIndicatorOff": "Aus",
   "settingsEpgPreviewDelay": "Vorschau-Verzögerung",
   "settingsEpgPreviewDelaySeconds": "{count} Sekunden",
   "settingsFilterPersistence": "Filterpersistenz",

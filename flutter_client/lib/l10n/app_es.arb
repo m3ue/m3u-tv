@@ -145,6 +145,14 @@
   "epgMoreOptions": "Más opciones",
   "epgKeyOk": "OK",
   "epgKeyHoldOk": "Mantén OK",
+  "epgSweepCompactLabel": "Guía {percent} %",
+  "@epgSweepCompactLabel": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "epgSweepLoadingTitle": "Cargando guía de programación",
   "epgSweepLoadingBody": "{loaded} de {total} canales",
   "@epgSweepLoadingBody": {
@@ -1018,6 +1026,10 @@
   "settingsEpgPreviewPlaybackOff": "Desactivada",
   "settingsEpgPreviewPlaybackPauseToPlay": "Reproducir al detenerse",
   "settingsEpgPreviewPlaybackClickToPreview": "Pulsar OK para previsualizar",
+  "settingsGuideSyncIndicator": "Progreso de sincronización de la guía",
+  "settingsGuideSyncIndicatorFull": "Notificación completa",
+  "settingsGuideSyncIndicatorCompact": "Compacto",
+  "settingsGuideSyncIndicatorOff": "Desactivado",
   "settingsEpgPreviewDelay": "Retraso de la vista previa",
   "settingsEpgPreviewDelaySeconds": "{count} segundos",
   "settingsDefaultStartPage": "Página de inicio predeterminada",

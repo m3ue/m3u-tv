@@ -217,6 +217,15 @@
   "@epgKeyHoldOk": {
     "description": "Remote-control hint for long-pressing the select button."
   },
+  "epgSweepCompactLabel": "Guide {percent}%",
+  "@epgSweepCompactLabel": {
+    "description": "Label on the compact guide sync indicator (a small pill in the corner on TV/desktop) that replaces the full progress toast. percent is 0-100.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "epgSweepLoadingTitle": "Loading program guide",
   "epgSweepLoadingBody": "{loaded} of {total} channels",
   "@epgSweepLoadingBody": {
@@ -1237,6 +1246,13 @@
   "settingsEpgPreviewPlaybackOff": "Off",
   "settingsEpgPreviewPlaybackPauseToPlay": "Play after pausing",
   "settingsEpgPreviewPlaybackClickToPreview": "Press OK to preview",
+  "settingsGuideSyncIndicator": "Guide sync progress",
+  "@settingsGuideSyncIndicator": {
+    "description": "Settings row choosing how the background program guide sync shows its progress: a full toast, a compact indicator, or nothing."
+  },
+  "settingsGuideSyncIndicatorFull": "Full notification",
+  "settingsGuideSyncIndicatorCompact": "Compact",
+  "settingsGuideSyncIndicatorOff": "Off",
   "settingsEpgPreviewDelay": "Preview delay",
   "settingsEpgPreviewDelaySeconds": "{count} seconds",
   "@settingsEpgPreviewDelaySeconds": {

@@ -161,6 +161,8 @@ Future<void> main([List<String> args = const []]) async {
     appState.viewSettingsService.vodPlayer(),
     appState.viewSettingsService.showPlaybackDiagnostics(),
     appState.viewSettingsService.navigationSoundEnabled(),
+    // Read by AppShell when the first guide sync tick arrives.
+    appState.viewSettingsService.guideSyncIndicator(),
     appState.viewSettingsService.volume(),
     // Home picks its layout synchronously on first build; reading the style
     // later swapped Simplified for Rich a frame in (a flash, and a full row

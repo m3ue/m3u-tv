@@ -327,6 +327,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get epgKeyHoldOk => '长按确定';
 
   @override
+  String epgSweepCompactLabel(int percent) {
+    return '节目指南 $percent%';
+  }
+
+  @override
   String get epgSweepLoadingTitle => '正在加载节目指南';
 
   @override
@@ -1974,6 +1979,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsEpgPreviewPlaybackClickToPreview => '按 OK 键预览';
+
+  @override
+  String get settingsGuideSyncIndicator => '节目指南同步进度';
+
+  @override
+  String get settingsGuideSyncIndicatorFull => '完整通知';
+
+  @override
+  String get settingsGuideSyncIndicatorCompact => '紧凑';
+
+  @override
+  String get settingsGuideSyncIndicatorOff => '关闭';
 
   @override
   String get settingsEpgPreviewDelay => '预览延迟';
