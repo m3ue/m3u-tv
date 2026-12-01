@@ -163,6 +163,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Presses [key] until [reached]: the guide fills gaps in sparse test
+  /// data with "No data" blocks the cursor steps through on the way.
+  Future<void> pressUntil(
+    WidgetTester tester,
+    LogicalKeyboardKey key,
+    bool Function() reached, {
+    int maxPresses = 30,
+  }) async {
+    for (var i = 0; i < maxPresses && !reached(); i++) {
+      await press(tester, key);
+    }
+    expect(reached(), isTrue);
+  }
+
   /// Holds [key] past the dpad long-select delay.
   Future<void> hold(WidgetTester tester, LogicalKeyboardKey key) async {
     await tester.sendKeyDownEvent(key);
@@ -379,7 +393,21 @@ void main() {
           ]),
       );
 
-      expect(find.text('No EPG data'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: programCell(
+            EpgProgram(
+              channelId: 'bbc.one',
+              title: '',
+              description: '',
+              start: DateTime(2026, 7, 31, 11, 30),
+              end: DateTime(2026, 7, 31, 12, 30),
+            ),
+          ),
+          matching: find.text('No EPG data'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('BBC One'), findsNothing);
     });
 
@@ -714,11 +742,19 @@ void main() {
       );
       tester.widget<DpadFocusable>(grid).focusNode!.requestFocus();
       await tester.pumpAndSettle();
+      // Enters on the filler at the scrolled-to time, after the older block.
       await press(tester, LogicalKeyboardKey.arrowRight);
-      expect(cursorOn(programCell(olderProgram)), isTrue);
+      await pressUntil(
+        tester,
+        LogicalKeyboardKey.arrowLeft,
+        () => cursorOn(programCell(olderProgram)),
+      );
       await press(tester, LogicalKeyboardKey.select);
-      await press(tester, LogicalKeyboardKey.arrowRight);
-      expect(cursorOn(programCell(retainedProgram)), isTrue);
+      await pressUntil(
+        tester,
+        LogicalKeyboardKey.arrowRight,
+        () => cursorOn(programCell(retainedProgram)),
+      );
       await press(tester, LogicalKeyboardKey.select);
 
       expect(replayedPrograms, [retainedProgram]);
@@ -792,7 +828,11 @@ void main() {
       }
 
       await press(tester, LogicalKeyboardKey.arrowRight);
-      expect(cursorOn(programCell(programs[0])), isTrue);
+      await pressUntil(
+        tester,
+        LogicalKeyboardKey.arrowLeft,
+        () => cursorOn(programCell(programs[0])),
+      );
       await press(tester, LogicalKeyboardKey.select);
       await press(tester, LogicalKeyboardKey.arrowDown);
       expect(cursorOn(programCell(programs[1])), isTrue);
@@ -1245,8 +1285,16 @@ void main() {
       await press(tester, LogicalKeyboardKey.arrowLeft);
       expect(cursorOn(programCell(a1)), isTrue);
 
+      // The morning before A1 has no data: left walks its filler blocks
+      // back to the channel cell.
       await press(tester, LogicalKeyboardKey.arrowLeft);
-      expect(cursorOnChannelCell(), isTrue);
+      expect(cursorOn(programCell(a1)), isFalse);
+      expect(cursorOnChannelCell(), isFalse);
+      await pressUntil(
+        tester,
+        LogicalKeyboardKey.arrowLeft,
+        cursorOnChannelCell,
+      );
     });
 
     testWidgets('up and down keep the same time column', (tester) async {
@@ -1407,8 +1455,11 @@ void main() {
           ..loadPrograms([tonight, tomorrow]),
       );
 
-      await press(tester, LogicalKeyboardKey.arrowRight);
-      expect(cursorOn(programCell(tonight)), isTrue);
+      await pressUntil(
+        tester,
+        LogicalKeyboardKey.arrowRight,
+        () => cursorOn(programCell(tonight)),
+      );
 
       await press(tester, LogicalKeyboardKey.arrowRight);
       expect(find.text('Aug 1, 2026'), findsOneWidget);
@@ -1441,13 +1492,17 @@ void main() {
         onCursorMove: () => moves += 1,
       );
 
-      await press(tester, LogicalKeyboardKey.arrowRight);
-      expect(cursorOn(programCell(overnight)), isTrue);
+      await pressUntil(
+        tester,
+        LogicalKeyboardKey.arrowRight,
+        () => cursorOn(programCell(overnight)),
+      );
+      final movesBefore = moves;
 
       await press(tester, LogicalKeyboardKey.arrowRight);
       expect(find.text('Aug 1, 2026'), findsOneWidget);
       expect(cursorOn(programCell(afterMidnight)), isTrue);
-      expect(moves, 2, reason: 'the day change is a real move');
+      expect(moves, movesBefore + 1, reason: 'the day change is a real move');
     });
 
     testWidgets('a filler block tunes on OK and opens the channel menu', (
@@ -1752,13 +1807,23 @@ void main() {
       await pump(onChannelColumnLongPress: (_) {});
       expect(find.text('Hold OK'), findsOneWidget);
 
+      // On the "now" filler before it OK still tunes.
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(cursorOn(programCell(upcoming)), isFalse);
+      expect(find.text('Watch live'), findsOneWidget);
+
       // On the upcoming programme OK opens its options, when there are any.
       await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(cursorOn(programCell(upcoming)), isTrue);
       expect(find.text('Watch live'), findsNothing);
       expect(find.text('More options'), findsNothing);
 
       await pump(onChannelLongPress: (_, _) {});
-      await press(tester, LogicalKeyboardKey.arrowRight);
+      await pressUntil(
+        tester,
+        LogicalKeyboardKey.arrowRight,
+        () => cursorOn(programCell(upcoming)),
+      );
       expect(find.text('More options'), findsOneWidget);
       expect(find.text('Hold OK'), findsNothing);
     });
