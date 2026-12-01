@@ -927,10 +927,12 @@ void main() {
           await tester.tap(arrows.last);
           await tester.pumpAndSettle();
 
-          // 80% of the 668px programme area, not of the full 800px width.
+          // 80% of the 656px programme area (800px less the 132px channel
+          // column and the 12px desktop channel scrollbar gutter), not of
+          // the full 800px width.
           expect(
             _horizontalScrollOffset(tester) - before,
-            closeTo(0.8 * (800 - 132), 1),
+            closeTo(0.8 * (800 - 132 - 12), 1),
           );
           expect(
             FocusManager.instance.primaryFocus?.debugLabel,
