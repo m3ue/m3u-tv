@@ -29,6 +29,74 @@ abstract final class EpgGuideNavigation {
     return result;
   }
 
+  /// Gaps shorter than this are absorbed into the neighboring filler block
+  /// instead of becoming a sliver the cursor would have to step through.
+  static const _minFillerLength = Duration(minutes: 15);
+
+  /// [programs] (sorted, already clipped by [inWindow]) with every gap
+  /// across [windowStart]..[windowEnd] filled by placeholder blocks split
+  /// on the hour, so the cursor can walk a row whose cached guide data is
+  /// only partial (e.g. the app was idle long enough for the cache to run
+  /// out). Mirrors the editor's own `dummy-` gap fill. A row with no data
+  /// at all is returned as-is so it keeps its single "No data" cell.
+  static List<EpgProgram> withGapsFilled(
+    List<EpgProgram> programs,
+    DateTime windowStart,
+    DateTime windowEnd,
+  ) {
+    if (programs.isEmpty) return programs;
+    final channelId = programs.first.channelId;
+    final result = <EpgProgram>[];
+    var cursor = windowStart;
+    for (final program in programs) {
+      if (program.start.isAfter(cursor)) {
+        result.addAll(_fillers(channelId, cursor, program.start));
+      }
+      result.add(program);
+      if (program.end.isAfter(cursor)) cursor = program.end;
+    }
+    if (windowEnd.isAfter(cursor)) {
+      result.addAll(_fillers(channelId, cursor, windowEnd));
+    }
+    return result;
+  }
+
+  static List<EpgProgram> _fillers(
+    String channelId,
+    DateTime start,
+    DateTime end,
+  ) {
+    if (end.difference(start).inMinutes < 1) return const [];
+    final bounds = <DateTime>[start];
+    var hour = DateTime(start.year, start.month, start.day, start.hour + 1);
+    while (hour.isBefore(end)) {
+      bounds.add(hour);
+      hour = DateTime(hour.year, hour.month, hour.day, hour.hour + 1);
+    }
+    bounds.add(end);
+    // Fold a short leading/trailing piece into its neighbor.
+    if (bounds.length > 2 &&
+        bounds[1].difference(bounds[0]) < _minFillerLength) {
+      bounds.removeAt(1);
+    }
+    if (bounds.length > 2 &&
+        bounds[bounds.length - 1].difference(bounds[bounds.length - 2]) <
+            _minFillerLength) {
+      bounds.removeAt(bounds.length - 2);
+    }
+    return [
+      for (var i = 0; i + 1 < bounds.length; i++)
+        EpgProgram(
+          channelId: channelId,
+          title: '',
+          description: '',
+          start: bounds[i],
+          end: bounds[i + 1],
+          isPlaceholder: true,
+        ),
+    ];
+  }
+
   /// The programme airing at [time], or the one closest to it when [time]
   /// falls in a gap (ties go to the later programme). Null when empty.
   static EpgProgram? at(List<EpgProgram> programs, DateTime time) {

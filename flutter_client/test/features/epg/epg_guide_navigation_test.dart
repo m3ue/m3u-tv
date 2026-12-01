@@ -107,4 +107,51 @@ void main() {
       );
     });
   });
+
+  group('EpgGuideNavigation.withGapsFilled', () {
+    test('leaves a row with no data empty', () {
+      expect(EpgGuideNavigation.withGapsFilled([], at(0), at(24)), isEmpty);
+    });
+
+    test('fills leading, middle and trailing gaps on the hour', () {
+      final result = EpgGuideNavigation.withGapsFilled(
+        [morning, late],
+        at(7, 30),
+        at(13),
+      );
+      final spans = [
+        for (final p in result) (p.start, p.end, p.isPlaceholder, p.channelId),
+      ];
+      expect(spans, [
+        (at(7, 30), at(8), true, 'chan'),
+        (at(8), at(9), true, 'chan'),
+        (morning.start, morning.end, false, 'chan'),
+        (at(10), at(11), true, 'chan'),
+        (late.start, late.end, false, 'chan'),
+        (at(12), at(13), true, 'chan'),
+      ]);
+    });
+
+    test('folds short slivers into the neighboring filler', () {
+      final result = EpgGuideNavigation.withGapsFilled(
+        [program('Odd', at(9), at(9, 50))],
+        at(9),
+        at(12, 10),
+      );
+      expect(
+        [for (final p in result.skip(1)) (p.start, p.end)],
+        [(at(9, 50), at(11)), (at(11), at(12, 10))],
+      );
+    });
+
+    test('keeps overlapping programmes without inventing fillers', () {
+      final overlap = program('Overlap', at(9, 30), at(10));
+      final result = EpgGuideNavigation.withGapsFilled(
+        [morning, overlap],
+        at(9),
+        at(10),
+      );
+      expect(result, [morning, overlap]);
+    });
+  });
 }

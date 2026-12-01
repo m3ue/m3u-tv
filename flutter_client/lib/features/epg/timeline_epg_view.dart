@@ -699,8 +699,12 @@ class TimelineEpgViewState extends State<TimelineEpgView> {
     if (row < 0 || row >= widget.channels.length) return const [];
     final channel = widget.channels[row];
     if (channel == null) return const [];
-    return EpgGuideNavigation.inWindow(
-      widget.epgService.programsForChannel(channel),
+    return EpgGuideNavigation.withGapsFilled(
+      EpgGuideNavigation.inWindow(
+        widget.epgService.programsForChannel(channel),
+        _windowStart,
+        _windowEnd,
+      ),
       _windowStart,
       _windowEnd,
     );
@@ -1769,8 +1773,12 @@ class _GuideRowState extends State<_GuideRow> {
             hCtrl: widget.hCtrl,
             now: widget.now,
             compact: m.compact,
-            canReplay: EpgService.canReplay(catchupDays, program, widget.now),
-            recordingState: widget.recordingStateFor(program),
+            canReplay:
+                !program.isPlaceholder &&
+                EpgService.canReplay(catchupDays, program, widget.now),
+            recordingState: program.isPlaceholder
+                ? EpgRecordingState.none
+                : widget.recordingStateFor(program),
             focused: showCursor && cursor.isOn(program),
             onTap: () => widget.onProgramTap(program),
             onLongPress: widget.onProgramLongPress == null
