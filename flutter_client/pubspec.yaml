@@ -32,8 +32,8 @@ dependencies:
   go_router: ^18.1.4
   http: ^1.2.0
   intl: ^0.20.2
-  material_ui: ^1.7.0
   material_symbols_icons: ^4.2960.0
+  material_ui: ^1.7.0
   palette_generator_master: ^1.2.0
   path: ^1.9.0
   path_provider: ^2.1.0

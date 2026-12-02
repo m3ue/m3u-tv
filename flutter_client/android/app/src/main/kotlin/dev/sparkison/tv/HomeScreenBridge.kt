@@ -110,6 +110,23 @@ internal class HomeScreenBridge(private val context: Context, messenger: BinaryM
             } catch (error: RuntimeException) {
                 Log.w(TAG, "Home screen rows not written", error)
             }
+            // A channel made just now may need the viewer's OK to show.
+            handler.post { onRowsWritten?.invoke() }
+        }
+
+        /** Called after each write, while the activity is in front. Main thread. */
+        var onRowsWritten: (() -> Unit)? = null
+
+        /**
+         * The channels to ask the viewer about ([HomeScreenRows.channelsToAskAbout]),
+         * looked up on the writer, after any write in progress, and handed
+         * to [onResult] on the main thread.
+         */
+        fun findChannelsToAskAbout(context: Context, onResult: (List<Long>) -> Unit) {
+            writer.execute {
+                val channels = HomeScreenRows.channelsToAskAbout(context)
+                handler.post { onResult(channels) }
+            }
         }
 
         /** Hands a card's [intent] to Dart, if it is one. Main thread. */

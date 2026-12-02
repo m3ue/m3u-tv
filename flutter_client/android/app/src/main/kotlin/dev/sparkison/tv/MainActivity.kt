@@ -1,6 +1,7 @@
 package dev.sparkison.tv
 
 import android.app.PictureInPictureParams
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -19,6 +20,7 @@ import android.widget.FrameLayout
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.tvprovider.media.tv.TvContractCompat
 import dev.sparkison.tv.mpv.MpvPlayerPlatformViewFactory
 import dev.sparkison.tv.mpv.MpvPlayerPlugin
 import io.flutter.embedding.android.FlutterActivity
@@ -151,11 +153,62 @@ class MainActivity : FlutterActivity() {
         super.onResume()
         isInForeground = true
         CarMediaService.phoneCameToForeground()
+        HomeScreenBridge.onRowsWritten = askAboutHiddenChannels
+        askAboutHiddenChannels()
     }
 
     override fun onPause() {
         isInForeground = false
+        if (HomeScreenBridge.onRowsWritten === askAboutHiddenChannels) {
+            HomeScreenBridge.onRowsWritten = null
+        }
         super.onPause()
+    }
+
+    // Set from the lookup until the system's answer comes back, so only one
+    // prompt is ever up.
+    private var askingAboutChannel = false
+
+    /**
+     * Asks the viewer to show the app's home screen channels Android hid
+     * (all but the first, see HomeScreenRows.channelsToAskAbout), with the
+     * system's own prompt: one at a time, once each, and never over the
+     * player.
+     */
+    private val askAboutHiddenChannels: () -> Unit = fun() {
+        if (askingAboutChannel || isPlayerRouteActive || !HomeScreenRows.isSupported(this)) return
+        askingAboutChannel = true
+        HomeScreenBridge.findChannelsToAskAbout(applicationContext) { channels ->
+            val channelId = channels.firstOrNull()
+            if (channelId == null || !isInForeground || isPlayerRouteActive || isFinishing) {
+                askingAboutChannel = false
+                return@findChannelsToAskAbout
+            }
+            HomeScreenRows.markAsked(applicationContext, channelId)
+            try {
+                @Suppress("DEPRECATION")
+                startActivityForResult(
+                    Intent(TvContractCompat.ACTION_REQUEST_CHANNEL_BROWSABLE)
+                        .putExtra(TvContractCompat.EXTRA_CHANNEL_ID, channelId),
+                    REQUEST_CHANNEL_BROWSABLE,
+                )
+            } catch (error: ActivityNotFoundException) {
+                // This launcher has no prompt: the channel stays under its
+                // Customize channels list.
+                Log.w(TAG, "No prompt to show channel $channelId", error)
+                askingAboutChannel = false
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_CHANNEL_BROWSABLE) return
+        askingAboutChannel = false
+        // On to the next hidden channel, if there is one.
+        askAboutHiddenChannels()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -296,5 +349,6 @@ class MainActivity : FlutterActivity() {
         private var currentMpvPlugin: MpvPlayerPlugin? = null
         private const val SYSTEM_UI_CHANNEL = "m3u_tv/system_ui"
         private const val TEXT_INPUT_CHANNEL = "m3u_tv/text_input"
+        private const val REQUEST_CHANNEL_BROWSABLE = 4201
     }
 }

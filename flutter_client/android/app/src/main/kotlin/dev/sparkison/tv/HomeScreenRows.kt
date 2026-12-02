@@ -49,6 +49,7 @@ internal object HomeScreenRows {
         TvContractCompat.PreviewPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,
     )
     private const val REMOVED_KEY = "removed_watch_next"
+    private const val ASKED_KEY = "browsable_asked"
     private const val LOGO_SIZE_PX = 256
 
     const val ACTION_OPEN = "dev.sparkison.tv.action.HOME_SCREEN_OPEN"
@@ -435,6 +436,48 @@ internal object HomeScreenRows {
         return found
     }
 
+    /**
+     * The app's channels the launcher hides and the viewer hasn't been asked
+     * about yet. Android only shows an app's first channel on its own; the
+     * rest wait for the viewer to agree ([MainActivity] asks, once each).
+     */
+    @SuppressLint("RestrictedApi")
+    fun channelsToAskAbout(context: Context): List<Long> {
+        if (!isSupported(context)) return emptyList()
+        val asked = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getStringSet(ASKED_KEY, emptySet()).orEmpty()
+        val hidden = mutableListOf<Long>()
+        try {
+            context.contentResolver.query(
+                TvContractCompat.Channels.CONTENT_URI,
+                androidx.tvprovider.media.tv.Channel.PROJECTION,
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val channel = androidx.tvprovider.media.tv.Channel.fromCursor(cursor)
+                    if (channel.internalProviderId != null &&
+                        !channel.isBrowsable &&
+                        channel.id.toString() !in asked
+                    ) {
+                        hidden += channel.id
+                    }
+                }
+            }
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "Couldn't list hidden channels", error)
+        }
+        return hidden
+    }
+
+    /** Records that the viewer was asked about channel [channelId]. */
+    fun markAsked(context: Context, channelId: Long) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val asked = prefs.getStringSet(ASKED_KEY, emptySet()).orEmpty()
+        prefs.edit().putStringSet(ASKED_KEY, asked + channelId.toString()).apply()
+    }
+
     /** The id of the app's channel [id], created (and shown) on first use. */
     @SuppressLint("RestrictedApi")
     private fun channelIdFor(context: Context, id: String, title: String): Long? {
@@ -463,8 +506,8 @@ internal object HomeScreenRows {
         val uri = resolver.insert(TvContractCompat.Channels.CONTENT_URI, values) ?: return null
         val channelId = ContentUris.parseId(uri)
         storeLogoOnce(context, channelId)
-        // Only the app's first channel is shown without asking; the launcher
-        // lists any others for the viewer to turn on.
+        // Only the app's first channel is shown without asking. MainActivity
+        // asks the viewer about the others (channelsToAskAbout).
         try {
             TvContractCompat.requestChannelBrowsable(context, channelId)
         } catch (error: RuntimeException) {
