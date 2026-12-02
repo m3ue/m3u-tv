@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store Listings</title>
+<!--
+  Template for build/store-listings.html. Don't open this file directly:
+  `dart run scripts/store_listings_page.dart` fills in STORE_LISTINGS.md
+  and writes the page. Everything is parsed from the markdown at load time,
+  so the page needs no changes when the listings do.
+-->
+<style>
+  :root {
+    --bg: #f6f6f8; --panel: #ffffff; --panel-2: #f0f0f4; --text: #18181b;
+    --muted: #63636e; --border: #e2e2e8; --accent: #4f39f6;
+    --ok: #15803d; --warn: #b45309; --bad: #dc2626; --code-bg: #fafafb;
+    --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #09090b; --panel: #141417; --panel-2: #1c1c21; --text: #ececf1;
+      --muted: #9b9ba8; --border: #2a2a31; --accent: #8b7bff;
+      --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --code-bg: #101013;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  a { color: var(--accent); }
+  code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
+
+  header { position: sticky; top: 0; z-index: 10; background: var(--bg);
+    border-bottom: 1px solid var(--border); }
+  .bar { max-width: 1200px; margin: 0 auto; padding: 12px 20px 0; }
+  .titlerow { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .titlerow h1 { font-size: 17px; margin: 0; }
+  .meta { color: var(--muted); font-size: 12.5px; }
+  .search { margin-left: auto; min-width: 240px; flex: 0 1 320px;
+    padding: 7px 11px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); font: inherit; }
+  nav.tabs { display: flex; gap: 2px; overflow-x: auto; margin-top: 10px; }
+  nav.tabs button, .subtabs button {
+    border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600;
+    padding: 9px 14px; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+  nav.tabs button:hover, .subtabs button:hover { color: var(--text); }
+  nav.tabs button.active { color: var(--text); border-bottom-color: var(--tab-color, var(--accent)); }
+
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 20px 80px; }
+  .context { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px;
+    border-radius: 999px; font-weight: 700; font-size: 13px; color: #fff;
+    background: var(--c, var(--accent)); letter-spacing: .02em; }
+  .pill.big { font-size: 15px; padding: 6px 16px; }
+  .subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 18px; }
+  .subtabs button { border: 1px solid var(--border); border-radius: 999px; padding: 6px 16px;
+    background: var(--panel); }
+  .subtabs button.active { color: #fff; background: var(--c, var(--accent)); border-color: transparent; }
+  .subtabs select { font: inherit; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text); }
+
+  .note { background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 4px 16px; margin-bottom: 14px; color: var(--muted); }
+  .note h3 { color: var(--text); font-size: 14px; margin: 12px 0 4px; }
+  .note table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 13px; color: var(--text); }
+  .note th, .note td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .note ul { padding-left: 20px; }
+
+  .grid { display: grid; gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: var(--shadow); overflow: hidden; border-left: 4px solid var(--c, var(--accent)); }
+  .card-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+    border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .crumbs { font-size: 12px; color: var(--muted); }
+  .crumbs b { color: var(--text); font-size: 14px; }
+  .count { margin-left: auto; font: 12px ui-monospace, Menlo, monospace; color: var(--muted); }
+  .count.ok { color: var(--ok); } .count.bad { color: var(--bad); font-weight: 700; }
+  .copy { border: 0; border-radius: 8px; padding: 7px 14px; font: inherit; font-weight: 600;
+    background: var(--c, var(--accent)); color: #fff; cursor: pointer; }
+  .copy:active { transform: translateY(1px); }
+  .copy.done { background: var(--ok); }
+  pre.field { margin: 0; padding: 14px 16px; white-space: pre-wrap; word-wrap: break-word;
+    font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code-bg);
+    max-height: 420px; overflow: auto; }
+  pre.field.short { max-height: none; }
+  .lint { margin: 0; padding: 8px 14px 10px; list-style: none; border-top: 1px solid var(--border);
+    color: var(--warn); font-size: 12.5px; }
+  .lint li::before { content: "⚠ "; }
+  .card .body { padding: 2px 16px; color: var(--muted); }
+
+  .results .card { cursor: pointer; }
+  .empty { color: var(--muted); padding: 40px 0; text-align: center; }
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px;
+    font-weight: 600; transition: transform .2s; max-width: calc(100% - 32px); }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  @media (max-width: 640px) { .search { margin-left: 0; flex: 1 1 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="titlerow">
+      <h1 id="title">Store Listings</h1>
+      <span class="meta" id="meta"></span>
+      <input class="search" id="search" type="search" placeholder="Search every field ( / )">
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+</header>
+<main id="main"></main>
+<div id="toast"></div>
+
+<script>
+const SOURCE = /*STORE_LISTINGS_JSON*/null;
+
+// ---- Identity: a fixed color and short name for each store and platform,
+// so tvOS and iOS never look alike.
+const IDENTITIES = [
+  [/tvOS, iOS and iPadOS/i, 'Apple: tvOS + iOS', '#7c3aed'],
+  [/\btvOS\b|Apple TV/i, 'tvOS', '#7c3aed'],
+  [/\biOS\b|iPadOS|iPhone/i, 'iOS / iPadOS', '#2563eb'],
+  [/macOS|\bMac\b/i, 'macOS', '#475569'],
+  [/Google Play/i, 'Google Play', '#16a34a'],
+  [/Microsoft/i, 'Microsoft Store', '#ea580c'],
+  [/Apple/i, 'Apple', '#18181b'],
+];
+function identity(path) {
+  // The most specific (deepest) heading that names a store or platform wins.
+  for (let i = path.length - 1; i >= 0; i--) {
+    for (const [re, label, color] of IDENTITIES) if (re.test(path[i])) return { label, color };
+  }
+  return null;
+}
+
+// ---- Listing rules from STORE_LISTINGS.md, checked on every field.
+function storeOf(path) {
+  const p = path.join(' / ');
+  if (/Google Play/i.test(p)) return 'play';
+  if (/Microsoft/i.test(p)) return 'ms';
+  if (/Apple/i.test(p)) return 'apple';
+  return null;
+}
+function lint(text, path) {
+  const out = [];
+  const p = path.join(' / ');
+  const store = storeOf(path);
+  const has = (re) => re.test(text);
+  if (has(/[–—]/)) out.push('Contains an em or en dash. Use a hyphen, colon or comma.');
+  if (has(/watchlist|collection sync/i)) out.push('Trakt syncs watch history only, not watchlists or collections.');
+  if (has(/\b(ESPN|NFL|NBA|NHL|MLB|Premier League|Champions League|UEFA|FIFA)\b/)) out.push('Names a sports provider, league or team.');
+  if (has(/Xtream Codes/i)) out.push('Say "Xtream API", never "Xtream Codes".');
+  if (store === 'play' && !/Testing notes/i.test(p)) {
+    if (has(/\bIPTV\b/i)) out.push('Google Play: leave "IPTV" out.');
+    if (has(/Xtream/i)) out.push('Google Play: leave "Xtream" out.');
+    if (has(/AIOStreams/i)) out.push('Google Play: never mention AIOStreams.');
+    if (has(/\b(iPhone|iPad|Apple TV|Windows|macOS|Linux|CarPlay)\b/)) out.push('Google Play: mentions another platform (or CarPlay).');
+  }
+  if (store === 'apple') {
+    if (has(/AIOStreams/i)) out.push('Apple: never mention AIOStreams.');
+    if (has(/\b(Android|Google TV|Windows|Linux)\b/)) out.push('Apple: mentions another platform (or Android Auto).');
+    if (/Keywords/i.test(p) && has(/iptv|xtream/i)) out.push('Apple keywords: leave out "IPTV" and "Xtream".');
+    if (/macOS/i.test(p) && has(/CarPlay|Picture in Picture|background audio|GitHub|DMG/i)) out.push('macOS: no CarPlay, Picture in Picture, background audio, GitHub or DMG.');
+    if (/\btvOS\b/.test(p) && !/iOS and iPadOS/.test(p) && has(/CarPlay|iPhone|iPad\b|Lock Screen|Control Center/)) out.push('tvOS: mentions an iPhone or iPad feature. Is this the iOS copy?');
+  }
+  if (store === 'play' && has(/CarPlay/)) out.push('CarPlay belongs only in the Apple listings.');
+  return [...new Set(out)];
+}
+
+// ---- Limits, from the heading: "(170)", "(up to 20, 200 each)",
+// "(7 terms, 30 characters each, ...)", or the release notes table.
+let releaseLimits = [];
+function limitFor(title, path) {
+  let m = title.match(/up to (\d+), (\d+) each/i);
+  if (m) return { lines: +m[1], perLine: +m[2] };
+  m = title.match(/\((\d+) terms?, (\d+) characters each/i);
+  if (m) return { lines: +m[1], perLine: +m[2] };
+  m = title.match(/\((\d+)\)/);
+  if (m) return { total: +m[1] };
+  if (path.some((h) => /Release notes/i.test(h))) {
+    for (const [store, limit] of releaseLimits) {
+      if (title.toLowerCase().startsWith(store.split(' ')[0].toLowerCase())) return { total: limit };
+    }
+  }
+  return null;
+}
+const len = (s) => [...s].length;
+function countLabel(text, limit) {
+  const n = len(text);
+  if (!limit) return { text: `${n} chars`, cls: '' };
+  if (limit.total) return { text: `${n} / ${limit.total}`, cls: n > limit.total ? 'bad' : 'ok' };
+  const lines = text.split('\n').filter((l) => l.trim());
+  const longest = Math.max(0, ...lines.map(len));
+  const bad = lines.length > limit.lines || longest > limit.perLine;
+  return { text: `${lines.length} / ${limit.lines} items, longest ${longest} / ${limit.perLine}`, cls: bad ? 'bad' : 'ok' };
+}
+
+// ---- Markdown: headings become a tree; code blocks become copyable fields.
+function parse(md) {
+  const root = { level: 1, title: '', blocks: [], children: [] };
+  const stack = [root];
+  let code = null, prose = [];
+  const flush = () => {
+    const text = prose.join('\n').trim();
+    if (text) stack[stack.length - 1].blocks.push({ type: 'md', text });
+    prose = [];
+  };
+  for (const line of md.split('\n')) {
+    if (code) {
+      if (/^```/.test(line)) { stack[stack.length - 1].blocks.push({ type: 'code', text: code.join('\n'), label: lastLabel }); code = null; }
+      else code.push(line);
+      continue;
+    }
+    if (/^```/.test(line)) { lastLabel = boldLabel(prose); flush(); code = []; continue; }
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) {
+      flush();
+      const level = h[1].length;
+      if (level === 1) { root.title = h[2]; continue; }
+      while (stack[stack.length - 1].level >= level) stack.pop();
+      const node = { level, title: h[2].trim(), blocks: [], children: [] };
+      stack[stack.length - 1].children.push(node);
+      stack.push(node);
+      continue;
+    }
+    if (/^---\s*$/.test(line)) continue;
+    prose.push(line);
+  }
+  flush();
+  return root;
+}
+let lastLabel = null;
+function boldLabel(lines) {
+  // "**Describe the feature:**" right above a code block names that block.
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const l = lines[i].trim();
+    if (!l) continue;
+    const m = l.match(/^\*\*(.+?):?\*\*:?$/);
+    return m ? m[1] : null;
+  }
+  return null;
+}
+
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function inline(s) {
+  const parts = s.split(/(`[^`]+`)/);
+  return parts.map((part) => {
+    if (/^`[^`]+`$/.test(part)) return `<code>${esc(part.slice(1, -1))}</code>`;
+    return esc(part)
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<i>$2</i>')
+      .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`)
+      .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  }).join('');
+}
+function renderMd(text) {
+  const lines = text.split('\n');
+  let html = '', i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+    if (/^\s*\|/.test(line)) {
+      const rows = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+      const cells = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const body = rows.filter((r, idx) => idx !== 1 || !/^[\s|:-]+$/.test(r));
+      html += '<table>' + body.map((r, idx) => '<tr>' + cells(r).map((c) =>
+        idx === 0 ? `<th>${inline(c)}</th>` : `<td>${inline(c)}</td>`).join('') + '</tr>').join('') + '</table>';
+      continue;
+    }
+    if (/^\s*([-*]|\d+\.)\s/.test(line)) {
+      const items = [];
+      while (i < lines.length && lines[i].trim() && (/^\s*([-*]|\d+\.)\s/.test(lines[i]) || /^\s{2,}/.test(lines[i]))) {
+        const m = lines[i].match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);
+        if (m) items.push({ depth: m[1].length >= 2 ? 1 : 0, text: m[3] });
+        else items[items.length - 1].text += ' ' + lines[i].trim();
+        i++;
+      }
+      let out = '<ul>', open = false;
+      for (const it of items) {
+        if (it.depth && !open) { out += '<ul>'; open = true; }
+        if (!it.depth && open) { out += '</ul>'; open = false; }
+        out += `<li>${inline(it.text)}</li>`;
+      }
+      html += out + (open ? '</ul>' : '') + '</ul>';
+      continue;
+    }
+    const para = [];
+    while (i < lines.length && lines[i].trim() && !/^\s*(\||[-*]\s|\d+\.\s)/.test(lines[i])) para.push(lines[i++]);
+    if (para.length === 0) { i++; continue; }
+    html += `<p>${inline(para.join(' '))}</p>`;
+  }
+  return html;
+}
+
+// ---- Rendering
+const tree = parse(SOURCE || '');
+const sections = tree.children;
+const short = (t) => t.replace(/\s*\([^()]*\)\s*$/, '').trim();
+const fields = []; // every code block, for search and copy
+
+(function indexFields() {
+  const relNotes = sections.find((s) => /Release notes/i.test(s.title));
+  if (relNotes) {
+    const table = relNotes.blocks.find((b) => b.type === 'md' && /\|\s*Limit\s*\|/i.test(b.text));
+    if (table) for (const row of table.text.split('\n').slice(2)) {
+      const c = row.split('|').map((x) => x.trim()).filter(Boolean);
+      if (c.length >= 3 && /^\d+$/.test(c[2])) releaseLimits.push([c[0], +c[2]]);
+    }
+  }
+  const walk = (node, path, route) => {
+    node.blocks.forEach((b, idx) => {
+      if (b.type !== 'code') return;
+      const title = b.label || node.title;
+      fields.push({ node, block: b, title, path: [...path], route: [...route], id: `${route.join('/')}#${idx}` });
+    });
+    node.children.forEach((c) => walk(c, [...path, c.title], [...route, c.title]));
+  };
+  sections.forEach((s) => walk(s, [s.title], [s.title]));
+})();
+
+const state = { tab: null, sub: {}, query: '' };
+function loadState() {
+  try { Object.assign(state, JSON.parse(localStorage.getItem('store-listings-state') || '{}')); } catch (e) {}
+  const hash = decodeURIComponent(location.hash.slice(1));
+  if (hash) { const [tab, sub] = hash.split('::'); state.tab = tab; if (sub) state.sub[tab] = sub; }
+  if (!sections.some((s) => s.title === state.tab)) state.tab = sections[0] && sections[0].title;
+  state.query = '';
+}
+function saveState() {
+  try { localStorage.setItem('store-listings-state', JSON.stringify({ tab: state.tab, sub: state.sub })); } catch (e) {}
+  const sub = state.sub[state.tab];
+  history.replaceState(null, '', '#' + encodeURIComponent(state.tab + (sub ? '::' + sub : '')));
+}
+
+function fieldCard(f, opts = {}) {
+  const id = identity(f.path);
+  const limit = limitFor(f.node.title, f.path);
+  const count = countLabel(f.block.text, limit);
+  const warnings = lint(f.block.text, f.path);
+  const crumbs = f.path.slice(0, -1).map(short).concat(f.block.label ? [short(f.node.title)] : []);
+  const card = document.createElement('div');
+  card.className = 'card';
+  if (id) card.style.setProperty('--c', id.color);
+  card.innerHTML = `
+    <div class="card-head">
+      ${id ? `<span class="pill" style="--c:${id.color}">${esc(id.label)}</span>` : ''}
+      <span class="crumbs">${crumbs.map(esc).join(' › ')}${crumbs.length ? ' › ' : ''}<b>${esc(short(f.title))}</b></span>
+      <span class="count ${count.cls}">${esc(count.text)}</span>
+      <button class="copy" type="button">Copy</button>
+    </div>
+    <pre class="field ${len(f.block.text) < 400 ? 'short' : ''}">${esc(f.block.text)}</pre>
+    ${warnings.length ? `<ul class="lint">${warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}`;
+  card.querySelector('.copy').addEventListener('click', (e) => {
+    e.stopPropagation();
+    copy(f.block.text, `${id ? id.label + ': ' : ''}${short(f.title)} (${len(f.block.text)} chars)`, e.currentTarget);
+  });
+  if (opts.onOpen) card.addEventListener('click', opts.onOpen);
+  return card;
+}
+function noteCard(node, path) {
+  const prose = node.blocks.filter((b) => b.type === 'md').map((b) => b.text).join('\n\n');
+  if (!prose) return null;
+  const div = document.createElement('div');
+  div.className = 'note';
+  div.innerHTML = (node.level > 2 ? `<h3>${esc(short(node.title))}</h3>` : '') + renderMd(prose);
+  return div;
+}
+
+// Renders a heading's own notes, its fields, and its children: headings with
+// children of their own become sub-tabs (Apple's platforms, release versions),
+// the rest are listed in order.
+function renderNode(container, node, path) {
+  const note = noteCard(node, path);
+  if (note) container.appendChild(note);
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  for (const f of fields.filter((x) => x.node === node)) grid.appendChild(fieldCard(f));
+  if (grid.children.length) container.appendChild(grid);
+
+  const leaves = node.children.filter((c) => c.children.length === 0);
+  const groups = node.children.filter((c) => c.children.length > 0);
+  for (const leaf of leaves) {
+    const wrap = document.createElement('div');
+    wrap.style.marginTop = '14px';
+    renderNode(wrap, leaf, [...path, leaf.title]);
+    container.appendChild(wrap);
+  }
+  if (!groups.length) return;
+
+  const key = path.join('/');
+  let current = state.sub[key];
+  if (!groups.some((g) => g.title === current)) current = groups[0].title;
+  const bar = document.createElement('div');
+  bar.className = 'subtabs';
+  bar.style.marginTop = '22px';
+  if (groups.length > 6) {
+    const select = document.createElement('select');
+    for (const g of groups) select.add(new Option(g.title + (g === groups[0] ? ' (latest)' : ''), g.title, false, g.title === current));
+    select.addEventListener('change', () => { state.sub[key] = select.value; saveState(); render(); });
+    bar.appendChild(select);
+  } else {
+    for (const g of groups) {
+      const b = document.createElement('button');
+      const id = identity([...path, g.title]);
+      if (id) b.style.setProperty('--c', id.color);
+      b.textContent = id && groups.length > 1 && path.length === 1 && /Apple/i.test(path[0]) ? id.label : short(g.title);
+      b.className = g.title === current ? 'active' : '';
+      b.addEventListener('click', () => { state.sub[key] = g.title; saveState(); render(); });
+      bar.appendChild(b);
+    }
+  }
+  container.appendChild(bar);
+  const group = groups.find((g) => g.title === current);
+  const id = identity([...path, group.title]);
+  if (id && groups.length > 1) {
+    const ctx = document.createElement('div');
+    ctx.className = 'context';
+    ctx.innerHTML = `<span class="pill big" style="--c:${id.color}">You're on: ${esc(id.label)}</span><span class="meta">${esc(path.map(short).concat(group.title).join(' › '))}</span>`;
+    container.appendChild(ctx);
+  }
+  renderNode(container, group, [...path, group.title]);
+}
+
+function render() {
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = '';
+  for (const s of sections) {
+    const b = document.createElement('button');
+    b.textContent = short(s.title);
+    const id = identity([s.title]);
+    if (id) b.style.setProperty('--tab-color', id.color);
+    b.className = !state.query && s.title === state.tab ? 'active' : '';
+    b.addEventListener('click', () => { state.tab = s.title; state.query = ''; document.getElementById('search').value = ''; saveState(); render(); scrollTo(0, 0); });
+    tabs.appendChild(b);
+  }
+  const main = document.getElementById('main');
+  main.innerHTML = '';
+  if (state.query) return renderSearch(main);
+  const section = sections.find((s) => s.title === state.tab);
+  if (section) renderNode(main, section, [section.title]);
+}
+
+function renderSearch(main) {
+  const q = state.query.toLowerCase();
+  const hits = fields.filter((f) => (f.path.join(' ') + ' ' + f.title + ' ' + f.block.text).toLowerCase().includes(q));
+  const head = document.createElement('div');
+  head.className = 'context';
+  head.innerHTML = `<span class="meta">${hits.length} field${hits.length === 1 ? '' : 's'} matching "${esc(state.query)}". Select one to open its tab.</span>`;
+  main.appendChild(head);
+  const grid = document.createElement('div');
+  grid.className = 'grid results';
+  for (const f of hits) grid.appendChild(fieldCard(f, { onOpen: () => openField(f) }));
+  main.appendChild(grid);
+  if (!hits.length) main.insertAdjacentHTML('beforeend', '<div class="empty">Nothing matches.</div>');
+}
+function openField(f) {
+  state.tab = f.route[0];
+  for (let i = 1; i < f.route.length; i++) state.sub[f.route.slice(0, i).join('/')] = f.route[i];
+  state.query = '';
+  document.getElementById('search').value = '';
+  saveState();
+  render();
+  scrollTo(0, 0);
+}
+
+let toastTimer;
+async function copy(text, label, button) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+  }
+  const toast = document.getElementById('toast');
+  toast.textContent = 'Copied ' + label;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+  if (button) { button.textContent = 'Copied'; button.classList.add('done');
+    setTimeout(() => { button.textContent = 'Copy'; button.classList.remove('done'); }, 1500); }
+}
+
+// ---- Boot
+if (!SOURCE) {
+  document.getElementById('main').innerHTML = '<div class="empty">No listings loaded. Run <code>dart run scripts/store_listings_page.dart</code> and open build/store-listings.html.</div>';
+} else {
+  document.getElementById('title').textContent = tree.title || 'Store Listings';
+  const reviewed = (tree.blocks.find((b) => /Last reviewed against/.test(b.text)) || {}).text || '';
+  const m = reviewed.match(/Last reviewed against: \*\*(.+?)\*\* \((.+?)\)/);
+  document.getElementById('meta').textContent = (m ? `Reviewed against ${m[1]} (${m[2]})` : '') + (window.GENERATED_AT ? ` · built ${window.GENERATED_AT}` : '');
+  loadState();
+  render();
+}
+const search = document.getElementById('search');
+search.addEventListener('input', () => { state.query = search.value.trim(); render(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && document.activeElement !== search) { e.preventDefault(); search.focus(); }
+  if (e.key === 'Escape' && document.activeElement === search) { search.value = ''; state.query = ''; render(); search.blur(); }
+});
+</script>
+</body>
+</html>
