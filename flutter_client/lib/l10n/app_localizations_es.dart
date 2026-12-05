@@ -2207,6 +2207,20 @@ class AppLocalizationsEs extends AppLocalizations {
       'Atrás reduce la reproducción a una ventana flotante para que puedas seguir navegando, en lugar de detenerla. Cierra la ventana flotante para detenerla.';
 
   @override
+  String get settingsLiveUpDownKeys => 'Arriba y abajo en televisión en vivo';
+
+  @override
+  String get settingsLiveUpDownKeysShowControls => 'Mostrar los controles';
+
+  @override
+  String get settingsLiveUpDownKeysChangeChannel =>
+      'Cambiar de canal (arriba para el siguiente)';
+
+  @override
+  String get settingsLiveUpDownKeysChangeChannelReversed =>
+      'Cambiar de canal (abajo para el siguiente)';
+
+  @override
   String get settingsBackgroundAudio => 'Audio en segundo plano';
 
   @override

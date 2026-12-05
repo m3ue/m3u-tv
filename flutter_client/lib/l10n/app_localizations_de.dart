@@ -2202,6 +2202,20 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zurück verkleinert die Wiedergabe auf ein schwebendes Fenster, damit du weiter stöbern kannst, statt sie zu beenden. Schließe das schwebende Fenster, um sie zu beenden.';
 
   @override
+  String get settingsLiveUpDownKeys => 'Hoch und Runter bei Live-TV';
+
+  @override
+  String get settingsLiveUpDownKeysShowControls => 'Steuerelemente einblenden';
+
+  @override
+  String get settingsLiveUpDownKeysChangeChannel =>
+      'Sender wechseln (Hoch für nächsten)';
+
+  @override
+  String get settingsLiveUpDownKeysChangeChannelReversed =>
+      'Sender wechseln (Runter für nächsten)';
+
+  @override
   String get settingsBackgroundAudio => 'Audio im Hintergrund';
 
   @override

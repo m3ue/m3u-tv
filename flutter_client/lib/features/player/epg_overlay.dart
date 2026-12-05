@@ -9,19 +9,20 @@ import 'package:material_ui/material_ui.dart';
 /// current program title, progress bar, and next program title beneath it.
 class EpgOverlay extends StatelessWidget {
   const EpgOverlay({
-    required this.currentTitle,
-    required this.currentProgress,
+    this.currentTitle,
+    this.currentProgress,
     this.nextTitle,
     this.channelName,
     this.logoUrl,
     super.key,
   });
 
-  /// Title of the currently airing program.
-  final String currentTitle;
+  /// Title of the currently airing program, or null before the guide has
+  /// loaded (the card then shows just the channel).
+  final String? currentTitle;
 
-  /// Progress of the current program, 0.0 to 1.0.
-  final double currentProgress;
+  /// Progress of the current program, 0.0 to 1.0, or null with no program.
+  final double? currentProgress;
 
   /// Title of the next program, or null if unknown.
   final String? nextTitle;
@@ -105,7 +106,7 @@ class EpgOverlay extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          channelName ?? currentTitle,
+                          channelName ?? currentTitle ?? '',
                           style: theme.textTheme.titleMedium?.copyWith(
                             color: colorScheme.onSurface.withValues(
                               alpha: 0.9,
@@ -124,10 +125,10 @@ class EpgOverlay extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (channelName != null) ...[
+                  if (channelName != null && currentTitle != null) ...[
                     const SizedBox(height: 4),
                     Text(
-                      currentTitle,
+                      currentTitle!,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurface.withValues(alpha: 0.85),
                         fontWeight: FontWeight.w600,
@@ -143,9 +144,10 @@ class EpgOverlay extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
-                  const SizedBox(height: 4),
-                  // Progress bar
-                  EpgProgressBar(progress: currentProgress.clamp(0.0, 1.0)),
+                  if (currentProgress case final progress?) ...[
+                    const SizedBox(height: 4),
+                    EpgProgressBar(progress: progress.clamp(0.0, 1.0)),
+                  ],
                   if (nextTitle != null) ...[
                     const SizedBox(height: 4),
                     Text(

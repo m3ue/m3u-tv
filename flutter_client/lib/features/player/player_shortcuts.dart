@@ -37,6 +37,12 @@ class PlayerChannelDownIntent extends Intent {
   const PlayerChannelDownIntent();
 }
 
+/// Up or Down on live TV, when set to change channel.
+class PlayerArrowChannelIntent extends Intent {
+  const PlayerArrowChannelIntent({required this.up});
+  final bool up;
+}
+
 class PlayerBackAction extends Action<PlayerBackIntent> {
   PlayerBackAction(this.onBack);
   final VoidCallback onBack;
@@ -53,6 +59,16 @@ class PlayerChannelChangeAction extends Action<Intent> {
   @override
   Object? invoke(Intent intent) {
     onChange?.call();
+    return null;
+  }
+}
+
+class PlayerArrowChannelAction extends Action<PlayerArrowChannelIntent> {
+  PlayerArrowChannelAction(this.onChange);
+  final void Function(bool up) onChange;
+  @override
+  Object? invoke(PlayerArrowChannelIntent intent) {
+    onChange(intent.up);
     return null;
   }
 }

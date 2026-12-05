@@ -2116,6 +2116,18 @@ class AppLocalizationsZh extends AppLocalizations {
       '按返回键时将播放缩小为悬浮窗口，可继续浏览，而不是停止播放。关闭悬浮窗口即可停止播放。';
 
   @override
+  String get settingsLiveUpDownKeys => '直播电视中的上下键';
+
+  @override
+  String get settingsLiveUpDownKeysShowControls => '显示控制栏';
+
+  @override
+  String get settingsLiveUpDownKeysChangeChannel => '切换频道（向上为下一个）';
+
+  @override
+  String get settingsLiveUpDownKeysChangeChannelReversed => '切换频道（向下为下一个）';
+
+  @override
   String get settingsBackgroundAudio => '后台音频';
 
   @override
