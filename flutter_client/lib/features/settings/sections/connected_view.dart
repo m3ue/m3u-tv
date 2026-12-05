@@ -7,6 +7,7 @@ import 'package:m3u_tv/features/settings/release_notes_view.dart';
 import 'package:m3u_tv/features/settings/sections/app_version_card.dart';
 import 'package:m3u_tv/features/settings/sections/mdblist_card.dart';
 import 'package:m3u_tv/features/settings/sections/online_subtitle_settings_group.dart';
+import 'package:m3u_tv/features/settings/sections/parental_controls_page.dart';
 import 'package:m3u_tv/features/settings/sections/playback_settings_page.dart';
 import 'package:m3u_tv/features/settings/sections/playlists_page.dart';
 import 'package:m3u_tv/features/settings/sections/settings_status_row.dart';
@@ -68,6 +69,7 @@ class ConnectedView extends StatefulWidget {
     this.onHandleTopLevelBack,
     this.playlists,
     this.storage,
+    this.parentalControls,
     this.devicePairingService,
     this.onPlaylistSwitched,
   });
@@ -102,6 +104,9 @@ class ConnectedView extends StatefulWidget {
 
   /// What the app stores on the device. The Storage row is hidden when null.
   final StorageManagement? storage;
+
+  /// This device's parental controls. Their row is hidden when null.
+  final ParentalControlsManagement? parentalControls;
 
   /// For pairing a new playlist from the Playlists page.
   final DevicePairingService? devicePairingService;
@@ -232,6 +237,20 @@ class _ConnectedViewState extends State<ConnectedView> {
                         storage: storage,
                         onHandleTopLevelBack: widget.onHandleTopLevelBack,
                       ),
+                    ),
+                  ),
+                ),
+              if (widget.parentalControls case final parentalControls?)
+                SettingsRow(
+                  title: l.settingsParentalControls,
+                  subtitle: l.settingsParentalControlsSubtitle,
+                  icon: Icons.shield_outlined,
+                  trailing: const SettingsChevron(),
+                  onTap: () => unawaited(
+                    openParentalControlsPage(
+                      context,
+                      management: parentalControls,
+                      onBack: widget.onHandleTopLevelBack,
                     ),
                   ),
                 ),

@@ -19,6 +19,7 @@ import 'package:m3u_tv/services/catalog_db/catalog_repository.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/epg_service.dart';
 import 'package:m3u_tv/services/favorites_service.dart';
+import 'package:m3u_tv/services/parental_controls.dart';
 import 'package:m3u_tv/services/persistent_store.dart';
 import 'package:m3u_tv/services/proxy_playback_settings.dart';
 import 'package:m3u_tv/services/resume_service.dart';
@@ -2134,6 +2135,80 @@ void main() {
     });
   });
 
+  group('parental controls', () {
+    const credentials = UserCredentials(
+      server: 'https://fixture.example',
+      username: 'fixture-user',
+      password: 'fixture-password',
+    );
+
+    test(
+      'hide locked categories and their channels until the PIN is entered',
+      () async {
+        final parental = ParentalControls();
+        await parental.setPin('2468');
+        await parental.setEnabled(enabled: true);
+        final controller = _controller(
+          storage: InMemorySecureStorage(),
+          parentalControls: parental,
+          transport: _FakeXtreamTransport.success()
+              .withResponse('get_live_categories', <Map<String, Object?>>[
+                <String, Object?>{'category_id': '10', 'category_name': 'News'},
+                <String, Object?>{
+                  'category_id': '11',
+                  'category_name': 'FOR ADULTS (18+)',
+                },
+              ])
+              .withResponse('get_live_streams', <Map<String, Object?>>[
+                <String, Object?>{
+                  'stream_id': 101,
+                  'name': 'BBC One',
+                  'category_id': '10',
+                  'epg_channel_id': 'bbc.one',
+                },
+                <String, Object?>{
+                  'stream_id': 102,
+                  'name': 'Late Night',
+                  'category_id': '11',
+                },
+              ])
+              .call,
+        );
+        addTearDown(controller.dispose);
+        Future<List<String>> shownChannels() async => [
+          for (final channel
+              in await controller.catalogRepository.pageActiveItems<Channel>(
+                kind: kCatalogKindLive,
+                offset: 0,
+                limit: 10,
+              ))
+            channel.name,
+        ];
+
+        expect(await controller.connectXtream(credentials), isTrue);
+
+        expect(controller.liveCategories.map((c) => c.name), ['News']);
+        expect(controller.allCategoriesOf(kCatalogKindLive), hasLength(2));
+        expect(await shownChannels(), ['BBC One']);
+
+        var notified = 0;
+        controller.addListener(() => notified += 1);
+        expect(parental.unlock('1357'), isFalse);
+        expect(parental.unlock('2468'), isTrue);
+        expect(notified, greaterThan(0));
+        expect(controller.liveCategories.map((c) => c.name), [
+          'News',
+          'FOR ADULTS (18+)',
+        ]);
+        expect(await shownChannels(), ['BBC One', 'Late Night']);
+
+        parental.lock();
+        expect(controller.liveCategories.map((c) => c.name), ['News']);
+        expect(await shownChannels(), ['BBC One']);
+      },
+    );
+  });
+
   group('EPG background sweep', () {
     test('the guide is backed by the SQLite catalog store', () {
       final controller = _controller(
@@ -2663,6 +2738,7 @@ AppStateController _controller({
   EpgService? epgService,
   CatalogRepository? catalogRepository,
   ReverbService? reverbService,
+  ParentalControls? parentalControls,
 }) {
   final sharedLocalMemory = localMemory ?? <String, Object?>{};
   // Catalog keys live in SQLite; the two CacheService instances below must
@@ -2702,6 +2778,7 @@ AppStateController _controller({
     resumeService: ResumeService(memory: sharedLocalMemory),
     viewerService: ViewerService(memory: sharedLocalMemory),
     reverbService: reverbService,
+    parentalControls: parentalControls,
   );
 }
 

@@ -821,6 +821,90 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ignorer automatiquement les publicités';
 
   @override
+  String get settingsParentalControls => 'Contr?le parental';
+
+  @override
+  String get settingsParentalControlsSubtitle =>
+      'Masquer les cat?gories choisies derri?re un code PIN';
+
+  @override
+  String get settingsParentalControlsEnabled =>
+      'Verrouiller des cat?gories avec un code PIN';
+
+  @override
+  String get settingsParentalControlsEnabledHint =>
+      'Les cat?gories verrouill?es sont masqu?es dans toute l\'application jusqu\'? la saisie du code PIN.';
+
+  @override
+  String get settingsParentalControlsChangePin => 'Modifier le code PIN';
+
+  @override
+  String get settingsParentalControlsAutoLockAdult =>
+      'Verrouiller automatiquement les cat?gories pour adultes';
+
+  @override
+  String get settingsParentalControlsAutoLockAdultHint =>
+      'Cat?gories nomm?es comme 18+, XXX ou Adults, nouvelles comprises';
+
+  @override
+  String get settingsParentalControlsShowLocked =>
+      'Afficher le contenu verrouill?';
+
+  @override
+  String get settingsParentalControlsShowLockedHint =>
+      'Se reverrouille quand vous quittez l\'application';
+
+  @override
+  String get settingsParentalControlsLockedCategories =>
+      'Cat?gories verrouill?es';
+
+  @override
+  String settingsParentalControlsLockedCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString verrouill?es',
+      one: '1 verrouill?e',
+      zero: 'Aucune verrouill?e',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsParentalControlsAutoLocked =>
+      'Verrouill?e automatiquement';
+
+  @override
+  String get settingsParentalControlsNoCategories =>
+      'Aucune cat?gorie dans cette playlist';
+
+  @override
+  String get settingsParentalPinEnter => 'Saisissez le code PIN';
+
+  @override
+  String get settingsParentalPinChoose => 'Choisissez un code PIN';
+
+  @override
+  String get settingsParentalPinRepeat => 'Confirmez le code PIN';
+
+  @override
+  String get settingsParentalPinHint => '4 ? 8 chiffres';
+
+  @override
+  String get settingsParentalPinWrong => 'Code PIN incorrect';
+
+  @override
+  String get settingsParentalPinMismatch =>
+      'Les codes PIN ne correspondent pas';
+
+  @override
+  String get settingsParentalPinSubmit => 'OK';
+
+  @override
   String get settingsDisconnectTitle => 'Se déconnecter ?';
 
   @override

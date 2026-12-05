@@ -105,8 +105,14 @@ class AndroidHomeScreenBridge {
     _catalog.appState
       ..addListener(_onAppStateChanged)
       ..viewSettingsService.addListener(_schedulePublish);
-    // Leaving the app is when the launcher comes back into view.
-    _lifecycle = AppLifecycleListener(onHide: () => unawaited(publish()));
+    // Leaving the app is when the launcher comes back into view. Parental
+    // controls lock again first, so the rows never show a locked title.
+    _lifecycle = AppLifecycleListener(
+      onHide: () {
+        _catalog.appState.parentalControls.lock();
+        unawaited(publish());
+      },
+    );
   }
 
   void dispose() {
@@ -491,8 +497,15 @@ class AndroidHomeScreenBridge {
     };
     // Capped after dropping entries that resolve to nothing, so the row
     // still fills up.
+    final shown = repository.hasHiddenCategories
+        ? visibleProgress(
+            eligible,
+            vodItems: vodById.values.toList(growable: false),
+            seriesList: seriesById.values.toList(growable: false),
+          )
+        : eligible;
     return [
-      for (final p in eligible)
+      for (final p in shown)
         ?_watchNextItem(p, vodById[p.streamId], seriesById[p.seriesId]),
     ].take(maxWatchNext).toList(growable: false);
   }

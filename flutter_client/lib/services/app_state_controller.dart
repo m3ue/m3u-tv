@@ -29,6 +29,7 @@ import 'package:m3u_tv/services/mdblist_service.dart';
 import 'package:m3u_tv/services/notification_coordinator.dart';
 import 'package:m3u_tv/services/online_subtitle_service.dart';
 import 'package:m3u_tv/services/online_subtitle_settings.dart';
+import 'package:m3u_tv/services/parental_controls.dart';
 import 'package:m3u_tv/services/persistent_store.dart';
 import 'package:m3u_tv/services/proxy_playback_settings.dart';
 import 'package:m3u_tv/services/push_notification_service.dart';
@@ -91,6 +92,7 @@ class AppStateController extends ChangeNotifier {
     AIOStreamsFavoritesService? aioFavoritesService,
     ProxyPlaybackSettings? proxyPlaybackSettings,
     ComskipSettings? comskipSettings,
+    ParentalControls? parentalControls,
     SyncOffsetStore? syncOffsetStore,
     SportsSettings? sportsSettings,
     IntroDbSettings? introDbSettings,
@@ -174,6 +176,8 @@ class AppStateController extends ChangeNotifier {
       proxyPlaybackSettings:
           proxyPlaybackSettings ?? ProxyPlaybackSettings(store: store),
       comskipSettings: comskipSettings ?? ComskipSettings(store: store),
+      parentalControls:
+          parentalControls ?? ParentalControls(storage: resolvedSecureStorage),
       syncOffsetStore: syncOffsetStore ?? SyncOffsetStore(store: store),
       sportsSettings: sportsSettings ?? SportsSettings(store: store),
       introDbSettings: introDbSettings ?? IntroDbSettings(store: store),
@@ -215,6 +219,7 @@ class AppStateController extends ChangeNotifier {
     required this.aioFavoritesService,
     required this.proxyPlaybackSettings,
     required this.comskipSettings,
+    required this.parentalControls,
     required this.syncOffsetStore,
     required this.sportsSettings,
     required this.introDbSettings,
@@ -260,6 +265,7 @@ class AppStateController extends ChangeNotifier {
     aioFavoritesService.playlistScope = _playlistScope;
     proxyPlaybackSettings.playlistScope = _playlistScope;
     syncOffsetStore.playlistScope = _playlistScope;
+    parentalControls.addListener(_onParentalControlsChanged);
     authNotifier.addListener(_registerLogSecrets);
     _registerLogSecrets();
   }
@@ -293,6 +299,8 @@ class AppStateController extends ChangeNotifier {
     _publishedLogin = credentials;
     final scope = _playlistScope();
     _catalogRepository.shownSource = _catalogSource(scope);
+    // Locks are kept per playlist: the incoming one's apply from here on.
+    _applyParentalControls();
     // Proxy preferences are held in memory: put the shown playlist's there.
     if (proxy != null) {
       proxyPlaybackSettings.useFor(scope, proxy);
@@ -432,6 +440,9 @@ class AppStateController extends ChangeNotifier {
   /// Each saved playlist's managed settings (Settings Profile).
   final ClientConfigStore clientConfigStore;
   final ComskipSettings comskipSettings;
+
+  /// Locks chosen categories behind a PIN on this device.
+  final ParentalControls parentalControls;
   final SyncOffsetStore syncOffsetStore;
   final SportsSettings sportsSettings;
   final IntroDbSettings introDbSettings;
@@ -627,6 +638,9 @@ class AppStateController extends ChangeNotifier {
   List<Category> _liveCategories = const <Category>[];
   List<Category> _vodCategories = const <Category>[];
   List<Category> _seriesCategories = const <Category>[];
+  List<Category> _visibleLiveCategories = const <Category>[];
+  List<Category> _visibleVodCategories = const <Category>[];
+  List<Category> _visibleSeriesCategories = const <Category>[];
   List<Progress> _progressList = const <Progress>[];
   Future<List<Progress>>? _recentlyWatchedRefresh;
   String? _recentlyWatchedRefreshViewerId;
@@ -699,9 +713,73 @@ class AppStateController extends ChangeNotifier {
   String? get error => _error ?? authNotifier.error;
   Viewer? get activeViewer => _activeViewer;
   List<Viewer> get viewers => _viewers;
-  List<Category> get liveCategories => _liveCategories;
-  List<Category> get vodCategories => _vodCategories;
-  List<Category> get seriesCategories => _seriesCategories;
+
+  /// The shown playlist's categories, less any parental controls hide.
+  List<Category> get liveCategories => _visibleLiveCategories;
+  List<Category> get vodCategories => _visibleVodCategories;
+  List<Category> get seriesCategories => _visibleSeriesCategories;
+
+  /// Every category of catalog [kind] in the shown playlist, locked ones
+  /// included: what Settings > Parental controls lists.
+  List<Category> allCategoriesOf(String kind) => switch (kind) {
+    kCatalogKindLive => _liveCategories,
+    kCatalogKindVod => _vodCategories,
+    _ => _seriesCategories,
+  };
+
+  /// The source the shown playlist's parental-controls locks are kept under.
+  String get parentalControlsSource => _catalogRepository.shownSource;
+
+  void _setCategories({
+    required List<Category> live,
+    required List<Category> vod,
+    required List<Category> series,
+  }) {
+    _liveCategories = live;
+    _vodCategories = vod;
+    _seriesCategories = series;
+    _applyParentalControls();
+  }
+
+  /// Hides the shown playlist's locked categories - their category lists
+  /// here, their rows in every catalog read - while parental controls are
+  /// locked, and shows them again once unlocked.
+  void _applyParentalControls() {
+    final source = _catalogRepository.shownSource;
+    final locked = parentalControls.isLocked;
+    Set<String> hidden(String kind, List<Category> all) => locked
+        ? parentalControls.lockedCategoryIds(
+            source: source,
+            kind: kind,
+            categories: all,
+          )
+        : const <String>{};
+    List<Category> visible(List<Category> all, Set<String> hidden) =>
+        hidden.isEmpty
+        ? all
+        : all.where((c) => !hidden.contains(c.id)).toList(growable: false);
+
+    final hiddenLive = hidden(kCatalogKindLive, _liveCategories);
+    final hiddenVod = hidden(kCatalogKindVod, _vodCategories);
+    final hiddenSeries = hidden(kCatalogKindSeries, _seriesCategories);
+    _catalogRepository.hiddenCategoryIds = {
+      kCatalogKindLive: hiddenLive,
+      kCatalogKindVod: hiddenVod,
+      kCatalogKindSeries: hiddenSeries,
+    };
+    _visibleLiveCategories = visible(_liveCategories, hiddenLive);
+    _visibleVodCategories = visible(_vodCategories, hiddenVod);
+    _visibleSeriesCategories = visible(_seriesCategories, hiddenSeries);
+  }
+
+  void _onParentalControlsChanged() {
+    if (_disposed) return;
+    _applyParentalControls();
+    // A fresh list makes Continue Watching and the Android TV home screen
+    // rows resolve their cards again, against what is visible now.
+    _progressList = List<Progress>.unmodifiable(_progressList);
+    notifyListeners();
+  }
 
   /// SQLite catalog store (always present). Channels, movies and series live
   /// here exclusively; screens page or look up rows rather than hold lists.
@@ -820,6 +898,9 @@ class AppStateController extends ChangeNotifier {
     unawaited(simklService.init());
     unawaited(mdblistService.init());
     unawaited(comskipSettings.load());
+    // Awaited, unlike the other preferences: locked categories must be
+    // hidden before any stored content is shown.
+    await parentalControls.load();
     unawaited(sportsSettings.ensureLoaded());
     unawaited(introDbSettings.load());
     unawaited(onlineSubtitleSettings.load());
@@ -1730,9 +1811,11 @@ class AppStateController extends ChangeNotifier {
     _viewers = const <Viewer>[];
     _viewerOperationGeneration.advance();
     _activeViewer = null;
-    _liveCategories = const <Category>[];
-    _vodCategories = const <Category>[];
-    _seriesCategories = const <Category>[];
+    _setCategories(
+      live: const <Category>[],
+      vod: const <Category>[],
+      series: const <Category>[],
+    );
     _dvr.reset();
     _requests.reset();
     _progressList = const <Progress>[];
@@ -1813,9 +1896,11 @@ class AppStateController extends ChangeNotifier {
     _epg.resetSession();
     _sourceType = AppSourceType.xtream;
     _publishLogin(credentials, proxy: proxy);
-    _liveCategories = stored.liveCategories;
-    _vodCategories = stored.vodCategories;
-    _seriesCategories = stored.seriesCategories;
+    _setCategories(
+      live: stored.liveCategories,
+      vod: stored.vodCategories,
+      series: stored.seriesCategories,
+    );
     _dvr.reset();
     _requests.reset();
     aiostreamsApiService.clearCache();
@@ -2515,9 +2600,11 @@ class AppStateController extends ChangeNotifier {
           }
           _sourceType = AppSourceType.xtream;
           _publishLogin(authNotifier.credentials, proxy: proxy);
-          _liveCategories = liveCategories;
-          _vodCategories = vodCategories;
-          _seriesCategories = seriesCategories;
+          _setCategories(
+            live: liveCategories,
+            vod: vodCategories,
+            series: seriesCategories,
+          );
           // DVR recordings/rules and media requests land via
           // [_applyDvrAndRequestExtras] after this commit. On a fresh
           // connection drop the previous account's values now; on a
@@ -2698,9 +2785,11 @@ class AppStateController extends ChangeNotifier {
       return false;
     }
     _sourceType = AppSourceType.xtream;
-    _liveCategories = stored.liveCategories;
-    _vodCategories = stored.vodCategories;
-    _seriesCategories = stored.seriesCategories;
+    _setCategories(
+      live: stored.liveCategories,
+      vod: stored.vodCategories,
+      series: stored.seriesCategories,
+    );
     _dvr.reset();
     _requests.reset();
     _viewers = stored.viewers;
@@ -3016,6 +3105,7 @@ class AppStateController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     authNotifier.removeListener(_registerLogSecrets);
+    parentalControls.removeListener(_onParentalControlsChanged);
     _epg.dispose();
     _dvr.dispose();
     _notifications.dispose();
