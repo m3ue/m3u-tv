@@ -82,13 +82,43 @@ Future<List<MediaPreviewItem>> continueWatchingPreviewItemsFromRepo(
   if (!context.mounted) return const <MediaPreviewItem>[];
   return continueWatchingPreviewItems(
     context,
-    progressList: progressList,
+    progressList: repo.hasHiddenCategories
+        ? visibleProgress(
+            eligible,
+            vodItems: vodItems,
+            seriesList: seriesList,
+          )
+        : progressList,
     vodItems: vodItems,
     seriesList: seriesList,
     onProgressSelect: onProgressSelect,
     onProgressFocused: onProgressFocused,
     onProgressHoverChanged: onProgressHoverChanged,
   );
+}
+
+/// [progressList] less the movies and episodes whose movie or series isn't
+/// among [vodItems]/[seriesList] - the catalog rows resolved for it. While
+/// parental controls hide categories that is how a locked title is told
+/// apart, since a progress entry carries its own server-side title and
+/// artwork and would otherwise still show.
+List<Progress> visibleProgress(
+  List<Progress> progressList, {
+  required List<VodItem> vodItems,
+  required List<Series> seriesList,
+}) {
+  final vodIds = {for (final item in vodItems) item.id};
+  final seriesIds = {for (final series in seriesList) series.id};
+  return progressList
+      .where(
+        (p) => switch (p.contentType) {
+          ContentType.vod => vodIds.contains(p.streamId),
+          ContentType.episode =>
+            p.seriesId != null && seriesIds.contains(p.seriesId),
+          _ => true,
+        },
+      )
+      .toList(growable: false);
 }
 
 MediaPreviewItem? _resumePreviewItem(

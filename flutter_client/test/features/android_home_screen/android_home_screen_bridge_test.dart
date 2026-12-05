@@ -29,6 +29,9 @@ class _FakeRepository extends Fake implements CatalogRepository {
   Set<int>? lastFavoritesFirst;
 
   @override
+  bool hasHiddenCategories = false;
+
+  @override
   Future<List<T>> pageActiveItems<T>({
     required String kind,
     String? categoryId,
@@ -331,6 +334,35 @@ void main() {
     final items = payload['watchNext']! as List<Map<String, Object?>>;
     expect(items, hasLength(AndroidHomeScreenBridge.maxWatchNext));
     expect(items.first['key'], 'vod:101');
+  });
+
+  test('Watch Next leaves out titles parental controls hide', () async {
+    appState = _FakeAppState(
+      progressList: [
+        _progress(type: ContentType.vod, streamId: 1, title: 'A Movie'),
+        // Its catalog row is hidden, so it resolves to nothing there.
+        _progress(type: ContentType.vod, streamId: 2, title: 'Locked Movie'),
+      ],
+      epgService: EpgService(clock: () => _now),
+      catalogRepository: _FakeRepository({
+        1: const VodItem(
+          id: 1,
+          name: 'A Movie',
+          streamUrl: 'http://example.test/1.mp4',
+          containerExtension: 'mp4',
+        ),
+      })..hasHiddenCategories = true,
+    );
+    bridge = AndroidHomeScreenBridge(
+      _FakeCatalog(appState, const []),
+      channel: const MethodChannel('test/home_screen'),
+      supported: Future.value(true),
+      guideWait: Duration.zero,
+    );
+
+    final payload = await bridge.collect(fresh: false);
+    final items = payload['watchNext']! as List<Map<String, Object?>>;
+    expect(items.map((i) => i['key']), ['vod:1']);
   });
 
   test('the Continue Watching row lists the Watch Next cards', () async {

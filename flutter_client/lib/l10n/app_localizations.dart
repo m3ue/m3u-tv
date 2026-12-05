@@ -1508,6 +1508,126 @@ abstract class AppLocalizations {
   /// **'Auto-skip commercials'**
   String get settingsComskipAutoSkip;
 
+  /// No description provided for @settingsParentalControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Parental controls'**
+  String get settingsParentalControls;
+
+  /// No description provided for @settingsParentalControlsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide chosen categories behind a PIN'**
+  String get settingsParentalControlsSubtitle;
+
+  /// No description provided for @settingsParentalControlsEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock categories with a PIN'**
+  String get settingsParentalControlsEnabled;
+
+  /// No description provided for @settingsParentalControlsEnabledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked categories are hidden everywhere in the app until the PIN is entered.'**
+  String get settingsParentalControlsEnabledHint;
+
+  /// No description provided for @settingsParentalControlsChangePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Change PIN'**
+  String get settingsParentalControlsChangePin;
+
+  /// No description provided for @settingsParentalControlsAutoLockAdult.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock adult categories automatically'**
+  String get settingsParentalControlsAutoLockAdult;
+
+  /// No description provided for @settingsParentalControlsAutoLockAdultHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories named like 18+, XXX or Adults, new ones included'**
+  String get settingsParentalControlsAutoLockAdultHint;
+
+  /// No description provided for @settingsParentalControlsShowLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Show locked content'**
+  String get settingsParentalControlsShowLocked;
+
+  /// No description provided for @settingsParentalControlsShowLockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Locks again when you leave the app'**
+  String get settingsParentalControlsShowLockedHint;
+
+  /// No description provided for @settingsParentalControlsLockedCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked categories'**
+  String get settingsParentalControlsLockedCategories;
+
+  /// No description provided for @settingsParentalControlsLockedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None locked} =1{1 locked} other{{count} locked}}'**
+  String settingsParentalControlsLockedCount(int count);
+
+  /// No description provided for @settingsParentalControlsAutoLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked automatically'**
+  String get settingsParentalControlsAutoLocked;
+
+  /// No description provided for @settingsParentalControlsNoCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories in this playlist'**
+  String get settingsParentalControlsNoCategories;
+
+  /// No description provided for @settingsParentalPinEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter PIN'**
+  String get settingsParentalPinEnter;
+
+  /// No description provided for @settingsParentalPinChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PIN'**
+  String get settingsParentalPinChoose;
+
+  /// No description provided for @settingsParentalPinRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat the PIN'**
+  String get settingsParentalPinRepeat;
+
+  /// No description provided for @settingsParentalPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'4 to 8 digits'**
+  String get settingsParentalPinHint;
+
+  /// No description provided for @settingsParentalPinWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN'**
+  String get settingsParentalPinWrong;
+
+  /// No description provided for @settingsParentalPinMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The PINs don\'t match'**
+  String get settingsParentalPinMismatch;
+
+  /// No description provided for @settingsParentalPinSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get settingsParentalPinSubmit;
+
   /// No description provided for @settingsDisconnectTitle.
   ///
   /// In en, this message translates to:

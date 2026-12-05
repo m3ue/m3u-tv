@@ -184,6 +184,53 @@ void main() {
       final l = AppLocalizations.of(tester.element(find.byType(Scaffold)));
       expect(find.text(l.homeNoContinueWatching), findsOneWidget);
     });
+
+    testWidgets('leaves out a title in a category parental controls hide', (
+      tester,
+    ) async {
+      final repo = await _buildRepo(
+        tester,
+        vodItems: const [
+          VodItem(
+            id: 10,
+            name: 'The Matrix',
+            streamUrl: 'http://example.com/10.mp4',
+            containerExtension: 'mp4',
+            categoryId: 'films',
+          ),
+          VodItem(
+            id: 11,
+            name: 'Late Night Movie',
+            streamUrl: 'http://example.com/11.mp4',
+            containerExtension: 'mp4',
+            categoryId: 'adults',
+          ),
+        ],
+      );
+      repo.hiddenCategoryIds = {
+        kCatalogKindVod: {'adults'},
+      };
+      // The server sends its own title along, so the card would show even
+      // without the catalog row.
+      const locked = Progress(
+        viewerId: 'v1',
+        contentType: ContentType.vod,
+        streamId: 11,
+        positionSeconds: 300,
+        durationSeconds: 3600,
+        title: 'Late Night Movie',
+      );
+      await tester.pumpWidget(
+        _TestApp(
+          progressList: [testProgress.first, locked],
+          catalogRepository: repo,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('The Matrix'), findsAtLeastNWidgets(1));
+      expect(find.text('Late Night Movie'), findsNothing);
+    });
   });
 }
 

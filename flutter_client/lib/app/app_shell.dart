@@ -26,6 +26,7 @@ import 'package:m3u_tv/features/player/resume_modal.dart';
 import 'package:m3u_tv/features/requests/request_screen.dart';
 import 'package:m3u_tv/features/search/search_screen.dart';
 import 'package:m3u_tv/features/series/series_screen.dart';
+import 'package:m3u_tv/features/settings/sections/parental_controls_page.dart';
 import 'package:m3u_tv/features/settings/sections/playlists_page.dart';
 import 'package:m3u_tv/features/settings/sections/storage_page.dart';
 import 'package:m3u_tv/features/settings/settings_screen.dart';
@@ -686,6 +687,12 @@ class AppShellState extends ConsumerState<AppShell>
             (state == AppLifecycleState.hidden ||
                 state == AppLifecycleState.inactive))) {
       _awayFromForeground = true;
+    }
+    if (state == AppLifecycleState.paused ||
+        (widget.deviceType == DeviceType.desktop &&
+            state == AppLifecycleState.hidden)) {
+      // Unlocked parental controls last only while the app is in use.
+      _appState.parentalControls.lock();
     }
     if (state == AppLifecycleState.detached && _playerArgs != null) {
       // Android: the activity closed but the app keeps running (Android
@@ -2305,6 +2312,11 @@ class AppShellState extends ConsumerState<AppShell>
             epgRefreshInterval: () => _appState.epgRefreshInterval,
             epgRefreshOptions: AppStateController.epgRefreshOptions,
             onEpgRefreshIntervalChanged: _appState.setEpgRefreshInterval,
+          ),
+          parentalControls: ParentalControlsManagement(
+            controls: _appState.parentalControls,
+            source: () => _appState.parentalControlsSource,
+            categoriesOf: _appState.allCategoriesOf,
           ),
         ),
       ),

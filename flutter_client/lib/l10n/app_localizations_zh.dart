@@ -784,6 +784,80 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsComskipAutoSkip => '自动跳过广告';
 
   @override
+  String get settingsParentalControls => '????';
+
+  @override
+  String get settingsParentalControlsSubtitle => '?? PIN ???????';
+
+  @override
+  String get settingsParentalControlsEnabled => '?? PIN ?????';
+
+  @override
+  String get settingsParentalControlsEnabledHint =>
+      '?? PIN ???????????????????';
+
+  @override
+  String get settingsParentalControlsChangePin => '?? PIN ?';
+
+  @override
+  String get settingsParentalControlsAutoLockAdult => '????????';
+
+  @override
+  String get settingsParentalControlsAutoLockAdultHint =>
+      '???? 18+?XXX ? Adults ??????????';
+
+  @override
+  String get settingsParentalControlsShowLocked => '??????';
+
+  @override
+  String get settingsParentalControlsShowLockedHint => '??????????';
+
+  @override
+  String get settingsParentalControlsLockedCategories => '??????';
+
+  @override
+  String settingsParentalControlsLockedCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '??? $countString ?',
+      zero: '???????',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsParentalControlsAutoLocked => '????';
+
+  @override
+  String get settingsParentalControlsNoCategories => '??????????';
+
+  @override
+  String get settingsParentalPinEnter => '?? PIN ?';
+
+  @override
+  String get settingsParentalPinChoose => '?? PIN ?';
+
+  @override
+  String get settingsParentalPinRepeat => '???? PIN ?';
+
+  @override
+  String get settingsParentalPinHint => '4 ? 8 ???';
+
+  @override
+  String get settingsParentalPinWrong => 'PIN ???';
+
+  @override
+  String get settingsParentalPinMismatch => '????? PIN ????';
+
+  @override
+  String get settingsParentalPinSubmit => '??';
+
+  @override
   String get settingsDisconnectTitle => '断开连接？';
 
   @override
