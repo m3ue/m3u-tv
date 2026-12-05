@@ -3794,6 +3794,30 @@ abstract class AppLocalizations {
   /// **'Back shrinks playback to a floating window so you can keep browsing, instead of stopping it. Close the floating window to stop.'**
   String get settingsBackMinimizesPlayerHint;
 
+  /// No description provided for @settingsLiveUpDownKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Up and Down on live TV'**
+  String get settingsLiveUpDownKeys;
+
+  /// No description provided for @settingsLiveUpDownKeysShowControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the controls'**
+  String get settingsLiveUpDownKeysShowControls;
+
+  /// No description provided for @settingsLiveUpDownKeysChangeChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Change channel (Up for next)'**
+  String get settingsLiveUpDownKeysChangeChannel;
+
+  /// No description provided for @settingsLiveUpDownKeysChangeChannelReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Change channel (Down for next)'**
+  String get settingsLiveUpDownKeysChangeChannelReversed;
+
   /// No description provided for @settingsBackgroundAudio.
   ///
   /// In en, this message translates to:

@@ -66,6 +66,11 @@ class PlaybackSettingsPage extends StatelessWidget {
   bool get _showBackMinimizesToggle =>
       isTv || !(HostPlatform.isIOS || HostPlatform.isAndroid);
 
+  // Up and Down only arrive from a remote or keyboard, which phones and
+  // tablets don't have.
+  bool get _showLiveUpDownKeys =>
+      isTv || !(HostPlatform.isIOS || HostPlatform.isAndroid);
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -86,6 +91,7 @@ class PlaybackSettingsPage extends StatelessWidget {
               showDeinterlace: _showDeinterlaceToggle,
               showBackgroundAudio: _showBackgroundAudioToggle,
               showBackMinimizes: _showBackMinimizesToggle,
+              showLiveUpDownKeys: _showLiveUpDownKeys,
               onHandleTopLevelBack: onHandleTopLevelBack,
             ),
           ),
@@ -263,6 +269,7 @@ class PlayerSettingsGroup extends StatelessWidget {
     required this.showDeinterlace,
     this.showBackgroundAudio = false,
     this.showBackMinimizes = true,
+    this.showLiveUpDownKeys = true,
     this.onHandleTopLevelBack,
   });
 
@@ -273,6 +280,7 @@ class PlayerSettingsGroup extends StatelessWidget {
   final bool showDeinterlace;
   final bool showBackgroundAudio;
   final bool showBackMinimizes;
+  final bool showLiveUpDownKeys;
   final bool Function()? onHandleTopLevelBack;
 
   @override
@@ -351,6 +359,31 @@ class PlayerSettingsGroup extends StatelessWidget {
             value: service.backMinimizesPlayerSync,
             onChanged: service.setBackMinimizesPlayer,
           ),
+        if (showLiveUpDownKeys)
+          SettingsRow(
+            title: l.settingsLiveUpDownKeys,
+            locked: service.isEnforced(ViewSettingsService.liveUpDownKeysKey),
+            subtitle: _liveUpDownKeysLabel(l, service.liveUpDownKeysSync),
+            icon: Icons.swap_vert,
+            trailing: const SettingsChevron(),
+            onTap: () => unawaited(
+              pushSettingsPicker<LiveUpDownKeys>(
+                context,
+                title: (context) =>
+                    AppLocalizations.of(context).settingsLiveUpDownKeys,
+                onBack: onHandleTopLevelBack,
+                selected: service.liveUpDownKeysSync,
+                options: [
+                  for (final mode in LiveUpDownKeys.values)
+                    SettingsPickerOption(
+                      value: mode,
+                      label: _liveUpDownKeysLabel(l, mode),
+                    ),
+                ],
+                onSelected: service.setLiveUpDownKeys,
+              ),
+            ),
+          ),
         if (showBackgroundAudio)
           SettingsSwitchRow(
             title: l.settingsBackgroundAudio,
@@ -371,4 +404,14 @@ String _vodPlayerLabel(
 ) => switch (preference) {
   VodPlayerPreference.exoPlayerFirst => l.settingsVodPlayerExoPlayerFirst,
   VodPlayerPreference.mpv => l.settingsVodPlayerMpv,
+};
+
+String _liveUpDownKeysLabel(
+  AppLocalizations l,
+  LiveUpDownKeys mode,
+) => switch (mode) {
+  LiveUpDownKeys.showControls => l.settingsLiveUpDownKeysShowControls,
+  LiveUpDownKeys.changeChannel => l.settingsLiveUpDownKeysChangeChannel,
+  LiveUpDownKeys.changeChannelReversed =>
+    l.settingsLiveUpDownKeysChangeChannelReversed,
 };

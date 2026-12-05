@@ -17,6 +17,7 @@ void main() {
     bool showRefreshRate = true,
     bool showDeinterlace = true,
     bool showBackMinimizes = true,
+    bool showLiveUpDownKeys = true,
   }) async {
     await tester.pumpWidget(
       Dpad(
@@ -34,6 +35,7 @@ void main() {
                   showRefreshRate: showRefreshRate,
                   showDeinterlace: showDeinterlace,
                   showBackMinimizes: showBackMinimizes,
+                  showLiveUpDownKeys: showLiveUpDownKeys,
                 ),
               ),
             ),
@@ -116,5 +118,24 @@ void main() {
 
     l = await pump(tester, showBackMinimizes: false);
     expect(find.text(l.settingsBackMinimizesPlayer), findsNothing);
+  });
+
+  testWidgets('picks Up and Down to change channel on live TV', (
+    tester,
+  ) async {
+    final l = await pump(tester);
+    expect(service.liveUpDownKeysSync, LiveUpDownKeys.showControls);
+
+    await tester.ensureVisible(find.text(l.settingsLiveUpDownKeys));
+    await tester.tap(find.text(l.settingsLiveUpDownKeys));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.settingsLiveUpDownKeysChangeChannel));
+    await tester.pumpAndSettle();
+
+    expect(service.liveUpDownKeysSync, LiveUpDownKeys.changeChannel);
+    expect(find.text(l.settingsLiveUpDownKeysChangeChannel), findsOneWidget);
+
+    await pump(tester, showLiveUpDownKeys: false);
+    expect(find.text(l.settingsLiveUpDownKeys), findsNothing);
   });
 }

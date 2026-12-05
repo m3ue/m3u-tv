@@ -111,6 +111,7 @@ void main() {
           'guide_sync_indicator': {'mode': 'enforced', 'value': 'off'},
           'hide_overlay_on_start': {'mode': 'enforced', 'value': true},
           'android_home_sports': {'mode': 'default', 'value': false},
+          'live_up_down_keys': {'mode': 'enforced', 'value': 'changeChannel'},
         }),
       );
 
@@ -121,6 +122,7 @@ void main() {
       );
       expect(service.hideOverlayOnStartSync, isTrue);
       expect(await service.androidHomeSports(), isFalse);
+      expect(service.liveUpDownKeysSync, LiveUpDownKeys.changeChannel);
     });
 
     test('manages the color theme', () async {

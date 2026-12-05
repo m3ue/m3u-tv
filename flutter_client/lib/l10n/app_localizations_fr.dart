@@ -2210,6 +2210,20 @@ class AppLocalizationsFr extends AppLocalizations {
       'Retour réduit la lecture dans une fenêtre flottante pour continuer à naviguer, au lieu de l\'arrêter. Fermez la fenêtre flottante pour l\'arrêter.';
 
   @override
+  String get settingsLiveUpDownKeys => 'Haut et bas en télévision en direct';
+
+  @override
+  String get settingsLiveUpDownKeysShowControls => 'Afficher les commandes';
+
+  @override
+  String get settingsLiveUpDownKeysChangeChannel =>
+      'Changer de chaîne (haut pour la suivante)';
+
+  @override
+  String get settingsLiveUpDownKeysChangeChannelReversed =>
+      'Changer de chaîne (bas pour la suivante)';
+
+  @override
   String get settingsBackgroundAudio => 'Audio en arrière-plan';
 
   @override

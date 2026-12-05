@@ -295,6 +295,17 @@ class _PlayerScreenState extends State<PlayerScreen>
   bool get _backMinimizes =>
       widget.onMinimize != null &&
       (widget.viewSettingsService?.backMinimizesPlayerSync ?? false);
+  LiveUpDownKeys get _liveUpDownKeys =>
+      widget.viewSettingsService?.liveUpDownKeysSync ??
+      LiveUpDownKeys.showControls;
+
+  /// Up and Down change channel on live TV while the controls are hidden,
+  /// when Settings says so. With the controls up they still move focus.
+  bool get _upDownChangesChannel =>
+      _isLive &&
+      !_overlayVisible &&
+      widget.onNextChannel != null &&
+      _liveUpDownKeys != LiveUpDownKeys.showControls;
 
   EpgCurrentNext? _epgData;
 
@@ -332,6 +343,14 @@ class _PlayerScreenState extends State<PlayerScreen>
   late bool _overlayVisible = !_hideOverlayOnStart;
   bool _trackDialogVisible = false;
   bool _dvrSchedulePending = false;
+
+  // An Up/Down channel change keeps the controls hidden on the new channel,
+  // so the next press changes channel again, and shows just its info card
+  // for a moment instead. Pending until the new channel opens.
+  bool _channelZapPending = false;
+  bool _zapInfoVisible = false;
+  Timer? _zapInfoTimer;
+  static const Duration _zapInfoTimeout = Duration(seconds: 4);
 
   // Android system Picture-in-Picture (entered via MainActivity's
   // onUserLeaveHint while this screen is the active route). The transport
@@ -647,6 +666,8 @@ class _PlayerScreenState extends State<PlayerScreen>
     }
     if (_isSamePlaybackSession(oldWidget.args, widget.args)) return;
 
+    final zapped = _channelZapPending;
+    _channelZapPending = false;
     if (_scrobbleActive) _scrobbleFor(oldWidget.args, 'stop');
     _scrobbleActive = false;
     _failureReported = false;
@@ -679,7 +700,8 @@ class _PlayerScreenState extends State<PlayerScreen>
       _selectedAudioTrackId = null;
       _selectedSubtitleTrackId = null;
       _epgData = null;
-      _overlayVisible = !_hideOverlayOnStart;
+      _overlayVisible = !_hideOverlayOnStart && !zapped;
+      _zapInfoVisible = zapped;
       _skips.reset();
       _upNextVisible = false;
       _upNextDismissed = false;
@@ -694,10 +716,13 @@ class _PlayerScreenState extends State<PlayerScreen>
     unawaited(_openSwitchedSource(widget.args));
     _startLoadingTimeout();
     _scheduleOverlayHide();
+    _scheduleZapInfoHide();
     _loadSkipSegments(widget.args);
     unawaited(_initUpNext(widget.args));
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _overlayVisible) _focusControlsOrScreen();
+      // After an Up/Down change the screen needs focus back for the next
+      // press, e.g. from the error screen's button.
+      if (mounted && (_overlayVisible || zapped)) _focusControlsOrScreen();
     });
   }
 
@@ -1027,6 +1052,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     _videoSurfaceSettleTimer?.cancel();
     _videoSurfaceMaxHoldTimer?.cancel();
     _overlayHideTimer?.cancel();
+    _zapInfoTimer?.cancel();
     _progressTimer?.cancel();
     _positionTimer?.cancel();
     _epgTimer?.cancel();
@@ -1305,6 +1331,14 @@ class _PlayerScreenState extends State<PlayerScreen>
           if (mounted && !_overlayVisible) _screenFocusNode.requestFocus();
         });
       }
+    });
+  }
+
+  void _scheduleZapInfoHide() {
+    _zapInfoTimer?.cancel();
+    if (!_zapInfoVisible) return;
+    _zapInfoTimer = Timer(_zapInfoTimeout, () {
+      if (!_disposed && mounted) setState(() => _zapInfoVisible = false);
     });
   }
 
@@ -2127,20 +2161,30 @@ class _PlayerScreenState extends State<PlayerScreen>
   static const Duration _channelChangeDebounce = Duration(milliseconds: 400);
   DateTime? _lastChannelChangeAt;
 
-  void _handleNextChannel() {
-    final now = DateTime.now();
+  bool _acceptChannelChange() {
+    final now = clock.now();
     final last = _lastChannelChangeAt;
-    if (last != null && now.difference(last) < _channelChangeDebounce) return;
+    if (last != null && now.difference(last) < _channelChangeDebounce) {
+      return false;
+    }
     _lastChannelChangeAt = now;
-    widget.onNextChannel?.call();
+    return true;
+  }
+
+  void _handleNextChannel() {
+    if (_acceptChannelChange()) widget.onNextChannel?.call();
   }
 
   void _handlePreviousChannel() {
-    final now = DateTime.now();
-    final last = _lastChannelChangeAt;
-    if (last != null && now.difference(last) < _channelChangeDebounce) return;
-    _lastChannelChangeAt = now;
-    widget.onPreviousChannel?.call();
+    if (_acceptChannelChange()) widget.onPreviousChannel?.call();
+  }
+
+  void _handleArrowChannelChange({required bool up}) {
+    final next = up == (_liveUpDownKeys == LiveUpDownKeys.changeChannel);
+    final change = next ? widget.onNextChannel : widget.onPreviousChannel;
+    if (change == null || !_acceptChannelChange()) return;
+    _channelZapPending = true;
+    change();
   }
 
   void _seekTo(Duration position) {
@@ -2484,7 +2528,12 @@ class _PlayerScreenState extends State<PlayerScreen>
     // No extra intro-db handling needed here - the intro-db prompt's
     // visibility is derived from `_overlayVisible`, so this setState alone re-shows the
     // prompt (without restarting its countdown) if one is still pending.
-    setState(() => _overlayVisible = true);
+    _channelZapPending = false;
+    _zapInfoTimer?.cancel();
+    setState(() {
+      _overlayVisible = true;
+      _zapInfoVisible = false;
+    });
     _scheduleOverlayHide();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _overlayVisible) _focusControlsOrScreen();
@@ -2597,6 +2646,12 @@ class _PlayerScreenState extends State<PlayerScreen>
             LogicalKeySet(LogicalKeyboardKey.arrowRight):
                 const PlayerSeekForwardIntent(),
           },
+          if (_upDownChangesChannel) ...{
+            LogicalKeySet(LogicalKeyboardKey.arrowUp):
+                const PlayerArrowChannelIntent(up: true),
+            LogicalKeySet(LogicalKeyboardKey.arrowDown):
+                const PlayerArrowChannelIntent(up: false),
+          },
         },
         child: Actions(
           actions: <Type, Action<Intent>>{
@@ -2608,6 +2663,9 @@ class _PlayerScreenState extends State<PlayerScreen>
             ),
             PlayerChannelDownIntent: PlayerChannelChangeAction(
               _handlePreviousChannel,
+            ),
+            PlayerArrowChannelIntent: PlayerArrowChannelAction(
+              (up) => _handleArrowChannelChange(up: up),
             ),
           },
           child: Focus(
@@ -2627,7 +2685,12 @@ class _PlayerScreenState extends State<PlayerScreen>
                     key == LogicalKeyboardKey.goBack ||
                     isDesktopBackspaceBack(event, HardwareKeyboard.instance);
                 final isStop = key == LogicalKeyboardKey.mediaStop;
-                if (!isBack && !isStop) _showOverlay();
+                // Changes channel instead (see the Shortcuts above).
+                final isChannelArrow =
+                    _upDownChangesChannel &&
+                    (key == LogicalKeyboardKey.arrowUp ||
+                        key == LogicalKeyboardKey.arrowDown);
+                if (!isBack && !isStop && !isChannelArrow) _showOverlay();
               }
               return KeyEventResult.ignored;
             },
@@ -3075,17 +3138,23 @@ class _PlayerScreenState extends State<PlayerScreen>
                           ),
                         ),
 
-                      // EPG overlay (live only)
-                      if (_isLive && _epgData != null && _overlayVisible)
+                      // EPG overlay (live only). After an Up/Down channel
+                      // change it shows on its own, without the controls,
+                      // and with just the channel until the guide loads.
+                      if (_isLive &&
+                          ((_overlayVisible && _epgData != null) ||
+                              (_zapInfoVisible && !_pictureOnly)))
                         Positioned(
                           top: overlayTop,
                           left: overlayLeft,
                           width: overlayWidth,
                           child: GestureDetector(
-                            onTap: _hideOverlay,
+                            onTap: _overlayVisible
+                                ? _hideOverlay
+                                : _showOverlay,
                             child: EpgOverlay(
-                              currentTitle: _epgData!.current.displayTitle,
-                              currentProgress: _epgData!.progress,
+                              currentTitle: _epgData?.current.displayTitle,
+                              currentProgress: _epgData?.progress,
                               nextTitle: _epgData?.next?.displayTitle,
                               channelName: widget.args.title,
                               logoUrl: widget.args.logoUrl,

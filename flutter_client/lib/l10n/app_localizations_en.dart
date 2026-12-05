@@ -2184,6 +2184,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Back shrinks playback to a floating window so you can keep browsing, instead of stopping it. Close the floating window to stop.';
 
   @override
+  String get settingsLiveUpDownKeys => 'Up and Down on live TV';
+
+  @override
+  String get settingsLiveUpDownKeysShowControls => 'Show the controls';
+
+  @override
+  String get settingsLiveUpDownKeysChangeChannel =>
+      'Change channel (Up for next)';
+
+  @override
+  String get settingsLiveUpDownKeysChangeChannelReversed =>
+      'Change channel (Down for next)';
+
+  @override
   String get settingsBackgroundAudio => 'Background audio';
 
   @override
