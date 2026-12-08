@@ -21,7 +21,7 @@ name: Dependency Canary
 
 on:
   schedule:
-    - cron: '0 9 * * 1' # Monday 09:00 UTC
+    - cron: '23 9 * * 1' # Monday 09:23 UTC (off the hour: GitHub delays or drops top-of-hour schedules under load)
   workflow_dispatch: {}
 
 jobs:

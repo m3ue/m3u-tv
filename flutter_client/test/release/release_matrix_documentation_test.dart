@@ -44,14 +44,16 @@ void main() {
 
   test('every workflow job pins the same Flutter SDK', () {
     // Bumping Flutter means changing every pin; a missed one would ship
-    // release artifacts built by mixed SDKs.
-    const pinnedFlutterVersion = '3.50.0';
+    // release artifacts built by mixed SDKs. The CI pins are the reference,
+    // so a bump only fails here when some pin was left behind.
     final pin = RegExp(r'''flutter-version:\s*['"]?([^'"\s]+)''');
+    List<String?> pinsIn(String path) =>
+        pin.allMatches(readFile(path)).map((match) => match.group(1)).toList();
+
+    final pinnedFlutterVersion = pinsIn(ciWorkflowPath).first;
+    expect(pinnedFlutterVersion, matches(RegExp(r'^\d+\.\d+\.\d+$')));
     for (final path in <String>[ciWorkflowPath, releaseWorkflowPath]) {
-      final versions = pin
-          .allMatches(readFile(path))
-          .map((match) => match.group(1))
-          .toList();
+      final versions = pinsIn(path);
       expect(versions, isNotEmpty, reason: '$path should pin Flutter');
       expect(
         versions,
