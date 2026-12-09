@@ -823,7 +823,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsParentalControlsSubtitle =>
-      'Ausgew?hlte Kategorien per PIN sperren';
+      'Ausgewählte Kategorien per PIN sperren';
 
   @override
   String get settingsParentalControlsEnabled => 'Kategorien per PIN sperren';
@@ -833,7 +833,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Gesperrte Kategorien sind in der ganzen App ausgeblendet, bis die PIN eingegeben wird.';
 
   @override
-  String get settingsParentalControlsChangePin => 'PIN ?ndern';
+  String get settingsParentalControlsChangePin => 'PIN ändern';
 
   @override
   String get settingsParentalControlsAutoLockAdult =>
@@ -848,7 +848,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsParentalControlsShowLockedHint =>
-      'Wird wieder gesperrt, wenn du die App verl?sst';
+      'Wird wieder gesperrt, wenn du die App verlässt oder sie 30 Minuten nicht benutzt wird';
 
   @override
   String get settingsParentalControlsLockedCategories => 'Gesperrte Kategorien';
@@ -892,10 +892,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsParentalPinWrong => 'Falsche PIN';
 
   @override
-  String get settingsParentalPinMismatch => 'Die PINs stimmen nicht ?berein';
+  String get settingsParentalPinMismatch => 'Die PINs stimmen nicht überein';
 
   @override
   String get settingsParentalPinSubmit => 'OK';
+
+  @override
+  String settingsParentalPinLockedOut(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Zu viele falsche PINs. Versuche es in $minutes Minuten erneut.',
+      one: 'Zu viele falsche PINs. Versuche es in 1 Minute erneut.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get settingsDisconnectTitle => 'Trennen?';

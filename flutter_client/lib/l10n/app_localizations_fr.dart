@@ -821,42 +821,42 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ignorer automatiquement les publicités';
 
   @override
-  String get settingsParentalControls => 'Contr?le parental';
+  String get settingsParentalControls => 'Contrôle parental';
 
   @override
   String get settingsParentalControlsSubtitle =>
-      'Masquer les cat?gories choisies derri?re un code PIN';
+      'Masquer les catégories choisies derrière un code PIN';
 
   @override
   String get settingsParentalControlsEnabled =>
-      'Verrouiller des cat?gories avec un code PIN';
+      'Verrouiller des catégories avec un code PIN';
 
   @override
   String get settingsParentalControlsEnabledHint =>
-      'Les cat?gories verrouill?es sont masqu?es dans toute l\'application jusqu\'? la saisie du code PIN.';
+      'Les catégories verrouillées sont masquées dans toute l\'application jusqu\'à la saisie du code PIN.';
 
   @override
   String get settingsParentalControlsChangePin => 'Modifier le code PIN';
 
   @override
   String get settingsParentalControlsAutoLockAdult =>
-      'Verrouiller automatiquement les cat?gories pour adultes';
+      'Verrouiller automatiquement les catégories pour adultes';
 
   @override
   String get settingsParentalControlsAutoLockAdultHint =>
-      'Cat?gories nomm?es comme 18+, XXX ou Adults, nouvelles comprises';
+      'Catégories nommées comme 18+, XXX ou Adults, nouvelles comprises';
 
   @override
   String get settingsParentalControlsShowLocked =>
-      'Afficher le contenu verrouill?';
+      'Afficher le contenu verrouillé';
 
   @override
   String get settingsParentalControlsShowLockedHint =>
-      'Se reverrouille quand vous quittez l\'application';
+      'Se reverrouille quand vous quittez l\'application ou après 30 minutes d\'inactivité';
 
   @override
   String get settingsParentalControlsLockedCategories =>
-      'Cat?gories verrouill?es';
+      'Catégories verrouillées';
 
   @override
   String settingsParentalControlsLockedCount(int count) {
@@ -867,20 +867,20 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString verrouill?es',
-      one: '1 verrouill?e',
-      zero: 'Aucune verrouill?e',
+      other: '$countString verrouillées',
+      one: '1 verrouillée',
+      zero: 'Aucune verrouillée',
     );
     return '$_temp0';
   }
 
   @override
   String get settingsParentalControlsAutoLocked =>
-      'Verrouill?e automatiquement';
+      'Verrouillée automatiquement';
 
   @override
   String get settingsParentalControlsNoCategories =>
-      'Aucune cat?gorie dans cette playlist';
+      'Aucune catégorie dans cette playlist';
 
   @override
   String get settingsParentalPinEnter => 'Saisissez le code PIN';
@@ -892,7 +892,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsParentalPinRepeat => 'Confirmez le code PIN';
 
   @override
-  String get settingsParentalPinHint => '4 ? 8 chiffres';
+  String get settingsParentalPinHint => '4 à 8 chiffres';
 
   @override
   String get settingsParentalPinWrong => 'Code PIN incorrect';
@@ -903,6 +903,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsParentalPinSubmit => 'OK';
+
+  @override
+  String settingsParentalPinLockedOut(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Trop de codes PIN incorrects. Réessayez dans $minutes minutes.',
+      one: 'Trop de codes PIN incorrects. Réessayez dans 1 minute.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get settingsDisconnectTitle => 'Se déconnecter ?';

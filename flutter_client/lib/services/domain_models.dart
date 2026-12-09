@@ -2002,6 +2002,33 @@ class EpgShow {
   /// row. Null when [hasSeriesRule] is false.
   final int? seriesRuleId;
 
+  /// This show without the airings on [channelIds], or null when none of
+  /// its channels are left.
+  EpgShow? withoutChannels(Set<int> channelIds) {
+    if (!channels.any((c) => channelIds.contains(c.channelId))) return this;
+    final kept = [
+      for (final c in channels)
+        if (!channelIds.contains(c.channelId)) c,
+    ];
+    if (kept.isEmpty) return null;
+    List<EpgShowEpisode> keep(List<EpgShowEpisode> episodes) => [
+      for (final e in episodes)
+        if (!channelIds.contains(e.channelId)) e,
+    ];
+    return EpgShow(
+      normalizedTitle: normalizedTitle,
+      displayTitle: displayTitle,
+      channelCount: kept.length,
+      channels: kept,
+      episodeCount: episodeCount,
+      nextAiringAt: nextAiringAt,
+      recentEpisodes: keep(recentEpisodes),
+      airingNow: keep(airingNow),
+      hasSeriesRule: hasSeriesRule,
+      seriesRuleId: seriesRuleId,
+    );
+  }
+
   factory EpgShow.fromXtream(Map<String, Object?> json) {
     int asInt(Object? v, {int fallback = 0}) {
       if (v is int) return v;

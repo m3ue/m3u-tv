@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:drift/extensions/json1.dart';
 import 'package:flutter/foundation.dart' show immutable, kIsWeb;
 import 'package:m3u_tv/services/catalog_db/catalog_codec.dart';
 import 'package:m3u_tv/services/catalog_db/catalog_database.dart';
@@ -606,18 +607,37 @@ class CatalogRepository implements EpgProgrammeStore {
 
   /// Leaves out the rows of [kind] in a [hiddenCategoryIds] category. A row
   /// with no category, or no extra categories, stays in: SQL's NULL would
-  /// otherwise drop it from a plain `NOT IN`.
+  /// otherwise drop it from a plain `NOT IN`, and `json_each(NULL)` has no
+  /// rows. The extra categories are checked with one `json_each` lookup
+  /// rather than a `LIKE` per hidden id, so the cost (and the expression's
+  /// depth, which SQLite caps) doesn't grow with the number of hidden ids.
   Expression<bool> _visiblePredicate($CatalogItemsTable t, String kind) {
     final hidden = _hiddenCategoryIds[kind];
     if (hidden == null || hidden.isEmpty) return const Constant(true);
-    var visible = t.categoryId.isNull() | t.categoryId.isNotIn(hidden);
-    for (final id in hidden) {
-      visible =
-          visible &
-          (t.categoryIdsJson.isNull() |
-              _like(t.categoryIdsJson, '%"${_escapeLike(id)}"%').not());
-    }
-    return visible;
+    final extraCategories = t.categoryIdsJson.jsonEach(_db);
+    final hiddenExtra = _db.selectOnly(extraCategories)
+      ..addColumns([extraCategories.value])
+      ..where(extraCategories.value.dartCast<String>().isIn(hidden));
+    return (t.categoryId.isNull() | t.categoryId.isNotIn(hidden)) &
+        notExistsQuery(hiddenExtra);
+  }
+
+  /// The stream ids of the shown playlist's [kind] rows that
+  /// [hiddenCategoryIds] hides right now: for things that refer to catalog
+  /// rows by id without reading them, like DVR recordings and their channels.
+  Future<Set<int>> hiddenActiveItemIds(String kind) async {
+    final hidden = _hiddenCategoryIds[kind];
+    if (hidden == null || hidden.isEmpty) return const <int>{};
+    final table = _db.catalogItems;
+    final query = _db.selectOnly(table)
+      ..addColumns([table.streamId])
+      ..where(
+        table.sourceKey.equals(shownSource) &
+            table.kind.equals(kind) &
+            _visiblePredicate(table, kind).not(),
+      );
+    final rows = await query.get();
+    return {for (final row in rows) row.read(table.streamId)!};
   }
 
   Expression<bool> _likeContains(Expression<String> column, String raw) =>

@@ -1,12 +1,24 @@
 // ignore_for_file: prefer_initializing_formals
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/secure_storage.dart';
+
+/// What [ParentalControls.attemptPin] made of a PIN typed in.
+enum ParentalPinAttempt {
+  accepted,
+  rejected,
+
+  /// Too many wrong PINs: [ParentalControls.lockoutRemaining] says for how
+  /// long no PIN is checked.
+  lockedOut,
+}
 
 /// Per-device parental controls: a PIN that hides chosen categories - and,
 /// optionally, every category named like adult content - everywhere in the
@@ -26,6 +38,19 @@ class ParentalControls extends ChangeNotifier {
   static const int minPinLength = 4;
   static const int maxPinLength = 8;
 
+  /// Wrong PINs allowed in a row before entry locks out for
+  /// [firstLockout], doubling with every wrong PIN after that up to
+  /// [maxLockout]. A 4-digit PIN otherwise takes minutes to guess.
+  static const int freeAttempts = 5;
+  static const Duration firstLockout = Duration(minutes: 1);
+  static const Duration maxLockout = Duration(minutes: 15);
+
+  /// How long showing locked content lasts without any key press or touch
+  /// ([noteActivity]): a TV or desktop window left on doesn't stay unlocked
+  /// for whoever comes along next. Time spent watching doesn't count
+  /// ([setPlaybackActive]). Leaving the app locks again sooner.
+  static const Duration idleRelockAfter = Duration(minutes: 30);
+
   static final RegExp _digits = RegExp(r'^\d+$');
 
   // "18+", "+18", or a whole word like "XXX", "Adults", "Porn", "Erotik".
@@ -43,6 +68,11 @@ class ParentalControls extends ChangeNotifier {
   String? _pinHash;
   Map<String, Map<String, Set<String>>> _lockedCategories = {};
   bool _unlocked = false;
+  int _failedAttempts = 0;
+  DateTime? _lockedOutUntil;
+  Timer? _idleTimer;
+  bool _playbackActive = false;
+  DateTime _lastActivityAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   bool get enabled => _enabled;
   bool get hasPin => _pinHash != null;
@@ -104,6 +134,12 @@ class ParentalControls extends ChangeNotifier {
     if (raw is! Map) return;
     _enabled = raw['enabled'] == true;
     _lockAdultCategories = raw['lock_adult_categories'] != false;
+    final failed = raw['failed_attempts'];
+    _failedAttempts = failed is int ? failed : 0;
+    final lockedOutUntil = raw['locked_out_until'];
+    _lockedOutUntil = lockedOutUntil is int
+        ? DateTime.fromMillisecondsSinceEpoch(lockedOutUntil)
+        : null;
     final salt = raw['pin_salt'];
     final hash = raw['pin_hash'];
     if (salt is String && hash is String) {
@@ -141,6 +177,8 @@ class ParentalControls extends ChangeNotifier {
     );
     _pinSalt = salt;
     _pinHash = _hash(pin, salt);
+    _failedAttempts = 0;
+    _lockedOutUntil = null;
     await _persist();
     notifyListeners();
   }
@@ -152,20 +190,95 @@ class ParentalControls extends ChangeNotifier {
     return _hash(pin, salt) == hash;
   }
 
+  /// How long PIN entry stays locked out after too many wrong PINs.
+  Duration get lockoutRemaining {
+    final until = _lockedOutUntil;
+    if (until == null) return Duration.zero;
+    final left = until.difference(clock.now());
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  /// Checks a PIN someone typed in, counting wrong ones towards a lockout
+  /// (kept across restarts, so closing the app doesn't reset it). Use this,
+  /// not [verifyPin], for any PIN that comes from a person.
+  Future<ParentalPinAttempt> attemptPin(String pin) async {
+    if (lockoutRemaining > Duration.zero) return ParentalPinAttempt.lockedOut;
+    if (verifyPin(pin)) {
+      if (_failedAttempts != 0 || _lockedOutUntil != null) {
+        _failedAttempts = 0;
+        _lockedOutUntil = null;
+        await _persist();
+      }
+      return ParentalPinAttempt.accepted;
+    }
+    _failedAttempts++;
+    final overLimit = _failedAttempts - freeAttempts;
+    if (overLimit >= 0) {
+      final lockout = firstLockout * (1 << min(overLimit, 10));
+      _lockedOutUntil = clock.now().add(
+        lockout > maxLockout ? maxLockout : lockout,
+      );
+    }
+    await _persist();
+    return overLimit >= 0
+        ? ParentalPinAttempt.lockedOut
+        : ParentalPinAttempt.rejected;
+  }
+
   /// Shows locked categories until [lock], if [pin] is right.
   bool unlock(String pin) {
     if (!verifyPin(pin)) return false;
+    noteActivity();
     if (!_unlocked) {
       _unlocked = true;
+      _lastActivityAt = clock.now();
+      _idleTimer = Timer(idleRelockAfter, _relockIfIdle);
       notifyListeners();
     }
     return true;
   }
 
   void lock() {
+    _idleTimer?.cancel();
+    _idleTimer = null;
     if (!_unlocked) return;
     _unlocked = false;
     notifyListeners();
+  }
+
+  /// Someone is using the app (a key press, a touch): pushes back the idle
+  /// re-lock. Cheap, so it can run for every input event.
+  void noteActivity() {
+    if (_unlocked) _lastActivityAt = clock.now();
+  }
+
+  /// Something is being watched (a player or Multiview is open): the idle
+  /// re-lock waits until it closes, then counts from there, so it never
+  /// changes what is visible in the middle of a film or a channel-zapping
+  /// session.
+  void setPlaybackActive({required bool active}) {
+    if (_playbackActive == active) return;
+    _playbackActive = active;
+    if (!active) noteActivity();
+  }
+
+  void _relockIfIdle() {
+    if (_playbackActive) {
+      _idleTimer = Timer(idleRelockAfter, _relockIfIdle);
+      return;
+    }
+    final idle = clock.now().difference(_lastActivityAt);
+    if (idle >= idleRelockAfter) {
+      lock();
+    } else {
+      _idleTimer = Timer(idleRelockAfter - idle, _relockIfIdle);
+    }
+  }
+
+  @override
+  void dispose() {
+    _idleTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> setEnabled({required bool enabled}) async {
@@ -174,7 +287,11 @@ class ParentalControls extends ChangeNotifier {
     }
     if (_enabled == enabled) return;
     _enabled = enabled;
-    if (!enabled) _unlocked = false;
+    if (!enabled) {
+      _unlocked = false;
+      _idleTimer?.cancel();
+      _idleTimer = null;
+    }
     await _persist();
     notifyListeners();
   }
@@ -215,6 +332,8 @@ class ParentalControls extends ChangeNotifier {
         'lock_adult_categories': _lockAdultCategories,
         'pin_salt': ?_pinSalt,
         'pin_hash': ?_pinHash,
+        if (_failedAttempts > 0) 'failed_attempts': _failedAttempts,
+        'locked_out_until': ?_lockedOutUntil?.millisecondsSinceEpoch,
         'locked_categories': {
           for (final MapEntry(key: source, value: kinds)
               in _lockedCategories.entries)

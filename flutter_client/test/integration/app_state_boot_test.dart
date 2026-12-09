@@ -2207,6 +2207,87 @@ void main() {
         expect(await shownChannels(), ['BBC One']);
       },
     );
+
+    test('hide DVR recordings on a locked channel until unlocked', () async {
+      final parental = ParentalControls();
+      await parental.setPin('2468');
+      await parental.setEnabled(enabled: true);
+      final controller = _controller(
+        storage: InMemorySecureStorage(),
+        parentalControls: parental,
+        transport: _FakeXtreamTransport.success()
+            .withResponse('auth', <String, Object?>{
+              'user_info': <String, Object?>{'auth': 1, 'status': 'Active'},
+              'm3u_editor': <String, Object?>{
+                'version': '0.10.0',
+                'features': <String>['dvr'],
+              },
+            })
+            .withResponse('get_live_categories', <Map<String, Object?>>[
+              <String, Object?>{'category_id': '10', 'category_name': 'News'},
+              <String, Object?>{
+                'category_id': '11',
+                'category_name': 'FOR ADULTS (18+)',
+              },
+            ])
+            .withResponse('get_live_streams', <Map<String, Object?>>[
+              <String, Object?>{
+                'stream_id': 101,
+                'name': 'BBC One',
+                'category_id': '10',
+              },
+              <String, Object?>{
+                'stream_id': 102,
+                'name': 'Late Night',
+                'category_id': '11',
+              },
+            ])
+            .withResponse('get_dvr_recordings', <Map<String, Object?>>[
+              <String, Object?>{
+                'uuid': 'news',
+                'title': 'Evening News',
+                'status': 'completed',
+                'channel_id': 101,
+              },
+              <String, Object?>{
+                'uuid': 'late',
+                'title': 'Late Night Special',
+                'status': 'completed',
+                'channel_id': 102,
+              },
+              <String, Object?>{
+                'uuid': 'gone',
+                'title': 'From a deleted channel',
+                'status': 'completed',
+              },
+            ])
+            .call,
+      );
+      addTearDown(controller.dispose);
+      // The hidden-channel lookup runs on the catalog database.
+      Future<List<String>> shownRecordings(int expected) async {
+        for (var i = 0; i < 100; i++) {
+          if (controller.dvrRecordings.length == expected) break;
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        return [for (final r in controller.dvrRecordings) r.uuid];
+      }
+
+      expect(await controller.connectXtream(credentials), isTrue);
+      await controller.refreshDvrRecordings();
+
+      expect(await shownRecordings(2), ['news', 'gone']);
+      expect(
+        controller.allDvrRecordings.map((r) => r.uuid),
+        ['news', 'late', 'gone'],
+      );
+
+      expect(parental.unlock('2468'), isTrue);
+      expect(await shownRecordings(3), ['news', 'late', 'gone']);
+
+      parental.lock();
+      expect(await shownRecordings(2), ['news', 'gone']);
+    });
   });
 
   group('EPG background sweep', () {

@@ -352,22 +352,14 @@ class SettingsGroup extends StatelessWidget {
         child: Column(
           children: [
             for (var i = 0; i < children.length; i++) ...[
-              if (i > 0)
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  color: theme.colorScheme.outlineVariant.withValues(
-                    alpha: 0.3,
-                  ),
-                ),
+              if (i > 0) _settingsGroupDivider(theme),
               // Tells this row's own focus border (see [SettingsRow] /
               // [_RowBorderRadiusScope]) which corners to round: top row's
               // top corners, bottom row's bottom corners, square in between
               // - the attached-list look, landing exactly on the group's
               // own rounded corners at the ends.
               _RowBorderRadiusScope(
-                radius: _cornerRadiusFor(i, children.length, radius),
+                radius: _settingsGroupCornerRadius(i, children.length, radius),
                 child: children[i],
               ),
             ],
@@ -376,12 +368,63 @@ class SettingsGroup extends StatelessWidget {
       ),
     );
   }
+}
 
-  BorderRadius _cornerRadiusFor(int index, int length, Radius radius) {
-    if (length == 1) return BorderRadius.all(radius);
-    if (index == 0) return BorderRadius.vertical(top: radius);
-    if (index == length - 1) return BorderRadius.vertical(bottom: radius);
-    return BorderRadius.zero;
+Widget _settingsGroupDivider(ThemeData theme) => Divider(
+  height: 1,
+  thickness: 1,
+  indent: 16,
+  color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
+);
+
+BorderRadius _settingsGroupCornerRadius(int index, int length, Radius radius) {
+  if (length == 1) return BorderRadius.all(radius);
+  if (index == 0) return BorderRadius.vertical(top: radius);
+  if (index == length - 1) return BorderRadius.vertical(bottom: radius);
+  return BorderRadius.zero;
+}
+
+/// A [SettingsGroup] for lists that can run to hundreds of rows (a
+/// playlist's categories): a scrolling list that builds only the rows on
+/// screen. Push it with [pushSettingsSubpageFullHeight] and `padBody: false`,
+/// as it scrolls itself.
+class SettingsGroupListView extends StatelessWidget {
+  const SettingsGroupListView({
+    super.key,
+    required this.itemCount,
+    required this.itemBuilder,
+  });
+
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const radius = Radius.circular(kSettingsGroupRadius);
+    return ListView.builder(
+      padding: settingsPagePadding(context),
+      itemCount: itemCount,
+      itemBuilder: (context, i) {
+        final corners = _settingsGroupCornerRadius(i, itemCount, radius);
+        return ClipRRect(
+          borderRadius: corners,
+          child: Material(
+            color: theme.colorScheme.surfaceContainerHigh,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (i > 0) _settingsGroupDivider(theme),
+                _RowBorderRadiusScope(
+                  radius: corners,
+                  child: itemBuilder(context, i),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 

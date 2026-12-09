@@ -825,26 +825,26 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsParentalControlsSubtitle =>
-      'Oculta las categor?as elegidas tras un PIN';
+      'Oculta las categorías elegidas tras un PIN';
 
   @override
   String get settingsParentalControlsEnabled =>
-      'Bloquear categor?as con un PIN';
+      'Bloquear categorías con un PIN';
 
   @override
   String get settingsParentalControlsEnabledHint =>
-      'Las categor?as bloqueadas se ocultan en toda la app hasta que se introduce el PIN.';
+      'Las categorías bloqueadas se ocultan en toda la app hasta que se introduce el PIN.';
 
   @override
   String get settingsParentalControlsChangePin => 'Cambiar PIN';
 
   @override
   String get settingsParentalControlsAutoLockAdult =>
-      'Bloquear autom?ticamente las categor?as para adultos';
+      'Bloquear automáticamente las categorías para adultos';
 
   @override
   String get settingsParentalControlsAutoLockAdultHint =>
-      'Categor?as con nombres como 18+, XXX o Adults, incluidas las nuevas';
+      'Categorías con nombres como 18+, XXX o Adults, incluidas las nuevas';
 
   @override
   String get settingsParentalControlsShowLocked =>
@@ -852,11 +852,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsParentalControlsShowLockedHint =>
-      'Se vuelve a bloquear al salir de la app';
+      'Se vuelve a bloquear al salir de la app o tras 30 minutos sin uso';
 
   @override
   String get settingsParentalControlsLockedCategories =>
-      'Categor?as bloqueadas';
+      'Categorías bloqueadas';
 
   @override
   String settingsParentalControlsLockedCount(int count) {
@@ -875,11 +875,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get settingsParentalControlsAutoLocked => 'Bloqueada autom?ticamente';
+  String get settingsParentalControlsAutoLocked => 'Bloqueada automáticamente';
 
   @override
   String get settingsParentalControlsNoCategories =>
-      'No hay categor?as en esta lista';
+      'No hay categorías en esta lista';
 
   @override
   String get settingsParentalPinEnter => 'Introduce el PIN';
@@ -891,7 +891,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsParentalPinRepeat => 'Repite el PIN';
 
   @override
-  String get settingsParentalPinHint => 'De 4 a 8 d?gitos';
+  String get settingsParentalPinHint => 'De 4 a 8 dígitos';
 
   @override
   String get settingsParentalPinWrong => 'PIN incorrecto';
@@ -901,6 +901,18 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsParentalPinSubmit => 'Aceptar';
+
+  @override
+  String settingsParentalPinLockedOut(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other:
+          'Demasiados PIN incorrectos. Inténtalo de nuevo en $minutes minutos.',
+      one: 'Demasiados PIN incorrectos. Inténtalo de nuevo en 1 minuto.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get settingsDisconnectTitle => '¿Desconectar?';

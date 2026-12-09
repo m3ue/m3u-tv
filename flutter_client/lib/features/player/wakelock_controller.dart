@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 /// Thin abstraction over the wakelock_plus platform channel so widget code
@@ -24,16 +25,26 @@ class RefCountedWakelock implements WakelockController {
 
   final WakelockController inner;
   int _holders = 0;
+  final ValueNotifier<bool> _isHeld = ValueNotifier<bool>(false);
+
+  /// Whether anything holds the wakelock: a player or Multiview is open.
+  ValueListenable<bool> get isHeld => _isHeld;
 
   @override
   Future<void> enable() async {
-    if (_holders++ == 0) await inner.enable();
+    if (_holders++ == 0) {
+      _isHeld.value = true;
+      await inner.enable();
+    }
   }
 
   @override
   Future<void> disable() async {
     if (_holders == 0) return;
-    if (--_holders == 0) await inner.disable();
+    if (--_holders == 0) {
+      _isHeld.value = false;
+      await inner.disable();
+    }
   }
 }
 
@@ -55,6 +66,10 @@ class PlatformWakelockController implements WakelockController {
   static final RefCountedWakelock _shared = RefCountedWakelock(
     const _WakelockPlusPlatform(),
   );
+
+  /// Whether a player or Multiview is open (paused and floating included):
+  /// the app-wide "something is being watched" signal.
+  static ValueListenable<bool> get isHeld => _shared.isHeld;
 
   @override
   Future<void> enable() => _shared.enable();

@@ -841,7 +841,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsParentalControlsShowLockedHint =>
-      'Locks again when you leave the app';
+      'Locks again when you leave the app or after 30 minutes without use';
 
   @override
   String get settingsParentalControlsLockedCategories => 'Locked categories';
@@ -889,6 +889,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsParentalPinSubmit => 'OK';
+
+  @override
+  String settingsParentalPinLockedOut(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Too many wrong PINs. Try again in $minutes minutes.',
+      one: 'Too many wrong PINs. Try again in 1 minute.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get settingsDisconnectTitle => 'Disconnect?';

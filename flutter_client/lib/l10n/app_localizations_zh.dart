@@ -784,36 +784,35 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsComskipAutoSkip => '自动跳过广告';
 
   @override
-  String get settingsParentalControls => '????';
+  String get settingsParentalControls => '家长控制';
 
   @override
-  String get settingsParentalControlsSubtitle => '?? PIN ???????';
+  String get settingsParentalControlsSubtitle => '用 PIN 码隐藏所选分类';
 
   @override
-  String get settingsParentalControlsEnabled => '?? PIN ?????';
+  String get settingsParentalControlsEnabled => '用 PIN 码锁定分类';
 
   @override
-  String get settingsParentalControlsEnabledHint =>
-      '?? PIN ???????????????????';
+  String get settingsParentalControlsEnabledHint => '锁定的分类在整个应用中隐藏，直到输入 PIN 码。';
 
   @override
-  String get settingsParentalControlsChangePin => '?? PIN ?';
+  String get settingsParentalControlsChangePin => '更改 PIN 码';
 
   @override
-  String get settingsParentalControlsAutoLockAdult => '????????';
+  String get settingsParentalControlsAutoLockAdult => '自动锁定成人分类';
 
   @override
   String get settingsParentalControlsAutoLockAdultHint =>
-      '???? 18+?XXX ? Adults ??????????';
+      '名称类似 18+、XXX 或 Adults 的分类，包括新增的分类';
 
   @override
-  String get settingsParentalControlsShowLocked => '??????';
+  String get settingsParentalControlsShowLocked => '显示锁定内容';
 
   @override
-  String get settingsParentalControlsShowLockedHint => '??????????';
+  String get settingsParentalControlsShowLockedHint => '离开应用或 30 分钟未使用后会重新锁定';
 
   @override
-  String get settingsParentalControlsLockedCategories => '??????';
+  String get settingsParentalControlsLockedCategories => '锁定的分类';
 
   @override
   String settingsParentalControlsLockedCount(int count) {
@@ -824,38 +823,48 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '??? $countString ?',
-      zero: '???????',
+      other: '已锁定 $countString 个',
+      zero: '未锁定任何分类',
     );
     return '$_temp0';
   }
 
   @override
-  String get settingsParentalControlsAutoLocked => '????';
+  String get settingsParentalControlsAutoLocked => '已自动锁定';
 
   @override
-  String get settingsParentalControlsNoCategories => '??????????';
+  String get settingsParentalControlsNoCategories => '此播放列表中没有分类';
 
   @override
-  String get settingsParentalPinEnter => '?? PIN ?';
+  String get settingsParentalPinEnter => '输入 PIN 码';
 
   @override
-  String get settingsParentalPinChoose => '?? PIN ?';
+  String get settingsParentalPinChoose => '设置 PIN 码';
 
   @override
-  String get settingsParentalPinRepeat => '???? PIN ?';
+  String get settingsParentalPinRepeat => '再次输入 PIN 码';
 
   @override
-  String get settingsParentalPinHint => '4 ? 8 ???';
+  String get settingsParentalPinHint => '4 到 8 位数字';
 
   @override
-  String get settingsParentalPinWrong => 'PIN ???';
+  String get settingsParentalPinWrong => 'PIN 码错误';
 
   @override
-  String get settingsParentalPinMismatch => '????? PIN ????';
+  String get settingsParentalPinMismatch => '两次输入的 PIN 码不一致';
 
   @override
-  String get settingsParentalPinSubmit => '??';
+  String get settingsParentalPinSubmit => '确定';
+
+  @override
+  String settingsParentalPinLockedOut(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'PIN 码错误次数过多，请在 $minutes 分钟后重试。',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get settingsDisconnectTitle => '断开连接？';

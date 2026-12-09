@@ -5,6 +5,7 @@ import 'package:clock/clock.dart';
 import 'package:dpad/dpad.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, listEquals, mapEquals;
+import 'package:flutter/gestures.dart' show GestureBinding, PointerSignalEvent;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +24,7 @@ import 'package:m3u_tv/features/live_tv/live_tv_screen.dart';
 import 'package:m3u_tv/features/notifications/notifications_screen.dart';
 import 'package:m3u_tv/features/player/player_screen.dart';
 import 'package:m3u_tv/features/player/resume_modal.dart';
+import 'package:m3u_tv/features/player/wakelock_controller.dart';
 import 'package:m3u_tv/features/requests/request_screen.dart';
 import 'package:m3u_tv/features/search/search_screen.dart';
 import 'package:m3u_tv/features/series/series_screen.dart';
@@ -298,6 +300,12 @@ class AppShellState extends ConsumerState<AppShell>
     );
     _unreadCount = _appState.unreadNotificationCount;
     _appState.addListener(_onAppStateChanged);
+    HardwareKeyboard.instance.addHandler(_noteParentalControlsActivity);
+    PlatformWakelockController.isHeld.addListener(_onPlaybackHeldChanged);
+    _onPlaybackHeldChanged();
+    GestureBinding.instance.pointerRouter.addGlobalRoute(
+      _noteParentalControlsPointer,
+    );
     _appState.viewSettingsService.addListener(_onAppStateChanged);
     _tvNotificationSub = _appState.tvNotifications.listen(_onTvNotification);
     _epgSweepIndicator = EpgSweepIndicatorController(
@@ -634,9 +642,42 @@ class AppShellState extends ConsumerState<AppShell>
     );
   }
 
+  /// Any key press or touch pushes back parental controls' idle re-lock.
+  /// Never handles the event.
+  bool _noteParentalControlsActivity(KeyEvent event) {
+    _appState.parentalControls.noteActivity();
+    return false;
+  }
+
+  /// Whether the full-screen player is in picture-in-picture: the app is
+  /// still in use then, even in the background.
+  bool _playerInPictureInPicture = false;
+
+  void _onPictureInPictureDismissedInBackground() {
+    _playerInPictureInPicture = false;
+    _appState.parentalControls.lock();
+  }
+
+  void _onPlaybackHeldChanged() {
+    _appState.parentalControls.setPlaybackActive(
+      active: PlatformWakelockController.isHeld.value,
+    );
+  }
+
+  void _noteParentalControlsPointer(PointerEvent event) {
+    if (event is PointerDownEvent || event is PointerSignalEvent) {
+      _appState.parentalControls.noteActivity();
+    }
+  }
+
   @override
   void dispose() {
     unawaited(_systemUiPolicy.applyBrowsing());
+    HardwareKeyboard.instance.removeHandler(_noteParentalControlsActivity);
+    PlatformWakelockController.isHeld.removeListener(_onPlaybackHeldChanged);
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(
+      _noteParentalControlsPointer,
+    );
     _backExitTimer?.cancel();
     _tvNotificationSub?.cancel().ignore();
     _epgSweepProgressSub?.cancel().ignore();
@@ -688,10 +729,13 @@ class AppShellState extends ConsumerState<AppShell>
                 state == AppLifecycleState.inactive))) {
       _awayFromForeground = true;
     }
-    if (state == AppLifecycleState.paused ||
+    if ((state == AppLifecycleState.paused && !_playerInPictureInPicture) ||
         (widget.deviceType == DeviceType.desktop &&
             state == AppLifecycleState.hidden)) {
       // Unlocked parental controls last only while the app is in use.
+      // Watching in picture-in-picture still counts, as on Android, where
+      // it never reaches `paused`: closing the window without coming back
+      // locks then (_onPictureInPictureDismissedInBackground).
       _appState.parentalControls.lock();
     }
     if (state == AppLifecycleState.detached && _playerArgs != null) {
@@ -1395,6 +1439,13 @@ class AppShellState extends ConsumerState<AppShell>
     final nowPlayingFocused = _nowPlayingFocusNode.hasFocus;
     nativePlaneSub?.cancel().ignore();
     if (!mounted) return;
+    if (_playerInPictureInPicture &&
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      // Closed while watching in picture-in-picture in the background: the
+      // app is no longer in use.
+      _appState.parentalControls.lock();
+    }
+    _playerInPictureInPicture = false;
     setState(() {
       _playerArgs = null;
       _playerOrchestrator = null;
@@ -1587,7 +1638,7 @@ class AppShellState extends ConsumerState<AppShell>
     final channel = await channels.byId(streamId);
     if (!mounted || channel == null || !identical(args, _playerArgs)) return;
 
-    final activeRecording = _appState.dvrRecordings.firstWhereOrNull(
+    final activeRecording = _appState.allDvrRecordings.firstWhereOrNull(
       (r) => r.channelId == channel.id && r.isInProgress,
     );
     if (activeRecording != null) {
@@ -1601,7 +1652,7 @@ class AppShellState extends ConsumerState<AppShell>
     if (_appState.recordingChannelIds.contains(channel.id)) {
       await _appState.refreshDvrRecordings();
       if (!mounted) return;
-      final refreshed = _appState.dvrRecordings.firstWhereOrNull(
+      final refreshed = _appState.allDvrRecordings.firstWhereOrNull(
         (r) => r.channelId == channel.id && r.isInProgress,
       );
       if (refreshed != null) {
@@ -2526,6 +2577,10 @@ class AppShellState extends ConsumerState<AppShell>
                   ? _handleRecordButtonTap
                   : null,
               onTrackDialogVisibilityChanged: _setPlayerModalDialogVisible,
+              onPictureInPictureChanged: (active) =>
+                  _playerInPictureInPicture = active,
+              onPictureInPictureDismissedInBackground:
+                  _onPictureInPictureDismissedInBackground,
               isRecordingCurrentChannel:
                   args.type == 'live' &&
                   recordingChannelIds.contains(args.streamId),

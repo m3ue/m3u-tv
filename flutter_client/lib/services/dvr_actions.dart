@@ -126,9 +126,15 @@ class DvrActions {
   }
 
   /// Proxies the Shows screen's search through the foundation-agent-owned
-  /// `XtreamService.searchEpgShows`.
-  Future<List<EpgShow>> searchEpgShows(String query) {
-    return appState.xtreamService.searchEpgShows(query);
+  /// `XtreamService.searchEpgShows`, less the airings on channels parental
+  /// controls hide (and the shows left with none).
+  Future<List<EpgShow>> searchEpgShows(String query) async {
+    final shows = await appState.xtreamService.searchEpgShows(query);
+    final hidden = await appState.hiddenLiveChannelIds();
+    if (hidden.isEmpty) return shows;
+    return [
+      for (final show in shows) ?show.withoutChannels(hidden),
+    ];
   }
 
   /// Stops a scheduled or in-progress recording and deletes the row from the

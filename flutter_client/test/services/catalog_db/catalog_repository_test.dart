@@ -904,11 +904,46 @@ void main() {
         4,
         reason: 'reads of a named source (cache bookkeeping) see every row',
       );
+      expect(await repo.hiddenActiveItemIds(kCatalogKindVod), {2, 3});
+      expect(await repo.hiddenActiveItemIds(kCatalogKindLive), {5});
 
       repo.hiddenCategoryIds = const {};
       expect(repo.hasHiddenCategories, isFalse);
       expect(await repo.countActiveItems(kind: kCatalogKindVod), 4);
       expect(await repo.maxActiveCatchupDays(), 7);
+      expect(await repo.hiddenActiveItemIds(kCatalogKindVod), isEmpty);
     },
   );
+
+  test('hiding thousands of categories still filters correctly', () async {
+    repo.shownSource = 's1';
+    await repo.replaceItems(
+      sourceKey: 's1',
+      kind: kCatalogKindVod,
+      items: [
+        _vod(1, 'Family', category: '10'),
+        const VodItem(
+          id: 2,
+          name: 'Extra locked',
+          streamUrl: 'http://host/movie/2.mp4',
+          containerExtension: 'mp4',
+          categoryId: '10',
+          categoryIds: ['10', '2999'],
+        ),
+      ],
+    );
+    repo.hiddenCategoryIds = {
+      kCatalogKindVod: {for (var i = 1000; i < 3000; i++) '$i'},
+    };
+
+    expect(await repo.countActiveItems(kind: kCatalogKindVod), 1);
+    expect(
+      (await repo.pageActiveItems<VodItem>(
+        kind: kCatalogKindVod,
+        offset: 0,
+        limit: 10,
+      )).map((v) => v.id),
+      [1],
+    );
+  });
 }

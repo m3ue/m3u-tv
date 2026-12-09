@@ -457,7 +457,7 @@
   "settingsParentalControlsAutoLockAdult": "Lock adult categories automatically",
   "settingsParentalControlsAutoLockAdultHint": "Categories named like 18+, XXX or Adults, new ones included",
   "settingsParentalControlsShowLocked": "Show locked content",
-  "settingsParentalControlsShowLockedHint": "Locks again when you leave the app",
+  "settingsParentalControlsShowLockedHint": "Locks again when you leave the app or after 30 minutes without use",
   "settingsParentalControlsLockedCategories": "Locked categories",
   "settingsParentalControlsLockedCount": "{count, plural, =0{None locked} =1{1 locked} other{{count} locked}}",
   "@settingsParentalControlsLockedCount": {
@@ -477,6 +477,14 @@
   "settingsParentalPinWrong": "Wrong PIN",
   "settingsParentalPinMismatch": "The PINs don't match",
   "settingsParentalPinSubmit": "OK",
+  "settingsParentalPinLockedOut": "{minutes, plural, =1{Too many wrong PINs. Try again in 1 minute.} other{Too many wrong PINs. Try again in {minutes} minutes.}}",
+  "@settingsParentalPinLockedOut": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "settingsDisconnectTitle": "Disconnect?",
   "settingsDisconnectBody": "You will be signed out and will need to re-enter your credentials to reconnect.",
   "settingsDisconnectConfirm": "Disconnect",

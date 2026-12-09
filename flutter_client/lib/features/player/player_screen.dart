@@ -108,6 +108,8 @@ class PlayerScreen extends StatefulWidget {
     this.fetchDvrRecording,
     this.onRecordProgram,
     this.onTrackDialogVisibilityChanged,
+    this.onPictureInPictureChanged,
+    this.onPictureInPictureDismissedInBackground,
     this.backController,
     this.onBackKey,
     this.isRecordingCurrentChannel = false,
@@ -185,6 +187,14 @@ class PlayerScreen extends StatefulWidget {
   final Future<DvrRecording> Function(String uuid)? fetchDvrRecording;
   final Future<void> Function(EpgProgram program)? onRecordProgram;
   final ValueChanged<bool>? onTrackDialogVisibilityChanged;
+
+  /// The player went into (true) or came out of (false) picture-in-picture.
+  final ValueChanged<bool>? onPictureInPictureChanged;
+
+  /// iOS: the picture-in-picture window was closed without coming back to
+  /// the app, so the app is now simply in the background (the `paused` it
+  /// skipped while picture-in-picture was up).
+  final VoidCallback? onPictureInPictureDismissedInBackground;
 
   /// Attached to this player's Back handling while it is mounted.
   final PlayerBackController? backController;
@@ -2429,6 +2439,7 @@ class _PlayerScreenState extends State<PlayerScreen>
       case 'pipModeChanged':
         final isInPip = call.arguments as bool;
         setState(() => _isInPictureInPicture = isInPip);
+        widget.onPictureInPictureChanged?.call(isInPip);
         if (isInPip) {
           _hideOverlay();
         } else {
@@ -2442,6 +2453,7 @@ class _PlayerScreenState extends State<PlayerScreen>
         if (WidgetsBinding.instance.lifecycleState !=
             AppLifecycleState.resumed) {
           _enterBackground();
+          widget.onPictureInPictureDismissedInBackground?.call();
         }
       case 'pipSetPlaying':
         // Same rules as the lock screen's Play and Pause.

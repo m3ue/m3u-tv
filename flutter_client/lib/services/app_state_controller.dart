@@ -770,6 +770,7 @@ class AppStateController extends ChangeNotifier {
     _visibleLiveCategories = visible(_liveCategories, hiddenLive);
     _visibleVodCategories = visible(_vodCategories, hiddenVod);
     _visibleSeriesCategories = visible(_seriesCategories, hiddenSeries);
+    _refreshHiddenLiveChannelIds(hiddenLive.isNotEmpty);
   }
 
   void _onParentalControlsChanged() {
@@ -781,17 +782,106 @@ class AppStateController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The live channels parental controls hide right now. DVR recordings and
+  /// rules carry their own server-side titles and only a channel id, so this
+  /// is how the ones on a locked channel are told apart. Null while the
+  /// lookup is running: everything tied to a channel stays hidden until then.
+  Set<int>? _hiddenLiveChannelIds = const <int>{};
+  int _hiddenLiveChannelIdsGeneration = 0;
+
+  void _refreshHiddenLiveChannelIds(bool anyHidden) {
+    final generation = ++_hiddenLiveChannelIdsGeneration;
+    if (!anyHidden) {
+      _hiddenLiveChannelIds = const <int>{};
+      return;
+    }
+    _hiddenLiveChannelIds = null;
+    unawaited(
+      _catalogRepository
+          .hiddenActiveItemIds(kCatalogKindLive)
+          .then((ids) {
+            if (_disposed || generation != _hiddenLiveChannelIdsGeneration) {
+              return;
+            }
+            _hiddenLiveChannelIds = ids;
+            notifyListeners();
+          })
+          .catchError((Object error) {
+            // Stays null: recordings on any channel stay hidden.
+            debugPrint(
+              'Parental controls: hidden channel lookup failed: $error',
+            );
+          }),
+    );
+  }
+
+  bool _isChannelHidden(int? channelId) {
+    if (channelId == null) return false;
+    final hidden = _hiddenLiveChannelIds;
+    return hidden == null || hidden.contains(channelId);
+  }
+
+  List<DvrRecording>? _visibleDvrRecordingsFrom;
+  Set<int>? _visibleDvrRecordingsHidden;
+  List<DvrRecording> _visibleDvrRecordings = const <DvrRecording>[];
+
+  List<DvrSeriesRule>? _visibleDvrRulesFrom;
+  Set<int>? _visibleDvrRulesHidden;
+  List<DvrSeriesRule> _visibleDvrRules = const <DvrSeriesRule>[];
+
+  /// Live channels parental controls hide right now, looked up afresh: for
+  /// results fetched from the server, like the DVR show search.
+  Future<Set<int>> hiddenLiveChannelIds() =>
+      _catalogRepository.hiddenActiveItemIds(kCatalogKindLive);
+
   /// SQLite catalog store (always present). Channels, movies and series live
   /// here exclusively; screens page or look up rows rather than hold lists.
   CatalogRepository get catalogRepository => _catalogRepository;
-  List<DvrRecording> get dvrRecordings => _dvr.recordings;
+
+  /// DVR recordings, less those on a channel parental controls hide.
+  /// Memoized so a provider watching it sees the same list until either input
+  /// changes.
+  List<DvrRecording> get dvrRecordings {
+    final all = _dvr.recordings;
+    final hidden = _hiddenLiveChannelIds;
+    if (hidden != null && hidden.isEmpty) return all;
+    if (!identical(all, _visibleDvrRecordingsFrom) ||
+        !identical(hidden, _visibleDvrRecordingsHidden)) {
+      _visibleDvrRecordingsFrom = all;
+      _visibleDvrRecordingsHidden = hidden;
+      _visibleDvrRecordings = all
+          .where((r) => !_isChannelHidden(r.channelId))
+          .toList(growable: false);
+    }
+    return _visibleDvrRecordings;
+  }
+
+  /// Every DVR recording, including those on a hidden channel: for matching
+  /// the channel that is playing to its recording, which must not miss one.
+  List<DvrRecording> get allDvrRecordings => _dvr.recordings;
   DvrRecordingsLoadState get dvrRecordingsLoadState => _dvr.recordingsLoadState;
   DvrStorageInfo? get dvrStorageInfo => _dvr.storageInfo;
   Set<int> get recordingChannelIds => _dvr.recordingChannelIds;
 
   /// See [DvrCoordinator.contentRevision].
   int get dvrContentRevision => _dvr.contentRevision;
-  List<DvrSeriesRule> get dvrSeriesRules => _dvr.seriesRules;
+
+  /// DVR series rules, less those tied to a channel parental controls hide.
+  List<DvrSeriesRule> get dvrSeriesRules {
+    final all = _dvr.seriesRules;
+    final hidden = _hiddenLiveChannelIds;
+    if (hidden != null && hidden.isEmpty) return all;
+    if (!identical(all, _visibleDvrRulesFrom) ||
+        !identical(hidden, _visibleDvrRulesHidden)) {
+      _visibleDvrRulesFrom = all;
+      _visibleDvrRulesHidden = hidden;
+      _visibleDvrRules = all
+          .where((r) => !_isChannelHidden(r.channelId))
+          .toList(growable: false);
+    }
+    return _visibleDvrRules;
+  }
+
   List<Progress> get progressList => _progressList;
   List<MediaRequestSummary> get mediaRequests => _requests.requests;
   bool get hasDvrFeature =>

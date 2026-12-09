@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
@@ -81,8 +81,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -90,9 +89,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -1559,7 +1556,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsParentalControlsShowLockedHint.
   ///
   /// In en, this message translates to:
-  /// **'Locks again when you leave the app'**
+  /// **'Locks again when you leave the app or after 30 minutes without use'**
   String get settingsParentalControlsShowLockedHint;
 
   /// No description provided for @settingsParentalControlsLockedCategories.
@@ -1627,6 +1624,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'OK'**
   String get settingsParentalPinSubmit;
+
+  /// No description provided for @settingsParentalPinLockedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{Too many wrong PINs. Try again in 1 minute.} other{Too many wrong PINs. Try again in {minutes} minutes.}}'**
+  String settingsParentalPinLockedOut(int minutes);
 
   /// No description provided for @settingsDisconnectTitle.
   ///

@@ -46,8 +46,7 @@ Future<void> openParentalControlsPage(
     pin = await showParentalPinDialog(
       context,
       title: l.settingsParentalPinEnter,
-      isAccepted: controls.verifyPin,
-      rejectedMessage: l.settingsParentalPinWrong,
+      verifying: controls,
     );
     if (pin == null || !context.mounted) return;
   }
@@ -64,18 +63,22 @@ Future<void> openParentalControlsPage(
 }
 
 /// Asks for a PIN of [ParentalControls.minPinLength] to
-/// [ParentalControls.maxPinLength] digits. A PIN [isAccepted] rejects keeps
+/// [ParentalControls.maxPinLength] digits. With [verifying], only its PIN is
+/// accepted, and wrong ones count towards its lockout
+/// ([ParentalControls.attemptPin]). Otherwise a PIN [isAccepted] rejects keeps
 /// the dialog open with [rejectedMessage]. Returns the PIN, or null when
 /// cancelled.
 Future<String?> showParentalPinDialog(
   BuildContext context, {
   required String title,
+  ParentalControls? verifying,
   bool Function(String pin)? isAccepted,
   String? rejectedMessage,
 }) => showAppDialog<String>(
   context: context,
   builder: (_) => _ParentalPinDialog(
     title: title,
+    verifying: verifying,
     isAccepted: isAccepted,
     rejectedMessage: rejectedMessage,
   ),
@@ -144,8 +147,7 @@ class _ParentalControlsPageState extends State<ParentalControlsPage> {
       pin = await showParentalPinDialog(
         context,
         title: l.settingsParentalPinEnter,
-        isAccepted: _controls.verifyPin,
-        rejectedMessage: l.settingsParentalPinWrong,
+        verifying: _controls,
       );
       if (pin == null) return;
       _pin = pin;
@@ -155,10 +157,11 @@ class _ParentalControlsPageState extends State<ParentalControlsPage> {
 
   void _openKind(String kind, String title) {
     unawaited(
-      pushSettingsSubpage<void>(
+      pushSettingsSubpageFullHeight<void>(
         context,
         title: (_) => title,
         onBack: widget.onHandleTopLevelBack,
+        padBody: false,
         builder: (_) => ParentalCategoriesPage(
           management: widget.management,
           kind: kind,
@@ -268,39 +271,45 @@ class ParentalCategoriesPage extends StatelessWidget {
       builder: (context, _) {
         final categories = management.categoriesOf(kind);
         if (categories.isEmpty) {
-          return Text(
-            l.settingsParentalControlsNoCategories,
-            style: Theme.of(context).textTheme.bodyMedium,
+          return Padding(
+            padding: settingsPagePadding(context),
+            child: Text(
+              l.settingsParentalControlsNoCategories,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
           );
         }
         final source = management.source();
-        return SettingsGroup(
-          children: [
-            for (final category in categories)
-              if (controls.isAutoLocked(category))
-                SettingsRow(
-                  title: category.name,
-                  subtitle: l.settingsParentalControlsAutoLocked,
-                  trailing: const AppSwitch(value: true, onChanged: null),
-                )
-              else
-                SettingsSwitchRow(
-                  title: category.name,
-                  value: controls.isManuallyLocked(
-                    source: source,
-                    kind: kind,
-                    categoryId: category.id,
-                  ),
-                  onChanged: (locked) => unawaited(
-                    controls.setCategoryLocked(
-                      source: source,
-                      kind: kind,
-                      categoryId: category.id,
-                      locked: locked,
-                    ),
-                  ),
+        // Built row by row as they scroll into view: a playlist can have
+        // hundreds of categories.
+        return SettingsGroupListView(
+          itemCount: categories.length,
+          itemBuilder: (context, i) {
+            final category = categories[i];
+            if (controls.isAutoLocked(category)) {
+              return SettingsRow(
+                title: category.name,
+                subtitle: l.settingsParentalControlsAutoLocked,
+                trailing: const AppSwitch(value: true, onChanged: null),
+              );
+            }
+            return SettingsSwitchRow(
+              title: category.name,
+              value: controls.isManuallyLocked(
+                source: source,
+                kind: kind,
+                categoryId: category.id,
+              ),
+              onChanged: (locked) => unawaited(
+                controls.setCategoryLocked(
+                  source: source,
+                  kind: kind,
+                  categoryId: category.id,
+                  locked: locked,
                 ),
-          ],
+              ),
+            );
+          },
         );
       },
     );
@@ -310,11 +319,13 @@ class ParentalCategoriesPage extends StatelessWidget {
 class _ParentalPinDialog extends StatefulWidget {
   const _ParentalPinDialog({
     required this.title,
+    this.verifying,
     this.isAccepted,
     this.rejectedMessage,
   });
 
   final String title;
+  final ParentalControls? verifying;
   final bool Function(String pin)? isAccepted;
   final String? rejectedMessage;
 
@@ -324,28 +335,71 @@ class _ParentalPinDialog extends StatefulWidget {
 
 class _ParentalPinDialogState extends State<_ParentalPinDialog> {
   final _controller = TextEditingController();
+  final _submitFocusNode = FocusNode(debugLabel: 'parentalPinSubmit');
   String? _error;
+  bool _checking = false;
 
   @override
   void dispose() {
     _controller.dispose();
+    _submitFocusNode.dispose();
     super.dispose();
   }
 
-  void _submit() {
+  String _lockedOutMessage(AppLocalizations l, Duration remaining) =>
+      l.settingsParentalPinLockedOut(
+        (remaining.inMilliseconds / Duration.millisecondsPerMinute).ceil(),
+      );
+
+  Future<void> _submit() async {
+    if (_checking) return;
+    final l = AppLocalizations.of(context);
     final pin = _controller.text;
-    if (!ParentalControls.isValidPin(pin)) {
+    final verifying = widget.verifying;
+    if (verifying != null && verifying.lockoutRemaining > Duration.zero) {
+      _controller.clear();
       setState(
-        () => _error = AppLocalizations.of(context).settingsParentalPinHint,
+        () => _error = _lockedOutMessage(l, verifying.lockoutRemaining),
       );
       return;
     }
-    if (!(widget.isAccepted?.call(pin) ?? true)) {
+    if (!ParentalControls.isValidPin(pin)) {
+      setState(() => _error = l.settingsParentalPinHint);
+      return;
+    }
+    if (verifying != null) {
+      _checking = true;
+      final attempt = await verifying.attemptPin(pin);
+      _checking = false;
+      if (!mounted) return;
+      if (attempt != ParentalPinAttempt.accepted) {
+        _controller.clear();
+        setState(
+          () => _error = attempt == ParentalPinAttempt.lockedOut
+              ? _lockedOutMessage(l, verifying.lockoutRemaining)
+              : l.settingsParentalPinWrong,
+        );
+        return;
+      }
+    } else if (!(widget.isAccepted?.call(pin) ?? true)) {
       _controller.clear();
       setState(() => _error = widget.rejectedMessage);
       return;
     }
     Navigator.of(context).pop(pin);
+  }
+
+  /// A single-line field keeps Left/Right for its cursor but never claims
+  /// Down, so Down is the remote's way from the field to the buttons. Sent
+  /// to Submit directly rather than left to spatial traversal, which could
+  /// land on either button depending on the dialog's width.
+  KeyEventResult _onFieldKey(FocusNode node, KeyEvent event) {
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.arrowDown) {
+      _submitFocusNode.requestFocus();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   @override
@@ -366,28 +420,33 @@ class _ParentalPinDialogState extends State<_ParentalPinDialog> {
               children: [
                 Text(widget.title, style: theme.textTheme.titleLarge),
                 const SizedBox(height: 16),
-                TextField(
-                  controller: _controller,
-                  autofocus: true,
-                  obscureText: true,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(
-                      ParentalControls.maxPinLength,
+                Focus(
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                  onKeyEvent: _onFieldKey,
+                  child: TextField(
+                    controller: _controller,
+                    autofocus: true,
+                    obscureText: true,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(
+                        ParentalControls.maxPinLength,
+                      ),
+                    ],
+                    decoration: InputDecoration(
+                      helperText: l.settingsParentalPinHint,
+                      errorText: _error,
+                      border: const OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12 * scale,
+                        vertical: 16 * scale,
+                      ),
                     ),
-                  ],
-                  decoration: InputDecoration(
-                    helperText: l.settingsParentalPinHint,
-                    errorText: _error,
-                    border: const OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 12 * scale,
-                      vertical: 16 * scale,
-                    ),
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => unawaited(_submit()),
                   ),
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _submit(),
                 ),
                 const SizedBox(height: 24),
                 Row(
@@ -400,8 +459,9 @@ class _ParentalPinDialogState extends State<_ParentalPinDialog> {
                     const SizedBox(width: 8),
                     AppButton(
                       variant: AppButtonVariant.primary,
+                      focusNode: _submitFocusNode,
                       label: l.settingsParentalPinSubmit,
-                      onPressed: _submit,
+                      onPressed: () => unawaited(_submit()),
                     ),
                   ],
                 ),
