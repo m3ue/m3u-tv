@@ -119,6 +119,27 @@ enum EpgPreviewPlayback {
       );
 }
 
+/// What Up and Down do on live TV while the player's controls are hidden.
+enum LiveUpDownKeys {
+  /// Bring the controls up, like any other key.
+  showControls('showControls'),
+
+  /// Change channel: Up to the next one, like Channel up.
+  changeChannel('changeChannel'),
+
+  /// Change channel: Down to the next one, following the channel list.
+  changeChannelReversed('changeChannelReversed');
+
+  const LiveUpDownKeys(this.value);
+  final String value;
+
+  static LiveUpDownKeys fromValue(String? value) =>
+      LiveUpDownKeys.values.firstWhere(
+        (mode) => mode.value == value,
+        orElse: () => LiveUpDownKeys.showControls,
+      );
+}
+
 /// How the background guide sync (Xtream EPG sweep) shows its progress.
 enum GuideSyncIndicator {
   /// The progress toast stays up until the sync finishes.
@@ -297,6 +318,7 @@ class ViewSettingsService extends ChangeNotifier {
   static const deinterlaceKey = 'm3ue_tv_deinterlace';
   static const hideOverlayOnStartKey = 'm3ue_tv_hide_overlay_on_start';
   static const backMinimizesPlayerKey = 'm3ue_tv_back_minimizes_player';
+  static const liveUpDownKeysKey = 'm3ue_tv_live_up_down_keys';
   static const prebufferLiveKey = 'm3ue_tv_prebuffer_live';
   static const backgroundAudioKey = 'm3ue_tv_background_audio';
   static const androidHomeWatchNextKey = 'm3ue_tv_android_home_watch_next';
@@ -407,6 +429,10 @@ class ViewSettingsService extends ChangeNotifier {
     'back_minimizes_player': (
       storageKey: backMinimizesPlayerKey,
       accepts: _isBool,
+    ),
+    'live_up_down_keys': (
+      storageKey: liveUpDownKeysKey,
+      accepts: _oneOf(LiveUpDownKeys.values.map((mode) => mode.value)),
     ),
     'background_audio': (storageKey: backgroundAudioKey, accepts: _isBool),
     'android_home_watch_next': (
@@ -1053,6 +1079,21 @@ class ViewSettingsService extends ChangeNotifier {
     bool enabled,
   ) async {
     await _write(backMinimizesPlayerKey, enabled);
+    notifyListeners();
+  }
+
+  /// See [LiveUpDownKeys]. Defaults to [LiveUpDownKeys.showControls].
+  Future<LiveUpDownKeys> liveUpDownKeys() async {
+    final raw = await _readResolved(liveUpDownKeysKey);
+    return LiveUpDownKeys.fromValue(raw as String?);
+  }
+
+  /// Synchronous access to the in-memory cached Up/Down setting.
+  LiveUpDownKeys get liveUpDownKeysSync =>
+      LiveUpDownKeys.fromValue(_cached(liveUpDownKeysKey) as String?);
+
+  Future<void> setLiveUpDownKeys(LiveUpDownKeys mode) async {
+    await _write(liveUpDownKeysKey, mode.value);
     notifyListeners();
   }
 
