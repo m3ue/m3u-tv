@@ -821,6 +821,101 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ignorer automatiquement les publicités';
 
   @override
+  String get settingsParentalControls => 'Contrôle parental';
+
+  @override
+  String get settingsParentalControlsSubtitle =>
+      'Masquer les catégories choisies derrière un code PIN';
+
+  @override
+  String get settingsParentalControlsEnabled =>
+      'Verrouiller des catégories avec un code PIN';
+
+  @override
+  String get settingsParentalControlsEnabledHint =>
+      'Les catégories verrouillées sont masquées dans toute l\'application jusqu\'à la saisie du code PIN.';
+
+  @override
+  String get settingsParentalControlsChangePin => 'Modifier le code PIN';
+
+  @override
+  String get settingsParentalControlsAutoLockAdult =>
+      'Verrouiller automatiquement les catégories pour adultes';
+
+  @override
+  String get settingsParentalControlsAutoLockAdultHint =>
+      'Catégories nommées comme 18+, XXX ou Adults, nouvelles comprises';
+
+  @override
+  String get settingsParentalControlsShowLocked =>
+      'Afficher le contenu verrouillé';
+
+  @override
+  String get settingsParentalControlsShowLockedHint =>
+      'Se reverrouille quand vous quittez l\'application ou après 30 minutes d\'inactivité';
+
+  @override
+  String get settingsParentalControlsLockedCategories =>
+      'Catégories verrouillées';
+
+  @override
+  String settingsParentalControlsLockedCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString verrouillées',
+      one: '1 verrouillée',
+      zero: 'Aucune verrouillée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsParentalControlsAutoLocked =>
+      'Verrouillée automatiquement';
+
+  @override
+  String get settingsParentalControlsNoCategories =>
+      'Aucune catégorie dans cette playlist';
+
+  @override
+  String get settingsParentalPinEnter => 'Saisissez le code PIN';
+
+  @override
+  String get settingsParentalPinChoose => 'Choisissez un code PIN';
+
+  @override
+  String get settingsParentalPinRepeat => 'Confirmez le code PIN';
+
+  @override
+  String get settingsParentalPinHint => '4 à 8 chiffres';
+
+  @override
+  String get settingsParentalPinWrong => 'Code PIN incorrect';
+
+  @override
+  String get settingsParentalPinMismatch =>
+      'Les codes PIN ne correspondent pas';
+
+  @override
+  String get settingsParentalPinSubmit => 'OK';
+
+  @override
+  String settingsParentalPinLockedOut(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Trop de codes PIN incorrects. Réessayez dans $minutes minutes.',
+      one: 'Trop de codes PIN incorrects. Réessayez dans 1 minute.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsDisconnectTitle => 'Se déconnecter ?';
 
   @override

@@ -819,6 +819,96 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsComskipAutoSkip => 'Werbung automatisch überspringen';
 
   @override
+  String get settingsParentalControls => 'Jugendschutz';
+
+  @override
+  String get settingsParentalControlsSubtitle =>
+      'Ausgewählte Kategorien per PIN sperren';
+
+  @override
+  String get settingsParentalControlsEnabled => 'Kategorien per PIN sperren';
+
+  @override
+  String get settingsParentalControlsEnabledHint =>
+      'Gesperrte Kategorien sind in der ganzen App ausgeblendet, bis die PIN eingegeben wird.';
+
+  @override
+  String get settingsParentalControlsChangePin => 'PIN ändern';
+
+  @override
+  String get settingsParentalControlsAutoLockAdult =>
+      'Erwachsenen-Kategorien automatisch sperren';
+
+  @override
+  String get settingsParentalControlsAutoLockAdultHint =>
+      'Kategorien mit Namen wie 18+, XXX oder Adults, auch neu hinzukommende';
+
+  @override
+  String get settingsParentalControlsShowLocked => 'Gesperrte Inhalte anzeigen';
+
+  @override
+  String get settingsParentalControlsShowLockedHint =>
+      'Wird wieder gesperrt, wenn du die App verlässt oder sie 30 Minuten nicht benutzt wird';
+
+  @override
+  String get settingsParentalControlsLockedCategories => 'Gesperrte Kategorien';
+
+  @override
+  String settingsParentalControlsLockedCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString gesperrt',
+      one: '1 gesperrt',
+      zero: 'Keine gesperrt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsParentalControlsAutoLocked => 'Automatisch gesperrt';
+
+  @override
+  String get settingsParentalControlsNoCategories =>
+      'Keine Kategorien in dieser Playlist';
+
+  @override
+  String get settingsParentalPinEnter => 'PIN eingeben';
+
+  @override
+  String get settingsParentalPinChoose => 'PIN festlegen';
+
+  @override
+  String get settingsParentalPinRepeat => 'PIN wiederholen';
+
+  @override
+  String get settingsParentalPinHint => '4 bis 8 Ziffern';
+
+  @override
+  String get settingsParentalPinWrong => 'Falsche PIN';
+
+  @override
+  String get settingsParentalPinMismatch => 'Die PINs stimmen nicht überein';
+
+  @override
+  String get settingsParentalPinSubmit => 'OK';
+
+  @override
+  String settingsParentalPinLockedOut(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Zu viele falsche PINs. Versuche es in $minutes Minuten erneut.',
+      one: 'Zu viele falsche PINs. Versuche es in 1 Minute erneut.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsDisconnectTitle => 'Trennen?';
 
   @override

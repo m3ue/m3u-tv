@@ -28,6 +28,18 @@ void main() {
       expect(platform.calls, ['enable']);
     });
 
+    test('reports whether anything holds it', () async {
+      expect(wakelock.isHeld.value, isFalse);
+      await wakelock.enable();
+      await wakelock.enable();
+      expect(wakelock.isHeld.value, isTrue);
+
+      await wakelock.disable();
+      expect(wakelock.isHeld.value, isTrue);
+      await wakelock.disable();
+      expect(wakelock.isHeld.value, isFalse);
+    });
+
     test('stays on until the last holder releases it', () async {
       await wakelock.enable();
       await wakelock.enable();

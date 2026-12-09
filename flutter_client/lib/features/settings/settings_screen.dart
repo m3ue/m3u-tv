@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:m3u_tv/app/app_shell.dart' show DeviceType;
 import 'package:m3u_tv/features/settings/sections/connected_view.dart';
 import 'package:m3u_tv/features/settings/sections/connection_section.dart';
+import 'package:m3u_tv/features/settings/sections/parental_controls_page.dart';
 import 'package:m3u_tv/features/settings/sections/playlists_page.dart';
 import 'package:m3u_tv/features/settings/sections/storage_page.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
@@ -55,6 +56,7 @@ class SettingsScreen extends StatefulWidget {
     this.onHandleTopLevelBack,
     this.playlists,
     this.storage,
+    this.parentalControls,
   });
 
   final AuthNotifier authNotifier;
@@ -106,6 +108,9 @@ class SettingsScreen extends StatefulWidget {
 
   /// Settings > Storage. Hidden when null.
   final StorageManagement? storage;
+
+  /// Settings > Parental controls. Hidden when null.
+  final ParentalControlsManagement? parentalControls;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -203,6 +208,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onHandleTopLevelBack: widget.onHandleTopLevelBack,
         playlists: widget.playlists,
         storage: widget.storage,
+        parentalControls: widget.parentalControls,
         devicePairingService: widget.devicePairingService,
         onPlaylistSwitched: widget.onConnected,
       ),

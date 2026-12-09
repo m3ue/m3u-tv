@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:drift/extensions/json1.dart';
 import 'package:flutter/foundation.dart' show immutable, kIsWeb;
 import 'package:m3u_tv/services/catalog_db/catalog_codec.dart';
 import 'package:m3u_tv/services/catalog_db/catalog_database.dart';
@@ -69,6 +70,23 @@ class CatalogRepository implements EpgProgrammeStore {
   /// loading another playlist never disturbs the shown one's.
   String shownSource = defaultSource;
 
+  Map<String, Set<String>> _hiddenCategoryIds = const {};
+
+  /// Category ids, by catalog kind, that every active-source read below
+  /// leaves out: the categories parental controls lock, while they are
+  /// locked. A row is left out when its primary category or any of its extra
+  /// categories is hidden.
+  Map<String, Set<String>> get hiddenCategoryIds => _hiddenCategoryIds;
+
+  set hiddenCategoryIds(Map<String, Set<String>> value) {
+    _hiddenCategoryIds = {
+      for (final MapEntry(key: kind, value: ids) in value.entries)
+        if (ids.isNotEmpty) kind: Set<String>.unmodifiable(ids),
+    };
+  }
+
+  bool get hasHiddenCategories => _hiddenCategoryIds.isNotEmpty;
+
   Future<List<T>> pageActiveItems<T>({
     required String kind,
     String? categoryId,
@@ -78,7 +96,7 @@ class CatalogRepository implements EpgProgrammeStore {
     Set<int> favoritesFirst = const {},
     required int offset,
     required int limit,
-  }) => pageItems<T>(
+  }) => _pageItems<T>(
     sourceKey: shownSource,
     kind: kind,
     categoryId: categoryId,
@@ -88,6 +106,7 @@ class CatalogRepository implements EpgProgrammeStore {
     favoritesFirst: favoritesFirst,
     offset: offset,
     limit: limit,
+    visibleOnly: true,
   );
 
   Future<int> countActiveItems({
@@ -95,12 +114,13 @@ class CatalogRepository implements EpgProgrammeStore {
     String? categoryId,
     String? search,
     Set<int>? ids,
-  }) => countItems(
+  }) => _countItems(
     sourceKey: shownSource,
     kind: kind,
     categoryId: categoryId,
     search: search,
     ids: ids,
+    visibleOnly: true,
   );
 
   /// The deepest catchup retention, in days, among the active live channels
@@ -116,13 +136,14 @@ class CatalogRepository implements EpgProgrammeStore {
       ..addColumns([max])
       ..where(
         _itemFilter(
-          table,
-          shownSource,
-          kCatalogKindLive,
-          categoryId,
-          search,
-          ids,
-        ),
+              table,
+              shownSource,
+              kCatalogKindLive,
+              categoryId,
+              search,
+              ids,
+            ) &
+            _visiblePredicate(table, kCatalogKindLive),
       );
     final row = await query.getSingle();
     return row.read(max) ?? 0;
@@ -138,7 +159,8 @@ class CatalogRepository implements EpgProgrammeStore {
               (t) =>
                   t.sourceKey.equals(shownSource) &
                   t.kind.equals(kind) &
-                  t.streamId.equals(id),
+                  t.streamId.equals(id) &
+                  _visiblePredicate(t, kind),
             ))
             .getSingleOrNull();
     return row == null ? null : _decodeRow(kind, row.json) as T;
@@ -157,7 +179,8 @@ class CatalogRepository implements EpgProgrammeStore {
               (t) =>
                   t.sourceKey.equals(shownSource) &
                   t.kind.equals(kind) &
-                  t.streamId.isIn(ids),
+                  t.streamId.isIn(ids) &
+                  _visiblePredicate(t, kind),
             ))
             .get();
     return rows
@@ -383,10 +406,36 @@ class CatalogRepository implements EpgProgrammeStore {
     Set<int> favoritesFirst = const {},
     required int offset,
     required int limit,
+  }) => _pageItems<T>(
+    sourceKey: sourceKey,
+    kind: kind,
+    categoryId: categoryId,
+    search: search,
+    ids: ids,
+    sort: sort,
+    favoritesFirst: favoritesFirst,
+    offset: offset,
+    limit: limit,
+    visibleOnly: false,
+  );
+
+  Future<List<T>> _pageItems<T>({
+    required String sourceKey,
+    required String kind,
+    String? categoryId,
+    String? search,
+    Set<int>? ids,
+    required CatalogSort sort,
+    required Set<int> favoritesFirst,
+    required int offset,
+    required int limit,
+    required bool visibleOnly,
   }) async {
     final query = _db.select(_db.catalogItems)
       ..where(
-        (t) => _itemFilter(t, sourceKey, kind, categoryId, search, ids),
+        (t) =>
+            _itemFilter(t, sourceKey, kind, categoryId, search, ids) &
+            (visibleOnly ? _visiblePredicate(t, kind) : const Constant(true)),
       )
       ..orderBy(_orderingWithFavorites(sort, favoritesFirst))
       ..limit(limit, offset: offset);
@@ -411,7 +460,8 @@ class CatalogRepository implements EpgProgrammeStore {
     final query = _db.selectOnly(table)
       ..addColumns([table.streamId])
       ..where(
-        _itemFilter(table, shownSource, kind, categoryId, search, ids),
+        _itemFilter(table, shownSource, kind, categoryId, search, ids) &
+            _visiblePredicate(table, kind),
       )
       ..orderBy([
         for (final term in _orderingWithFavorites(sort, favoritesFirst))
@@ -493,12 +543,32 @@ class CatalogRepository implements EpgProgrammeStore {
     String? categoryId,
     String? search,
     Set<int>? ids,
+  }) => _countItems(
+    sourceKey: sourceKey,
+    kind: kind,
+    categoryId: categoryId,
+    search: search,
+    ids: ids,
+    visibleOnly: false,
+  );
+
+  Future<int> _countItems({
+    required String sourceKey,
+    required String kind,
+    String? categoryId,
+    String? search,
+    Set<int>? ids,
+    required bool visibleOnly,
   }) async {
-    final count = _db.catalogItems.streamId.count();
-    final query = _db.selectOnly(_db.catalogItems)
+    final table = _db.catalogItems;
+    final count = table.streamId.count();
+    final query = _db.selectOnly(table)
       ..addColumns([count])
       ..where(
-        _itemFilter(_db.catalogItems, sourceKey, kind, categoryId, search, ids),
+        _itemFilter(table, sourceKey, kind, categoryId, search, ids) &
+            (visibleOnly
+                ? _visiblePredicate(table, kind)
+                : const Constant(true)),
       );
     final row = await query.getSingle();
     return row.read(count) ?? 0;
@@ -533,6 +603,41 @@ class CatalogRepository implements EpgProgrammeStore {
       '%"${_escapeLike(categoryId)}"%',
     );
     return t.categoryId.equals(categoryId) | inList;
+  }
+
+  /// Leaves out the rows of [kind] in a [hiddenCategoryIds] category. A row
+  /// with no category, or no extra categories, stays in: SQL's NULL would
+  /// otherwise drop it from a plain `NOT IN`, and `json_each(NULL)` has no
+  /// rows. The extra categories are checked with one `json_each` lookup
+  /// rather than a `LIKE` per hidden id, so the cost (and the expression's
+  /// depth, which SQLite caps) doesn't grow with the number of hidden ids.
+  Expression<bool> _visiblePredicate($CatalogItemsTable t, String kind) {
+    final hidden = _hiddenCategoryIds[kind];
+    if (hidden == null || hidden.isEmpty) return const Constant(true);
+    final extraCategories = t.categoryIdsJson.jsonEach(_db);
+    final hiddenExtra = _db.selectOnly(extraCategories)
+      ..addColumns([extraCategories.value])
+      ..where(extraCategories.value.dartCast<String>().isIn(hidden));
+    return (t.categoryId.isNull() | t.categoryId.isNotIn(hidden)) &
+        notExistsQuery(hiddenExtra);
+  }
+
+  /// The stream ids of the shown playlist's [kind] rows that
+  /// [hiddenCategoryIds] hides right now: for things that refer to catalog
+  /// rows by id without reading them, like DVR recordings and their channels.
+  Future<Set<int>> hiddenActiveItemIds(String kind) async {
+    final hidden = _hiddenCategoryIds[kind];
+    if (hidden == null || hidden.isEmpty) return const <int>{};
+    final table = _db.catalogItems;
+    final query = _db.selectOnly(table)
+      ..addColumns([table.streamId])
+      ..where(
+        table.sourceKey.equals(shownSource) &
+            table.kind.equals(kind) &
+            _visiblePredicate(table, kind).not(),
+      );
+    final rows = await query.get();
+    return {for (final row in rows) row.read(table.streamId)!};
   }
 
   Expression<bool> _likeContains(Expression<String> column, String raw) =>
