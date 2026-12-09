@@ -301,9 +301,11 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   /// Up and Down change channel on live TV while the controls are hidden,
   /// when Settings says so. With the controls up they still move focus.
+  /// The error screen hides the controls without clearing _overlayVisible
+  /// (its hide timer only runs while playing), so it counts as hidden here.
   bool get _upDownChangesChannel =>
       _isLive &&
-      !_overlayVisible &&
+      (!_overlayVisible || _errorMessage != null) &&
       widget.onNextChannel != null &&
       _liveUpDownKeys != LiveUpDownKeys.showControls;
 

@@ -18,6 +18,7 @@ import 'fake_transcode_gateway.dart';
 void main() {
   /// Each channel change: 1 for next, -1 for previous.
   late List<int> changes;
+  late FakePlayerAdapter adapter;
 
   Future<void> pumpPlayer(
     WidgetTester tester, {
@@ -27,7 +28,7 @@ void main() {
     changes = [];
     final viewSettings = ViewSettingsService();
     await viewSettings.setLiveUpDownKeys(upDownKeys);
-    final adapter = FakePlayerAdapter(
+    adapter = FakePlayerAdapter(
       capabilities: PlaybackCapabilities.desktopLibmpv,
       textureId: 42,
     );
@@ -150,6 +151,34 @@ void main() {
 
     expect(changes, isEmpty);
     expect(find.byType(PlaybackControls), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('Up and Down change channel from the error screen', (
+    tester,
+  ) async {
+    // Opened with the controls up, so they are still "visible" behind the
+    // error screen, which stops their hide timer.
+    await pumpPlayer(
+      tester,
+      upDownKeys: LiveUpDownKeys.changeChannel,
+      waitForControlsToHide: false,
+    );
+    adapter.emitError(
+      const PlaybackError(
+        backend: PlaybackBackend.desktopLibmpv,
+        message: 'Playback failed',
+        code: 'playback_failed',
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Playback failed'), findsOneWidget);
+
+    await press(tester, LogicalKeyboardKey.arrowUp);
+
+    expect(changes, [1]);
+    expect(find.text('Channel 2'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
