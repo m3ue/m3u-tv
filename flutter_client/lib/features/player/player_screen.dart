@@ -386,6 +386,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   Timer? _loadingTimer;
   Timer? _overlayHideTimer;
   Timer? _progressTimer;
+  Progress? _lastReportedProgress;
   Timer? _positionTimer;
   Timer? _epgTimer;
   Timer? _liveEndHoldTimer;
@@ -676,6 +677,8 @@ class _PlayerScreenState extends State<PlayerScreen>
     }
     if (_isSamePlaybackSession(oldWidget.args, widget.args)) return;
 
+    _reportFinalProgress(player: oldWidget);
+    _lastReportedProgress = null;
     if (_scrobbleActive) _scrobbleFor(oldWidget.args, 'stop');
     _scrobbleActive = false;
     _failureReported = false;
@@ -925,7 +928,10 @@ class _PlayerScreenState extends State<PlayerScreen>
           (widget.args.metadata['series_name'] as String?) ?? widget.args.title,
       series: _upNextSeries,
     );
-    if (args != null) onReplace(args);
+    if (args != null) {
+      _reportFinalProgress();
+      onReplace(args);
+    }
   }
 
   /// Opens the episode picker dialog for the current series, letting the
@@ -1044,6 +1050,7 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   @override
   void dispose() {
+    _reportFinalProgress();
     _disposed = true;
     HardwareKeyboard.instance.removeHandler(_handleTransportKey);
     WidgetsBinding.instance.removeObserver(this);
@@ -1415,6 +1422,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     // play/pause transition, not to every tick.
     final wasPlaying = _isPlaying;
     final hadStartedPlayback = _hasStartedPlayback;
+    final statusChanged = state.status != _status;
 
     // While a comskip auto-skip seek is in flight, ignore orchestrator
     // position reports that would regress _currentPosition backward into
@@ -1430,7 +1438,12 @@ class _PlayerScreenState extends State<PlayerScreen>
           ? _currentPosition
           : catchup.positionOf(state.position);
     } else {
-      acceptedPosition = pendingTarget != null && state.position < pendingTarget
+      final endedWithoutPosition =
+          state.status == PlaybackStatus.completed &&
+          state.position <= Duration.zero;
+      acceptedPosition =
+          endedWithoutPosition ||
+              (pendingTarget != null && state.position < pendingTarget)
           ? _currentPosition
           : state.position;
     }
@@ -1581,6 +1594,10 @@ class _PlayerScreenState extends State<PlayerScreen>
 
     if (state.status == PlaybackStatus.playing && !_isLive) {
       _startProgressReporting();
+    } else if (statusChanged &&
+        (state.status == PlaybackStatus.paused ||
+            (state.status == PlaybackStatus.completed && _dvrWindow == null))) {
+      _reportFinalProgress();
     }
 
     if (_isLive &&
@@ -1730,64 +1747,71 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   void _startProgressReporting() {
-    _progressTimer?.cancel();
+    // The adapter publishes a playing state on every position tick.
+    if (_progressTimer?.isActive ?? false) return;
     _progressTimer = Timer.periodic(_progressInterval, (_) {
-      if (_disposed || !mounted) return;
+      if (_disposed ||
+          !mounted ||
+          _status != PlaybackStatus.playing ||
+          _currentPosition <= Duration.zero) {
+        return;
+      }
       _reportProgress(_currentPosition);
       if (_scrobbleActive) _scrobble('start', heartbeat: true);
     });
   }
 
-  void _reportProgress(Duration position) {
-    if (_isLive ||
-        widget.args.type == 'catchup' ||
-        widget.progressReporter == null) {
+  void _reportProgress(Duration position, {PlayerScreen? player}) {
+    final session = player ?? widget;
+    final args = session.args;
+    final report = session.progressReporter;
+    if (args.type == 'live' || args.type == 'catchup' || report == null) {
       return;
     }
-    final isDvr = widget.args.metadata['dvr_uuid'] != null;
-    final dvrRecordingId = widget.args.dvrRecordingId;
+    final isDvr = args.metadata['dvr_uuid'] != null;
+    final dvrRecordingId = args.dvrRecordingId;
     if (isDvr && dvrRecordingId == null) return;
     // An unfinished recording has no final length, so being near its end
     // doesn't mean it was watched to the end.
     final finishedLength = _dvrFinishedLength;
-    final durationSeconds = _dvrWindow != null
+    final durationSeconds = args.dvrWindow != null
         ? finishedLength?.inSeconds ?? 0
         : _duration.inSeconds;
-    widget.progressReporter!(
-      Progress(
-        viewerId: widget.viewerId,
-        contentType: isDvr
-            ? ContentType.dvrRecording
-            : widget.args.type == 'series'
-            ? ContentType.episode
-            : ContentType.vod,
-        streamId: dvrRecordingId ?? widget.args.streamId ?? 0,
-        positionSeconds: position.inSeconds,
-        durationSeconds: durationSeconds > 0 ? durationSeconds : null,
-        // Same 90% rule the editor applies on update_progress, so the local
-        // copy drops out of Continue Watching right away instead of sitting
-        // there as a "100%" card until the next server sync.
-        completed:
-            finishedLength != null ||
-            (durationSeconds > 0 &&
-                position.inSeconds >= durationSeconds * _kCompletedFraction),
-        seriesId: widget.args.seriesId,
-        seasonNumber: widget.args.seasonNumber,
-      ),
+    final progress = Progress(
+      viewerId: session.viewerId,
+      contentType: isDvr
+          ? ContentType.dvrRecording
+          : args.type == 'series'
+          ? ContentType.episode
+          : ContentType.vod,
+      streamId: dvrRecordingId ?? args.streamId ?? 0,
+      positionSeconds: position.inSeconds,
+      durationSeconds: durationSeconds > 0 ? durationSeconds : null,
+      // Same 90% rule as the editor so the local card updates immediately.
+      completed:
+          finishedLength != null ||
+          (durationSeconds > 0 &&
+              position.inSeconds >= durationSeconds * _kCompletedFraction),
+      seriesId: args.seriesId,
+      seasonNumber: args.seasonNumber,
+      episodeNumber: args.metadata['episode_number'] as int?,
     );
+    if (progress == _lastReportedProgress) return;
+    _lastReportedProgress = progress;
+    report(progress);
   }
 
   /// One last report as the viewer leaves, so the saved position (and with
   /// it Continue Watching's "up next") reflects where they actually stopped
   /// rather than the last periodic tick. Skipped when playback never got
   /// going, so a failed open can't zero an existing resume point.
-  void _reportFinalProgress() {
+  void _reportFinalProgress({PlayerScreen? player}) {
     if (!_hasStartedPlayback ||
         _errorMessage != null ||
         _currentPosition <= Duration.zero) {
       return;
     }
-    _reportProgress(_currentPosition);
+    _reportProgress(_currentPosition, player: player);
   }
 
   void _startEpgRefresh() {
@@ -1947,6 +1971,7 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) _reportFinalProgress();
     // Android pauses natively when the app stops (Media3PlaybackPlugin
     // .onStop) unless Background audio handed the player to PlaybackService.
     if (!HostPlatform.isIOS) return;
