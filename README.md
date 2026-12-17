@@ -169,7 +169,7 @@ flutter test
 
 tvOS builds use [flutter-tvos](https://github.com/fluttertv/flutter-tvos) — a drop-in companion CLI that targets tvOS instead of iOS. Install it once, alongside your normal Flutter SDK.
 
-**Install flutter-tvos** (one-time, version 1.12.0 / Flutter 3.50.0):
+**Install flutter-tvos** (one-time, version 1.13.2 / Flutter 3.50.2):
 
 ```bash
 git clone https://github.com/fluttertv/flutter-tvos.git ~/flutter-tvos

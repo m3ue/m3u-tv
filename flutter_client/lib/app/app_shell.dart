@@ -1526,7 +1526,12 @@ class AppShellState extends ConsumerState<AppShell>
       return true;
     }
     if (_handleBackPress()) return true;
-    return _usesExplicitBackExit && _handleRootBack();
+    if (_usesExplicitBackExit) return _handleRootBack();
+    // Nothing to do here: leave the key unhandled so the platform falls back
+    // to popRoute (tvOS sends it on Menu release only when no handler took
+    // the key), and clear the echo stamp so that popRoute is not dropped.
+    _lastBackSource = null;
+    return false;
   }
 
   void _openChannel(Channel channel) {
@@ -3037,9 +3042,18 @@ class _BackAction extends Action<_BackIntent> {
   final bool Function() onBack;
 
   @override
-  Object? invoke(_BackIntent intent) {
-    onBack();
-    return null;
+  bool invoke(_BackIntent intent) => onBack();
+
+  // An unhandled Back is reported to the platform only on iOS-family
+  // platforms: tvOS then sends popRoute on Menu release, which exits to the
+  // Home screen from the top level. Android delivers popRoute alongside the
+  // key regardless, and an unhandled Escape makes macOS beep.
+  @override
+  KeyEventResult toKeyEventResult(_BackIntent intent, bool invokeResult) {
+    if (!invokeResult && defaultTargetPlatform == TargetPlatform.iOS) {
+      return KeyEventResult.skipRemainingHandlers;
+    }
+    return KeyEventResult.handled;
   }
 }
 
