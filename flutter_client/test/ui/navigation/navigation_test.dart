@@ -2127,6 +2127,46 @@ void main() {
       },
     );
 
+    testWidgets(
+      'tvOS root Back leaves the key unhandled so the platform popRoute exits',
+      (tester) async {
+        await tester.pumpWidget(const _TestApp(deviceType: DeviceType.tv));
+        await _pumpAppFrame(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump();
+
+        // First press opens the sidebar on the key path alone: tvOS sends
+        // no popRoute for a handled key.
+        expect(await tester.sendKeyEvent(LogicalKeyboardKey.escape), isTrue);
+        await tester.pump();
+        expect(
+          tester
+              .widget<NavigationSidebar>(find.byType(NavigationSidebar))
+              .sidebarActive,
+          isTrue,
+        );
+
+        // The echo window is measured on the wall clock, so wait in real time.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+
+        // Nothing left to go back through: the key must reach the platform
+        // unhandled, and the popRoute it then sends on release (well inside
+        // the echo window) must not be dropped as an echo.
+        expect(await tester.sendKeyEvent(LogicalKeyboardKey.escape), isFalse);
+        await _sendPlatformNavigationMethod(
+          tester,
+          const MethodCall('popRoute'),
+        );
+        await tester.pump();
+
+        expect(find.text('Press back again to exit'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+
     testWidgets('back on phone pops detail route', (tester) async {
       final appState = _testAppState(xtreamService: _NavigationXtreamService());
       addTearDown(appState.dispose);
