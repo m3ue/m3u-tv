@@ -103,12 +103,22 @@ def deb_owner(path: str) -> str:
 
 
 def probe(library: str, sample: str) -> None:
-    # The pinned libmpv leaves its C++ runtime symbols to the process that
-    # loads it rather than declaring libstdc++ as NEEDED. m3u_tv is a C++
+    # Older pinned libmpv builds left their C++ runtime symbols to the process
+    # that loads them rather than declaring libstdc++ as NEEDED. m3u_tv is a C++
     # executable, so it always has the host libstdc++ loaded globally before
     # it dlopens libmpv; load it the same way here.
     ctypes.CDLL("libstdc++.so.6", mode=ctypes.RTLD_GLOBAL)
-    mpv = ctypes.CDLL(library)
+    # Load it lazily, as desktop_libmpv_backend.cc does: it imports libwayland
+    # 1.23 functions that only mpv's own Wayland window calls, and older hosts
+    # lack them. ctypes always adds RTLD_NOW, so dlopen it directly.
+    libc = ctypes.CDLL(None)
+    libc.dlopen.restype = ctypes.c_void_p
+    libc.dlopen.argtypes = [ctypes.c_char_p, ctypes.c_int]
+    handle = libc.dlopen(os.fsencode(library), os.RTLD_LAZY | os.RTLD_LOCAL)
+    if not handle:
+        libc.dlerror.restype = ctypes.c_char_p
+        raise SystemExit(f"cannot load {library}: {libc.dlerror().decode()}")
+    mpv = ctypes.CDLL(library, handle=handle)
     mpv.mpv_create.restype = ctypes.c_void_p
     mpv.mpv_set_option_string.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p]
     mpv.mpv_initialize.argtypes = [ctypes.c_void_p]
