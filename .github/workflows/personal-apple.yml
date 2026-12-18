@@ -66,6 +66,9 @@ jobs:
           echo "App architectures: $ARCHS"
           echo "$ARCHS" | grep -qw arm64
           echo "$ARCHS" | grep -qw x86_64
+          # Link the SPM product during compilation, and bundle the exact
+          # pinned release framework before signing the application.
+          ditto build/sparkle-tools/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
           SPARKLE="$APP/Contents/Frameworks/Sparkle.framework/Versions/B"
           test -d "$SPARKLE/XPCServices/Installer.xpc"
           codesign --force --sign - --options runtime "$SPARKLE/XPCServices/Installer.xpc"
