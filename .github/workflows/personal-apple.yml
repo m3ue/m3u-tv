@@ -1,0 +1,151 @@
+name: M3U TV Personal for macOS
+
+on:
+  push:
+    branches: [personal-macos, per/surround-hdmi]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: personal-apple-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build macOS on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26-intel]
+    defaults:
+      run:
+        working-directory: flutter_client
+    env:
+      APP_VERSION: '1.4.0'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set increasing personal build number
+        run: echo "BUILD_NUMBER=$((71 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
+      - name: Get pinned Sparkle signing tools
+        run: |
+          mkdir -p build/sparkle-tools
+          curl --fail --location --retry 3 'https://github.com/sparkle-project/Sparkle/releases/download/2.11.0/Sparkle-2.11.0.tar.xz' -o build/Sparkle.tar.xz
+          echo '34940e60a4f8a0b1c3bcbb8a6ecc15a0708b55d0b667e9a3bfc732df354bb89e  build/Sparkle.tar.xz' | shasum -a 256 -c -
+          tar -xJf build/Sparkle.tar.xz -C build/sparkle-tools
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build macOS app
+        env:
+          FLUTTER_XCODE_CODE_SIGN_IDENTITY: ''
+          FLUTTER_XCODE_CODE_SIGNING_REQUIRED: 'NO'
+          FLUTTER_XCODE_CODE_SIGNING_ALLOWED: 'NO'
+          FLUTTER_XCODE_DEVELOPMENT_TEAM: ''
+        run: |
+          flutter build macos --no-pub --release --build-name "$APP_VERSION" --build-number "$BUILD_NUMBER" \
+            --dart-define=M3U_TV_PREFER_ENGLISH_AUDIO=true \
+            --dart-define=M3U_TV_AUTO_SKIP_INTRO=true \
+            --dart-define=M3U_TV_HDMI_SURROUND=true
+
+      - name: Verify and package macOS app
+        run: |
+          APP='build/macos/Build/Products/Release/M3U TV Persoonlijk.app'
+          test -d "$APP"
+          ARCHS=$(lipo -archs "$APP/Contents/MacOS/M3U TV Persoonlijk")
+          echo "App architectures: $ARCHS"
+          echo "$ARCHS" | grep -qw arm64
+          echo "$ARCHS" | grep -qw x86_64
+          # Link the SPM product during compilation, and bundle the exact
+          # pinned release framework before signing the application.
+          ditto build/sparkle-tools/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
+          SPARKLE="$APP/Contents/Frameworks/Sparkle.framework/Versions/B"
+          test -d "$SPARKLE/XPCServices/Installer.xpc"
+          codesign --force --sign - --options runtime "$SPARKLE/XPCServices/Installer.xpc"
+          codesign --force --sign - --options runtime --preserve-metadata=entitlements "$SPARKLE/XPCServices/Downloader.xpc"
+          codesign --force --sign - --options runtime "$SPARKLE/Autoupdate"
+          codesign --force --sign - --options runtime "$SPARKLE/Updater.app"
+          cp build/sparkle-tools/LICENSE "$APP/Contents/Resources/Sparkle-LICENSE.txt"
+          while IFS= read -r -d '' library; do
+            codesign --force --sign - "$library"
+          done < <(find "$APP" -type f -name '*.dylib' -print0)
+          find "$APP" -type d -name '*.framework' | sort -r | while IFS= read -r framework; do
+            codesign --force --sign - "$framework"
+          done
+          codesign --force --sign - --entitlements macos/Runner/Release.entitlements "$APP"
+          codesign --verify --deep --strict "$APP"
+          mkdir -p build/personal-dmg
+          ditto "$APP" 'build/personal-dmg/M3U TV Persoonlijk.app'
+          ln -s /Applications build/personal-dmg/Applications
+          hdiutil create -volname 'M3U TV Persoonlijk' -srcfolder build/personal-dmg \
+            -format UDZO "m3u-tv-personal-$APP_VERSION+$BUILD_NUMBER-macos.dmg"
+          hdiutil verify "m3u-tv-personal-$APP_VERSION+$BUILD_NUMBER-macos.dmg"
+
+      - name: Smoke test native app launch
+        run: |
+          python3 - <<'PY'
+          import pathlib, subprocess, time
+          binary = pathlib.Path('build/macos/Build/Products/Release/M3U TV Persoonlijk.app/Contents/MacOS/M3U TV Persoonlijk')
+          with open('build/mac-launch.log', 'wb') as log:
+              app = subprocess.Popen([str(binary.resolve())], stdout=log, stderr=subprocess.STDOUT)
+              try:
+                  time.sleep(12)
+                  if app.poll() is not None:
+                      print(pathlib.Path('build/mac-launch.log').read_text(errors='replace'))
+                      raise SystemExit('Native app exited during launch smoke test')
+                  print('Native app and embedded frameworks launched successfully')
+              finally:
+                  if app.poll() is None:
+                      app.terminate()
+                      try: app.wait(timeout=10)
+                      except subprocess.TimeoutExpired: app.kill(); app.wait()
+          PY
+
+      - name: Sign and verify personal update
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          test -n "$SPARKLE_PRIVATE_KEY"
+          DMG="m3u-tv-personal-$APP_VERSION+$BUILD_NUMBER-macos.dmg"
+          SIGN_TOOL='build/sparkle-tools/bin/sign_update'
+          printf '%s' "$SPARKLE_PRIVATE_KEY" | "$SIGN_TOOL" --ed-key-file - -p "$DMG" > build/update.signature
+          SIGNATURE=$(cat build/update.signature)
+          printf '%s' "$SPARKLE_PRIVATE_KEY" | "$SIGN_TOOL" --ed-key-file - --verify "$DMG" "$SIGNATURE"
+          python3 scripts/create-personal-appcast.py "$DMG" build/update.signature "$APP_VERSION" "$BUILD_NUMBER" build/appcast.xml
+          printf '%s' "$SPARKLE_PRIVATE_KEY" | "$SIGN_TOOL" --ed-key-file - build/appcast.xml
+          printf '%s' "$SPARKLE_PRIVATE_KEY" | "$SIGN_TOOL" --ed-key-file - --verify build/appcast.xml
+          shasum -a 256 "$DMG" > "$DMG.sha256"
+
+      - name: Publish personal update channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="personal-macos-$BUILD_NUMBER"
+          DMG="m3u-tv-personal-$APP_VERSION+$BUILD_NUMBER-macos.dmg"
+          printf 'Persoonlijke Mac-update %s+%s. Dolby/DTS-doorgifte en automatische, ondertekende app-updates.\n' "$APP_VERSION" "$BUILD_NUMBER" > build/release-notes.txt
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" "$DMG" "$DMG.sha256" build/appcast.xml --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "M3U TV Persoonlijk $APP_VERSION+$BUILD_NUMBER" --notes-file build/release-notes.txt
+          fi
+          mkdir -p build/published-feed
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern appcast.xml --dir build/published-feed
+          if ! gh release view personal-updates --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create personal-updates --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title 'M3U TV Persoonlijk updatekanaal' --notes-file build/release-notes.txt
+          fi
+          gh release upload personal-updates build/published-feed/appcast.xml --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Upload macOS installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: m3u-tv-personal-${{ matrix.runner }}
+          path: flutter_client/m3u-tv-personal-*.dmg
+          if-no-files-found: error

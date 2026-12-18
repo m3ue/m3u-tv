@@ -17,6 +17,7 @@ class SportsCapability {
     this.followsAction,
     this.toggleFollowAction,
     this.syncFollowsAction,
+    this.watchHalftimeAction,
     this.maxRangeDays = 14,
   });
 
@@ -48,6 +49,7 @@ class SportsCapability {
       followsAction: action('follows'),
       toggleFollowAction: action('toggle_follow'),
       syncFollowsAction: action('sync_follows'),
+      watchHalftimeAction: action('watch_halftime'),
       maxRangeDays: maxRangeDays is int && maxRangeDays > 0 ? maxRangeDays : 14,
     );
   }
@@ -63,6 +65,7 @@ class SportsCapability {
   final String? followsAction;
   final String? toggleFollowAction;
   final String? syncFollowsAction;
+  final String? watchHalftimeAction;
 
   /// Whether every team of a league can be listed (the team browser).
   bool get listsTeams => teamsAction != null;

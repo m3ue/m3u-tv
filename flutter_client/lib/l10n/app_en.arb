@@ -1290,6 +1290,13 @@
   "settingsVodPlayerExoPlayerFirst": "Try ExoPlayer first",
   "settingsVodPlayerMpv": "Use mpv",
   "settingsHdrMode": "HDR mode",
+  "settingsSurroundSound": "Surround sound (HDMI 5.1)",
+  "settingsAudioPassthrough": "Dolby Digital / DTS passthrough",
+  "settingsAudioPassthroughHint": "Send Dolby Digital and DTS directly to your HDMI receiver. The receiver controls volume. Other formats play as PCM. Turn off if your Mac's HDMI output cannot pass through audio.",
+  "settingsAutomaticUpdates": "Install app updates automatically",
+  "settingsAutomaticUpdatesHint": "Check for personal Mac updates, download them and install when you quit the app.",
+  "settingsCheckForUpdates": "Check for updates…",
+  "settingsSurroundSoundHint": "Prefer surround audio for movies and series when available. Connect your Mac to a 5.1 receiver via HDMI. Applies when you start playback again.",
   "settingsHdrModeHint": "Let HDR videos switch the display into HDR mode. Windows and Linux only.",
   "settingsMatchRefreshRate": "Match display refresh rate",
   "settingsMatchRefreshRateHint": "Switch the display to the video's frame rate when playback starts. Can briefly flash or blank the screen.",
@@ -1474,6 +1481,15 @@
     }
   },
   "sportsNoChannel": "No channel",
+  "watchStatusViewer": "{name} · {title}",
+  "@watchStatusViewer": {
+    "placeholders": {"name": {"type": "String"}, "title": {"type": "String"}}
+  },
+  "watchStatusAdditional": "{count, plural, one{One other device} other{{count} other devices}}",
+  "@watchStatusAdditional": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "watchStatusFull": "No free streams",
   "sportsEventChannel": "Event channel",
   "sportsWatch": "Watch",
   "sportsViewDetails": "Game details",

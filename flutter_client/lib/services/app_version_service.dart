@@ -2,6 +2,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:m3u_tv/services/api_client.dart';
 import 'package:m3u_tv/services/apk_update_service.dart';
 import 'package:m3u_tv/services/secure_storage.dart';
+import 'package:m3u_tv/shared/host_platform.dart';
 
 /// Result of comparing the installed app version against the latest
 /// version published in `pubspec.yaml` on the repo's master branch.
@@ -118,6 +119,8 @@ class AppVersionService {
   /// [AppUpdateNotice.isRead] (the bell badge) stays false until
   /// [markNoticeRead].
   Future<AppUpdateNotice?> updateNotice(SecureStorage storage) async {
+    // Sparkle checks and installs the signed personal Mac releases.
+    if (HostPlatform.isMacOS) return null;
     // Startup is the one point no update download is in flight; this drops
     // the APK left behind by the last in-app update.
     await _apkUpdates.clearDownloads();

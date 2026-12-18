@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:dpad/dpad.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/navigation/route_names.dart';
+import 'package:m3u_tv/services/tv_watch_status.dart';
 import 'package:m3u_tv/shared/app_icon.dart';
 import 'package:m3u_tv/shared/app_logo.dart';
 import 'package:m3u_tv/shared/app_palette.dart';
@@ -23,6 +25,7 @@ class NavigationSidebar extends StatelessWidget {
     required this.focusNodes,
     required this.scopeNode,
     this.unreadNotificationCount = 0,
+    this.watchStatus,
     required this.onNavigate,
     required this.onActivateSidebar,
     required this.onDeactivateSidebar,
@@ -37,6 +40,7 @@ class NavigationSidebar extends StatelessWidget {
   final List<FocusNode> focusNodes;
   final FocusScopeNode scopeNode;
   final int unreadNotificationCount;
+  final ValueListenable<TvWatchStatus?>? watchStatus;
   final ValueChanged<int> onNavigate;
   final VoidCallback onActivateSidebar;
   final VoidCallback onDeactivateSidebar;
@@ -153,6 +157,17 @@ class NavigationSidebar extends StatelessWidget {
                   ],
                 ),
               ),
+              if (watchStatus case final status?)
+                ValueListenableBuilder<TvWatchStatus?>(
+                  valueListenable: status,
+                  builder: (context, value, _) => value == null
+                      ? const SizedBox.shrink()
+                      : _StreamStatus(
+                          status: value,
+                          expanded: expanded,
+                          scale: scale,
+                        ),
+                ),
               // A hairline sets Notifications and Settings apart from
               // the content destinations.
               if (footerStart < routes.length)
@@ -250,6 +265,109 @@ class NavigationSidebar extends StatelessWidget {
             ? unreadNotificationCount
             : 0,
         onTap: () => onNavigate(index),
+      ),
+    );
+  }
+}
+
+class _StreamStatus extends StatelessWidget {
+  const _StreamStatus({
+    required this.status,
+    required this.expanded,
+    required this.scale,
+  });
+
+  final TvWatchStatus status;
+  final bool expanded;
+  final double scale;
+
+  @override
+  Widget build(BuildContext context) {
+    if (status.count == 0 && !status.full) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 6 * scale),
+      child: Column(
+        children: [
+          if (status.count > 0)
+            Tooltip(
+              triggerMode: TooltipTriggerMode.tap,
+              message: [
+                for (final viewer in status.viewers)
+                  l10n.watchStatusViewer(viewer.name, viewer.title),
+                if (status.additional > 0)
+                  l10n.watchStatusAdditional(status.additional),
+              ].join('\n'),
+              child: SizedBox(
+                height: 34 * scale,
+                child: Row(
+                  mainAxisAlignment: expanded
+                      ? MainAxisAlignment.start
+                      : MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.visibility_outlined,
+                      size: 17 * scale,
+                      color: theme.colorScheme.primary,
+                    ),
+                    SizedBox(width: 3 * scale),
+                    Text('${status.count}', style: theme.textTheme.labelMedium),
+                    for (final viewer in status.viewers.take(
+                      expanded ? 4 : (status.count < 10 ? 1 : 0),
+                    )) ...[
+                      SizedBox(width: 4 * scale),
+                      CircleAvatar(
+                        radius: 8 * scale,
+                        foregroundImage: viewer.avatar == null
+                            ? null
+                            : NetworkImage(viewer.avatar!),
+                        child: Text(
+                          viewer.name.trim().isEmpty
+                              ? '?'
+                              : viewer.name
+                                    .trim()
+                                    .substring(0, 1)
+                                    .toUpperCase(),
+                          style: TextStyle(fontSize: 9 * scale),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          if (status.full)
+            Tooltip(
+              triggerMode: TooltipTriggerMode.tap,
+              message: l10n.watchStatusFull,
+              child: SizedBox(
+                height: 30 * scale,
+                child: Row(
+                  mainAxisAlignment: expanded
+                      ? MainAxisAlignment.start
+                      : MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.do_not_disturb_on_outlined,
+                      size: 18 * scale,
+                      color: theme.colorScheme.error,
+                    ),
+                    if (expanded) ...[
+                      SizedBox(width: 7 * scale),
+                      Flexible(
+                        child: Text(
+                          l10n.watchStatusFull,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

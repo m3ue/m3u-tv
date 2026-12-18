@@ -304,11 +304,21 @@ final class MpvPlayerCore {
     headers: [String: String]?,
     externalSubtitles: [(uri: String, title: String?, language: String?)] = [],
     deinterlace: Bool = false,
-    prebufferLive: Bool = false
+    prebufferLive: Bool = false,
+    surroundSound: Bool = false,
+    audioPassthrough: Bool = false
   ) {
     queue.async { [weak self] in
       guard let self, let handle = self.mpv else { return }
       self.readyEmitted = false
+
+      // The HT-R538 accepts 5.1 LPCM over HDMI. Decode Dolby/DTS in mpv,
+      // and restrict output to layouts this receiver can play. Reset on
+      // every load: live TV and a disabled preference use the system layout.
+      mpv_set_option_string(handle, "audio-channels", surroundSound ? "5.1,stereo" : "auto-safe")
+      // macOS negotiates standard AC-3/DTS with the HDMI device. Keep
+      // E-AC-3/TrueHD and other formats on the existing PCM decoding path.
+      mpv_set_option_string(handle, "audio-spdif", surroundSound && audioPassthrough ? "ac3,dts" : "")
 
       // Set on every load, like the options below: this handle persists across loads, so
       // a stream without its own headers or user agent must not inherit the previous
@@ -344,12 +354,10 @@ final class MpvPlayerCore {
       // The Deinterlace setting: `auto` filters only frames flagged interlaced. Set on
       // every load, since this handle persists across loads.
       mpv_set_option_string(handle, "deinterlace", deinterlace ? "auto" : "no")
-      // A live stream arrives at 1x, so mpv's default of resuming a stall once 1 s is
-      // buffered rides the live edge and stalls again on the next late segment. Resume
-      // with 6 s buffered instead (Plezy d74d3dafe). The Buffer Live Streams setting
-      // also holds the first frame until then, which costs that wait on every channel
-      // change. Set on every load, since this handle persists across loads.
-      mpv_set_option_string(handle, "cache-pause-wait", isLive ? "6" : "1")
+      // Keep time spent rebuilding the live buffer short after a stall.
+      // Buffer Live Streams retains the larger buffer for unstable connections.
+      let pauseWait = isLive ? (prebufferLive ? "6" : "3") : "1"
+      mpv_set_option_string(handle, "cache-pause-wait", pauseWait)
       mpv_set_option_string(handle, "cache-pause-initial", isLive && prebufferLive ? "yes" : "no")
       let headerString = (headers ?? [:]).map { "\($0.key): \($0.value)" }.joined(separator: ",")
       mpv_set_option_string(handle, "http-header-fields", headerString)
@@ -643,7 +651,11 @@ final class MpvPlayerCore {
     if includeTracks {
       let tracks = trackList(handle)
       result["audioTracks"] = tracks.filter { $0["type"] as? String == "audio" }
-        .map { ["id": $0["id"] as Any, "label": $0["label"] as Any, "language": $0["language"] as Any] }
+        .map { track in
+          var audio = track
+          audio.removeValue(forKey: "type")
+          return audio
+        }
       result["subtitleTracks"] = tracks.filter { $0["type"] as? String == "sub" }
         .map { ["id": $0["id"] as Any, "label": $0["label"] as Any, "language": $0["language"] as Any] }
     }
@@ -673,6 +685,9 @@ final class MpvPlayerCore {
       var type: String?
       var lang: String?
       var title: String?
+      var codec: String?
+      var channelCount: Int?
+      var visualImpaired = false
       for j in 0..<Int(map.pointee.num) {
         guard let key = map.pointee.keys?[j] else { continue }
         let keyName = String(cString: key)
@@ -694,17 +709,53 @@ final class MpvPlayerCore {
           if let valueNode, valueNode.format == MPV_FORMAT_STRING, let cstr = valueNode.u.string {
             title = String(cString: cstr)
           }
+        case "codec":
+          if let valueNode, valueNode.format == MPV_FORMAT_STRING, let cstr = valueNode.u.string {
+            codec = String(cString: cstr)
+          }
+        case "demux-channel-count":
+          if let valueNode, valueNode.format == MPV_FORMAT_INT64, valueNode.u.int64 > 0 {
+            channelCount = Int(valueNode.u.int64)
+          }
+        case "visual-impaired":
+          if let valueNode, valueNode.format == MPV_FORMAT_FLAG {
+            visualImpaired = valueNode.u.flag != 0
+          }
         default:
           break
         }
       }
 
       guard let id, let type, type == "audio" || type == "sub" else { continue }
+      var label = title ?? lang ?? "Track \(id)"
+      if type == "audio" {
+        let layout: String?
+        switch channelCount {
+        case 1: layout = "Mono"
+        case 2: layout = "Stereo"
+        case 6: layout = "5.1"
+        case 8: layout = "7.1"
+        default: layout = channelCount.map { "\($0) ch" }
+        }
+        let codecName: String?
+        switch codec {
+        case "ac3": codecName = "Dolby Digital"
+        case "eac3": codecName = "Dolby Digital Plus"
+        case "truehd": codecName = "Dolby TrueHD"
+        case "dts": codecName = "DTS"
+        default: codecName = codec?.uppercased()
+        }
+        let details = [codecName, layout].compactMap { $0 }
+        if !details.isEmpty { label += " — " + details.joined(separator: " · ") }
+      }
       tracks.append([
         "id": id,
         "type": type,
-        "label": title ?? lang ?? "Track \(id)",
+        "label": label,
         "language": lang as Any,
+        "channelCount": channelCount as Any,
+        "codec": codec as Any,
+        "visualImpaired": visualImpaired,
       ])
     }
     return tracks

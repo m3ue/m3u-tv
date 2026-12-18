@@ -2152,6 +2152,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsHdrMode => 'HDR mode';
 
   @override
+  String get settingsSurroundSound => 'Surround sound (HDMI 5.1)';
+
+  @override
+  String get settingsAudioPassthrough => 'Dolby Digital / DTS passthrough';
+
+  @override
+  String get settingsAudioPassthroughHint =>
+      'Send Dolby Digital and DTS directly to your HDMI receiver. The receiver controls volume. Other formats play as PCM. Turn off if your Mac\'s HDMI output cannot pass through audio.';
+
+  @override
+  String get settingsAutomaticUpdates => 'Install app updates automatically';
+
+  @override
+  String get settingsAutomaticUpdatesHint =>
+      'Check for personal Mac updates, download them and install when you quit the app.';
+
+  @override
+  String get settingsCheckForUpdates => 'Check for updates…';
+
+  @override
+  String get settingsSurroundSoundHint =>
+      'Prefer surround audio for movies and series when available. Connect your Mac to a 5.1 receiver via HDMI. Applies when you start playback again.';
+
+  @override
   String get settingsHdrModeHint =>
       'Let HDR videos switch the display into HDR mode. Windows and Linux only.';
 
@@ -2586,6 +2610,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sportsNoChannel => 'No channel';
+
+  @override
+  String watchStatusViewer(String name, String title) {
+    return '$name · $title';
+  }
+
+  @override
+  String watchStatusAdditional(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count other devices',
+      one: 'One other device',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get watchStatusFull => 'No free streams';
 
   @override
   String get sportsEventChannel => 'Event channel';

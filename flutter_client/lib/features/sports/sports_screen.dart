@@ -40,6 +40,7 @@ class SportsScreen extends ConsumerStatefulWidget {
   const SportsScreen({
     super.key,
     required this.onChannelSelect,
+    this.onFixtureChannelSelect,
     required this.useSidebarLayout,
     this.onSidebarActivate,
     this.onEntryFocusScopeReady,
@@ -49,6 +50,7 @@ class SportsScreen extends ConsumerStatefulWidget {
   });
 
   final ValueChanged<Channel> onChannelSelect;
+  final void Function(Channel, SportsFixture)? onFixtureChannelSelect;
   final bool useSidebarLayout;
   final VoidCallback? onSidebarActivate;
 
@@ -444,9 +446,18 @@ class _SportsScreenState extends ConsumerState<SportsScreen> {
       context,
       fixture: fixture,
       matches: matches,
-      onChannelSelect: widget.onChannelSelect,
+      onChannelSelect: (channel) => _playFixtureChannel(channel, fixture),
       onBack: widget.onHandleTopLevelBack,
     );
+  }
+
+  void _playFixtureChannel(Channel channel, SportsFixture fixture) {
+    final onFixture = widget.onFixtureChannelSelect;
+    if (onFixture == null) {
+      widget.onChannelSelect(channel);
+    } else {
+      onFixture(channel, fixture);
+    }
   }
 
   Future<void> _showFixtureActions(SportsFixture fixture) async {
@@ -530,7 +541,7 @@ class _SportsScreenState extends ConsumerState<SportsScreen> {
           context,
           fixture: fixture,
           matches: matches,
-          onChannelSelect: widget.onChannelSelect,
+          onChannelSelect: (channel) => _playFixtureChannel(channel, fixture),
           onBack: widget.onHandleTopLevelBack,
         );
       case _AddToMultiviewAction():

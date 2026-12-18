@@ -8,9 +8,11 @@ import 'package:flutter/services.dart';
 import 'package:m3u_tv/features/player/catchup_timeline.dart';
 import 'package:m3u_tv/features/player/epg_overlay.dart';
 import 'package:m3u_tv/features/player/episode_picker.dart';
+import 'package:m3u_tv/features/player/live_football_scores.dart';
 import 'package:m3u_tv/features/player/now_playing_overlay.dart';
 import 'package:m3u_tv/features/player/online_subtitle_picker.dart';
 import 'package:m3u_tv/features/player/playback_controls.dart';
+import 'package:m3u_tv/features/player/playback_preferences.dart';
 import 'package:m3u_tv/features/player/player_diagnostics_panel.dart';
 import 'package:m3u_tv/features/player/player_shortcuts.dart';
 import 'package:m3u_tv/features/player/player_skip_prompts.dart';
@@ -37,6 +39,9 @@ import 'package:m3u_tv/services/epg_service.dart';
 import 'package:m3u_tv/services/introdb_settings.dart';
 import 'package:m3u_tv/services/online_subtitle_service.dart';
 import 'package:m3u_tv/services/online_subtitle_settings.dart';
+import 'package:m3u_tv/services/sports_models.dart';
+import 'package:m3u_tv/services/sports_service.dart';
+import 'package:m3u_tv/services/sports_settings.dart';
 import 'package:m3u_tv/services/sync_offset_store.dart';
 import 'package:m3u_tv/services/view_settings_service.dart';
 import 'package:m3u_tv/services/watch_history_service.dart';
@@ -86,6 +91,10 @@ class PlayerScreen extends StatefulWidget {
     required this.orchestrator,
     required this.epgService,
     this.xtreamService,
+    this.sportsService,
+    this.sportsCapability,
+    this.sportsSettings,
+    this.onWatchFootball,
     this.comskipSettings,
     this.syncOffsetStore,
     this.comskipService,
@@ -140,6 +149,9 @@ class PlayerScreen extends StatefulWidget {
   final NowPlayingBridge? nowPlayingBridge;
   final EpgService epgService;
   final XtreamService? xtreamService;
+  final SportsService? sportsService;
+  final SportsCapability? sportsCapability;
+  final SportsSettings? sportsSettings;
   final ComskipSettings? comskipSettings;
 
   /// Remembers the audio/subtitle sync offsets per channel or title.
@@ -173,6 +185,8 @@ class PlayerScreen extends StatefulWidget {
   final Future<String?> Function()? onLiveStreamEnded;
   final VoidCallback? onNextChannel;
   final VoidCallback? onPreviousChannel;
+  final void Function(SportsFixture fixture, List<int> channelIds)?
+  onWatchFootball;
 
   /// Swaps the currently playing item for `args` on the same player session
   /// (no route push/pop). Used by the "up next" overlay to roll straight into
@@ -281,6 +295,8 @@ class _PlayerScreenState extends State<PlayerScreen>
   String? _selectedSubtitleTrackId;
   bool _isAudioTrackSelectionKnown = false;
   bool _isSubtitleTrackSelectionKnown = false;
+  (PlaybackSource, PlaybackBackend)? _audioPreferenceApplied;
+  bool _audioTrackManuallySelected = false;
   late bool _hdrEnabled = widget.viewSettingsService?.hdrEnabledSync ?? true;
 
   /// The sync offsets for what's playing, and the channel or title they're
@@ -306,6 +322,20 @@ class _PlayerScreenState extends State<PlayerScreen>
     comskipService: widget.comskipService ?? ComskipService(),
     autoSkipEnabled: () => widget.comskipSettings?.autoSkipEnabled ?? false,
     introDbEnabled: () => widget.introDbSettings?.enabled != false,
+    canAutoSkipIntro: () {
+      if (!autoSkipIntro || !_canSeek || _status != PlaybackStatus.playing) {
+        return false;
+      }
+      final args = widget.args;
+      final season = args.seasonNumber ?? args.metadata['season_number'];
+      return !(season == 1 && args.metadata['episode_number'] == 1);
+    },
+    canAutoSkipCredits: () =>
+        autoSkipIntro &&
+        widget.args.type == 'vod' &&
+        _canSeek &&
+        _status == PlaybackStatus.playing,
+    seekIntroDb: _seekPastIntroDbSegment,
   );
 
   // ── Up next (series only) ──────────────────────────────────────────────
@@ -357,6 +387,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   Timer? _loadingTimer;
   Timer? _overlayHideTimer;
   Timer? _progressTimer;
+  Progress? _lastReportedProgress;
   Timer? _positionTimer;
   Timer? _epgTimer;
   Timer? _liveEndHoldTimer;
@@ -647,6 +678,8 @@ class _PlayerScreenState extends State<PlayerScreen>
     }
     if (_isSamePlaybackSession(oldWidget.args, widget.args)) return;
 
+    _reportFinalProgress(player: oldWidget);
+    _lastReportedProgress = null;
     if (_scrobbleActive) _scrobbleFor(oldWidget.args, 'stop');
     _scrobbleActive = false;
     _failureReported = false;
@@ -671,6 +704,7 @@ class _PlayerScreenState extends State<PlayerScreen>
       _fallbackReason = null;
       _retryStatusMessage = null;
       _isPlaying = false;
+      _audioPreferenceApplied = null;
       _hasStartedPlayback = false;
       _awaitingFirstFrame = true;
       _videoAspectRatio = 16 / 9;
@@ -810,10 +844,8 @@ class _PlayerScreenState extends State<PlayerScreen>
     }
   }
 
-  /// Shows the overlay once the play-head reaches the credits mark (or ~90%
-  /// in when TheIntroDB has no credits segment, mirroring the editor's
-  /// `completed` threshold). Stays until dismissed or the episode ends;
-  /// seeking back before the threshold hides it again.
+  /// Shows the overlay near the credits or at the end of the episode. It stays
+  /// available until the viewer chooses the next episode or dismisses it.
   void _checkUpNext() {
     if (_disposed ||
         !mounted ||
@@ -825,11 +857,22 @@ class _PlayerScreenState extends State<PlayerScreen>
       return;
     }
     final creditsStartMs = _skips.introDbSegments?.credits?.startMs;
-    final shouldShow = creditsStartMs != null
-        // Hold off until the skip-credits prompt has had its moment.
-        ? _currentPosition.inMilliseconds >=
-              creditsStartMs + _kUpNextDelayAfterCredits.inMilliseconds
-        : _duration > Duration.zero && _currentPosition >= _duration * 0.9;
+    final durationMs = _duration.inMilliseconds;
+    var threshold = _duration * 0.9;
+    if (creditsStartMs != null &&
+        creditsStartMs > 0 &&
+        creditsStartMs < durationMs) {
+      final delayedCreditsMs =
+          creditsStartMs + _kUpNextDelayAfterCredits.inMilliseconds;
+      threshold = Duration(
+        milliseconds: delayedCreditsMs < durationMs
+            ? delayedCreditsMs
+            : creditsStartMs,
+      );
+    }
+    final shouldShow =
+        _status == PlaybackStatus.completed ||
+        (durationMs > 0 && _currentPosition >= threshold);
     if (!shouldShow) return;
 
     // The card lives inside the control overlay (so it's D-pad reachable), so
@@ -846,6 +889,10 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   void _dismissUpNext() {
+    if (_status == PlaybackStatus.completed) {
+      _goBack();
+      return;
+    }
     setState(() {
       _upNextVisible = false;
       _upNextDismissed = true;
@@ -882,7 +929,10 @@ class _PlayerScreenState extends State<PlayerScreen>
           (widget.args.metadata['series_name'] as String?) ?? widget.args.title,
       series: _upNextSeries,
     );
-    if (args != null) onReplace(args);
+    if (args != null) {
+      _reportFinalProgress();
+      onReplace(args);
+    }
   }
 
   /// Opens the episode picker dialog for the current series, letting the
@@ -1001,6 +1051,7 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   @override
   void dispose() {
+    _reportFinalProgress();
     _disposed = true;
     HardwareKeyboard.instance.removeHandler(_handleTransportKey);
     WidgetsBinding.instance.removeObserver(this);
@@ -1067,12 +1118,82 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   Future<void> _openSource(PlayerArgs args) {
+    _audioTrackManuallySelected = false;
+    var source = args.toPlaybackSource();
+    if (args.type == 'vod' || args.type == 'series') {
+      source = source.copyWith(
+        surroundSound: widget.viewSettingsService?.surroundSoundSync ?? false,
+        audioPassthrough:
+            (widget.viewSettingsService?.surroundSoundSync ?? false) &&
+            (widget.viewSettingsService?.audioPassthroughSync ?? false),
+      );
+    }
+    final language = preferEnglishAudio
+        ? preferredAudioLanguageFor(args)
+        : null;
+    if (language != null) {
+      source = source.copyWith(
+        metadata: {...source.metadata, preferredAudioLanguageKey: language},
+      );
+    }
     return _openAndSeek(
       applyPlayerSourceSettings(
-        args.toPlaybackSource(),
+        source,
         widget.viewSettingsService,
         hdrEnabled: _hdrEnabled,
       ),
+    );
+  }
+
+  Future<void> _seekPastIntroDbSegment(Duration position) async {
+    if (!_canSeek) return;
+    final args = widget.args;
+    final orchestrator = widget.orchestrator;
+    final target = position > _duration ? _duration : position;
+    final continuePlaying = _isPlaying && target < _duration;
+    try {
+      await orchestrator.seek(target);
+      if (continuePlaying &&
+          mounted &&
+          !_disposed &&
+          identical(args, widget.args) &&
+          _status != PlaybackStatus.completed &&
+          orchestrator.activeBackend != null) {
+        await orchestrator.play();
+      }
+    } on Object {
+      // If a seek loses the source, the player's normal recovery handles it.
+      debugPrint('Could not skip the segment');
+    }
+  }
+
+  void _applyPreferredAudio(PlaybackState state) {
+    if (_audioTrackManuallySelected) return;
+    final source = state.source;
+    final language = source?.metadata[preferredAudioLanguageKey];
+    if (source == null ||
+        (language is! String && !source.surroundSound) ||
+        source.uri != widget.args.streamUrl ||
+        state.audioTracks.isEmpty ||
+        widget.orchestrator.activeBackend != state.backend) {
+      return;
+    }
+    final playback = (source, state.backend);
+    if (_audioPreferenceApplied == playback) return;
+    final track = preferredAudioTrack(
+      state.audioTracks,
+      language is String ? language : null,
+      preferSurround: source.surroundSound,
+      preferPassthrough: source.audioPassthrough,
+      currentTrackId: state.selectedAudioTrackId,
+    );
+    if (track == null) return;
+    _audioPreferenceApplied = playback;
+    if (track.id == state.selectedAudioTrackId) return;
+    unawaited(
+      widget.orchestrator.setAudioTrack(track.id).catchError((Object _) {
+        debugPrint('Could not select the preferred audio track');
+      }),
     );
   }
 
@@ -1318,6 +1439,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     // play/pause transition, not to every tick.
     final wasPlaying = _isPlaying;
     final hadStartedPlayback = _hasStartedPlayback;
+    final statusChanged = state.status != _status;
 
     // While a comskip auto-skip seek is in flight, ignore orchestrator
     // position reports that would regress _currentPosition backward into
@@ -1333,7 +1455,12 @@ class _PlayerScreenState extends State<PlayerScreen>
           ? _currentPosition
           : catchup.positionOf(state.position);
     } else {
-      acceptedPosition = pendingTarget != null && state.position < pendingTarget
+      final endedWithoutPosition =
+          state.status == PlaybackStatus.completed &&
+          state.position <= Duration.zero;
+      acceptedPosition =
+          endedWithoutPosition ||
+              (pendingTarget != null && state.position < pendingTarget)
           ? _currentPosition
           : state.position;
     }
@@ -1435,7 +1562,9 @@ class _PlayerScreenState extends State<PlayerScreen>
           unawaited(_loadLiveEndReason());
         } else if (_dvrWindow != null) {
           unawaited(_handleDvrWindowEnd());
-        } else {
+        } else if (widget.minimized ||
+            _nextEpisode == null ||
+            _upNextDismissed) {
           _goBack();
         }
       }
@@ -1447,6 +1576,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     if (pendingTarget != null && state.position >= pendingTarget) {
       _skips.clearPendingComskipSeek();
     }
+    _applyPreferredAudio(state);
     _skips.check();
     _checkUpNext();
     _trackLivePause(state.status);
@@ -1481,6 +1611,10 @@ class _PlayerScreenState extends State<PlayerScreen>
 
     if (state.status == PlaybackStatus.playing && !_isLive) {
       _startProgressReporting();
+    } else if (statusChanged &&
+        (state.status == PlaybackStatus.paused ||
+            (state.status == PlaybackStatus.completed && _dvrWindow == null))) {
+      _reportFinalProgress();
     }
 
     if (_isLive &&
@@ -1630,64 +1764,71 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   void _startProgressReporting() {
-    _progressTimer?.cancel();
+    // The adapter publishes a playing state on every position tick.
+    if (_progressTimer?.isActive ?? false) return;
     _progressTimer = Timer.periodic(_progressInterval, (_) {
-      if (_disposed || !mounted) return;
+      if (_disposed ||
+          !mounted ||
+          _status != PlaybackStatus.playing ||
+          _currentPosition <= Duration.zero) {
+        return;
+      }
       _reportProgress(_currentPosition);
       if (_scrobbleActive) _scrobble('start', heartbeat: true);
     });
   }
 
-  void _reportProgress(Duration position) {
-    if (_isLive ||
-        widget.args.type == 'catchup' ||
-        widget.progressReporter == null) {
+  void _reportProgress(Duration position, {PlayerScreen? player}) {
+    final session = player ?? widget;
+    final args = session.args;
+    final report = session.progressReporter;
+    if (args.type == 'live' || args.type == 'catchup' || report == null) {
       return;
     }
-    final isDvr = widget.args.metadata['dvr_uuid'] != null;
-    final dvrRecordingId = widget.args.dvrRecordingId;
+    final isDvr = args.metadata['dvr_uuid'] != null;
+    final dvrRecordingId = args.dvrRecordingId;
     if (isDvr && dvrRecordingId == null) return;
     // An unfinished recording has no final length, so being near its end
     // doesn't mean it was watched to the end.
     final finishedLength = _dvrFinishedLength;
-    final durationSeconds = _dvrWindow != null
+    final durationSeconds = args.dvrWindow != null
         ? finishedLength?.inSeconds ?? 0
         : _duration.inSeconds;
-    widget.progressReporter!(
-      Progress(
-        viewerId: widget.viewerId,
-        contentType: isDvr
-            ? ContentType.dvrRecording
-            : widget.args.type == 'series'
-            ? ContentType.episode
-            : ContentType.vod,
-        streamId: dvrRecordingId ?? widget.args.streamId ?? 0,
-        positionSeconds: position.inSeconds,
-        durationSeconds: durationSeconds > 0 ? durationSeconds : null,
-        // Same 90% rule the editor applies on update_progress, so the local
-        // copy drops out of Continue Watching right away instead of sitting
-        // there as a "100%" card until the next server sync.
-        completed:
-            finishedLength != null ||
-            (durationSeconds > 0 &&
-                position.inSeconds >= durationSeconds * _kCompletedFraction),
-        seriesId: widget.args.seriesId,
-        seasonNumber: widget.args.seasonNumber,
-      ),
+    final progress = Progress(
+      viewerId: session.viewerId,
+      contentType: isDvr
+          ? ContentType.dvrRecording
+          : args.type == 'series'
+          ? ContentType.episode
+          : ContentType.vod,
+      streamId: dvrRecordingId ?? args.streamId ?? 0,
+      positionSeconds: position.inSeconds,
+      durationSeconds: durationSeconds > 0 ? durationSeconds : null,
+      // Same 90% rule as the editor so the local card updates immediately.
+      completed:
+          finishedLength != null ||
+          (durationSeconds > 0 &&
+              position.inSeconds >= durationSeconds * _kCompletedFraction),
+      seriesId: args.seriesId,
+      seasonNumber: args.seasonNumber,
+      episodeNumber: args.metadata['episode_number'] as int?,
     );
+    if (progress == _lastReportedProgress) return;
+    _lastReportedProgress = progress;
+    report(progress);
   }
 
   /// One last report as the viewer leaves, so the saved position (and with
   /// it Continue Watching's "up next") reflects where they actually stopped
   /// rather than the last periodic tick. Skipped when playback never got
   /// going, so a failed open can't zero an existing resume point.
-  void _reportFinalProgress() {
+  void _reportFinalProgress({PlayerScreen? player}) {
     if (!_hasStartedPlayback ||
         _errorMessage != null ||
         _currentPosition <= Duration.zero) {
       return;
     }
-    _reportProgress(_currentPosition);
+    _reportProgress(_currentPosition, player: player);
   }
 
   void _startEpgRefresh() {
@@ -1847,6 +1988,7 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) _reportFinalProgress();
     // Android pauses natively when the app stops (Media3PlaybackPlugin
     // .onStop) unless Background audio handed the player to PlaybackService.
     if (!HostPlatform.isIOS) return;
@@ -2326,6 +2468,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   void _handleAudioTrackSelected(String? trackId) {
+    _audioTrackManuallySelected = true;
     unawaited(widget.orchestrator.setAudioTrack(trackId));
   }
 
@@ -2551,6 +2694,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   @override
   Widget build(BuildContext context) {
     final desktopFullscreen = DesktopFullscreenScope.maybeOf(context);
+    final liveAdMute = widget.orchestrator.activeLiveAdMuteProvider;
     return Scaffold(
       backgroundColor: _isNativePlaneActive && _errorMessage == null
           ? Colors.transparent
@@ -2988,6 +3132,14 @@ class _PlayerScreenState extends State<PlayerScreen>
                               onToggleFullscreen: desktopFullscreen == null
                                   ? null
                                   : () => unawaited(desktopFullscreen.toggle()),
+                              liveAdMuteEnabled:
+                                  liveAdMute?.liveAdMuteEnabled ?? false,
+                              onToggleLiveAdMute: liveAdMute == null
+                                  ? null
+                                  : () => setState(() {
+                                      liveAdMute.liveAdMuteEnabled =
+                                          !liveAdMute.liveAdMuteEnabled;
+                                    }),
                               onMinimize: widget.onMinimize == null
                                   ? null
                                   : _minimize,
@@ -3090,6 +3242,29 @@ class _PlayerScreenState extends State<PlayerScreen>
                               channelName: widget.args.title,
                               logoUrl: widget.args.logoUrl,
                             ),
+                          ),
+                        ),
+
+                      if (_isLive &&
+                          widget.sportsService != null &&
+                          widget.sportsCapability != null &&
+                          widget.sportsSettings != null)
+                        Positioned(
+                          left: mediaQuery.padding.left + edgePadding,
+                          right: mediaQuery.padding.right + edgePadding,
+                          bottom:
+                              mediaQuery.padding.bottom +
+                              edgePadding +
+                              (_overlayVisible ? 92 * fontScale : 0),
+                          child: LiveFootballScores(
+                            service: widget.sportsService!,
+                            capability: widget.sportsCapability!,
+                            settings: widget.sportsSettings!,
+                            channelId: widget.args.streamId,
+                            programme: _epgData?.current.title,
+                            playing: _isPlaying && _errorMessage == null,
+                            fixtureKey: widget.args.sportsFixtureKey,
+                            onWatch: widget.onWatchFootball,
                           ),
                         ),
 

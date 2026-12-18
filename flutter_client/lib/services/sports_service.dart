@@ -15,6 +15,15 @@ class SportsService {
 
   final XtreamService _xtream;
 
+  Future<void> watchHalftime(
+    SportsCapability capability,
+    SportsFixture fixture,
+  ) async {
+    final action = capability.watchHalftimeAction;
+    if (action == null) return;
+    await _xtream.watchFootballHalftime(action, fixture);
+  }
+
   /// The most leagues in one fixtures request. A first fetch of many leagues
   /// can outlast a web request on the editor, and whatever a request does fetch
   /// stays cached there.

@@ -5,10 +5,10 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = M3U TV
+PRODUCT_NAME = M3U TV Persoonlijk
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = dev.sparkison.tv
+PRODUCT_BUNDLE_IDENTIFIER = io.github.perhorst1234.m3utv
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 Sparkison. All rights reserved.

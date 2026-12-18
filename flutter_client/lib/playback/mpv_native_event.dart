@@ -67,7 +67,17 @@ List<PlaybackTrack>? _tracksFromValue(Object? value) {
     if (id == null) continue;
     final language = _nonEmptyString(item['language']);
     final label = _nonEmptyString(item['label']) ?? language ?? id;
-    tracks.add(PlaybackTrack(id: id, label: label, language: language));
+    final channels = item['channelCount'];
+    tracks.add(
+      PlaybackTrack(
+        id: id,
+        label: label,
+        language: language,
+        channelCount: channels is num && channels > 0 ? channels.toInt() : null,
+        codec: item['codec'] as String?,
+        isVisualImpaired: item['visualImpaired'] == true,
+      ),
+    );
   }
   return tracks;
 }

@@ -1,5 +1,6 @@
 import Cocoa
 import FlutterMacOS
+import Sparkle
 
 private final class DesktopLibmpvBackend {
   static func register(with controller: FlutterViewController, window: NSWindow) {
@@ -57,6 +58,31 @@ class MainFlutterWindow: NSWindow {
     RegisterGeneratedPlugins(registry: flutterViewController)
     DesktopLibmpvBackend.register(with: flutterViewController, window: self)
     registerMpvPlugin(with: flutterViewController)
+    FlutterMethodChannel(name: "m3u_tv/mac_updates",
+      binaryMessenger: flutterViewController.engine.binaryMessenger
+    ).setMethodCallHandler { call, result in
+      guard let delegate = NSApp.delegate as? AppDelegate else {
+        result(FlutterError(code: "updater_unavailable", message: "App delegate unavailable", details: nil))
+        return
+      }
+      let updater = delegate.updaterController.updater
+      switch call.method {
+      case "info":
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        result(["version": "\(version)+\(build)",
+                "automatic": updater.automaticallyChecksForUpdates && updater.automaticallyDownloadsUpdates])
+      case "checkForUpdates":
+        delegate.updaterController.checkForUpdates(nil)
+        result(nil)
+      case "setAutomatic":
+        let enabled = (call.arguments as? [String: Any])?["enabled"] as? Bool ?? false
+        updater.automaticallyChecksForUpdates = enabled
+        updater.automaticallyDownloadsUpdates = enabled
+        result(nil)
+      default: result(FlutterMethodNotImplemented)
+      }
+    }
 
     super.awakeFromNib()
   }

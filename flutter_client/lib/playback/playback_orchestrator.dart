@@ -280,6 +280,13 @@ class PlaybackOrchestrator {
     return adapter;
   }
 
+  LiveAdMuteProvider? get activeLiveAdMuteProvider {
+    final adapter = _activeAdapter;
+    if (adapter is! LiveAdMuteProvider) return null;
+    final provider = adapter! as LiveAdMuteProvider;
+    return provider.supportsLiveAdMute ? provider : null;
+  }
+
   List<String> get diagnostics => List<String>.unmodifiable(_diagnostics);
 
   /// The most recent state [onState] emitted, which a listener that joins a

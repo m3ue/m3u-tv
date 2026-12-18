@@ -29,6 +29,9 @@ class PlayerSkipSegments extends ChangeNotifier {
     required ComskipService comskipService,
     required bool Function() autoSkipEnabled,
     required bool Function() introDbEnabled,
+    bool Function()? canAutoSkipIntro,
+    bool Function()? canAutoSkipCredits,
+    Future<void> Function(Duration position)? seekIntroDb,
     IntroDbService? introDbService,
   }) : _position = position,
        _duration = duration,
@@ -37,6 +40,9 @@ class PlayerSkipSegments extends ChangeNotifier {
        _comskipService = comskipService,
        _autoSkipEnabled = autoSkipEnabled,
        _introDbEnabled = introDbEnabled,
+       _canAutoSkipIntro = canAutoSkipIntro,
+       _canAutoSkipCredits = canAutoSkipCredits,
+       _seekIntroDb = seekIntroDb ?? seek,
        _introDbService = introDbService ?? IntroDbService();
 
   final Duration Function() _position;
@@ -47,6 +53,9 @@ class PlayerSkipSegments extends ChangeNotifier {
   final IntroDbService _introDbService;
   final bool Function() _autoSkipEnabled;
   final bool Function() _introDbEnabled;
+  final bool Function()? _canAutoSkipIntro;
+  final bool Function()? _canAutoSkipCredits;
+  final Future<void> Function(Duration position) _seekIntroDb;
   bool _disposed = false;
 
   // Comskip (commercial-skip) state - only populated when args.metadata
@@ -90,6 +99,8 @@ class PlayerSkipSegments extends ChangeNotifier {
   IntroDbSegmentKind? _introDbPendingSkipKind;
   int? _introDbPendingSkipEndMs;
   Timer? _introDbPendingSkipTimer;
+  bool _introSkipped = false;
+  bool _creditsSkipped = false;
 
   ({double start, double end})? get activeComskipSegment =>
       _activeComskipSegment;
@@ -128,6 +139,8 @@ class PlayerSkipSegments extends ChangeNotifier {
     _introDbCountdownShownAt = null;
     _introDbPendingSkipKind = null;
     _introDbPendingSkipEndMs = null;
+    _introSkipped = false;
+    _creditsSkipped = false;
   }
 
   /// Checks the current position against both segment lists.
@@ -355,6 +368,28 @@ class PlayerSkipSegments extends ChangeNotifier {
       return;
     }
 
+    final durationMs = _duration().inMilliseconds;
+    final introEnd = _introDbSegments?.intro?.endMs;
+    if (matched == IntroDbSegmentKind.intro &&
+        !_introSkipped &&
+        introEnd != null &&
+        introEnd < durationMs &&
+        _canAutoSkipIntro?.call() == true) {
+      _skipIntroDbSegment(matched, introEnd);
+      return;
+    }
+
+    final credits = _introDbSegments?.credits;
+    final creditsEnd = credits?.endMs ?? durationMs;
+    if (matched == IntroDbSegmentKind.credits &&
+        !_creditsSkipped &&
+        (credits?.startMs ?? 0) > 0 &&
+        creditsEnd <= durationMs &&
+        _canAutoSkipCredits?.call() == true) {
+      _skipIntroDbSegment(matched, creditsEnd);
+      return;
+    }
+
     if (_introDbMatchedKind != matched) _startIntroDbCountdown(matched);
   }
 
@@ -395,7 +430,16 @@ class PlayerSkipSegments extends ChangeNotifier {
         : segments.credits;
     if (segment == null) return;
     final endMs = segment.endMs ?? _duration().inMilliseconds;
+    _skipIntroDbSegment(kind, endMs);
+  }
 
+  void _skipIntroDbSegment(IntroDbSegmentKind kind, int endMs) {
+    switch (kind) {
+      case IntroDbSegmentKind.intro:
+        _introSkipped = true;
+      case IntroDbSegmentKind.credits:
+        _creditsSkipped = true;
+    }
     _introDbPendingSkipKind = kind;
     _introDbPendingSkipEndMs = endMs;
     _introDbPendingSkipTimer?.cancel();
@@ -406,7 +450,7 @@ class PlayerSkipSegments extends ChangeNotifier {
     });
 
     _resetIntroDbPromptState();
-    unawaited(_seek(Duration(milliseconds: endMs)));
+    unawaited(_seekIntroDb(Duration(milliseconds: endMs)));
   }
 
   @override

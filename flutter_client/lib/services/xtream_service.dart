@@ -346,6 +346,7 @@ class ProxyStreamProfile {
     required this.name,
     this.description,
     this.format,
+    this.automaticLive = false,
   });
 
   factory ProxyStreamProfile.fromJson(Map<String, dynamic> json) =>
@@ -354,12 +355,14 @@ class ProxyStreamProfile {
         name: '${json['name'] ?? ''}',
         description: json['description'] as String?,
         format: json['format'] as String?,
+        automaticLive: json['automatic_live'] == true,
       );
 
   final int id;
   final String name;
   final String? description;
   final String? format;
+  final bool automaticLive;
 }
 
 /// Proxy playback capability advertised by the backend.
@@ -384,6 +387,9 @@ class ProxyCapability {
 
   final bool forced;
   final List<ProxyStreamProfile> profiles;
+
+  ProxyStreamProfile? get automaticLiveProfile =>
+      profiles.where((profile) => profile.automaticLive).firstOrNull;
 }
 
 /// Content request capability advertised by the backend when guest content
@@ -1270,6 +1276,26 @@ class XtreamService {
     await _request('get_viewers'),
   ).map((item) => Viewer.fromJson(_asMap(item))).toList(growable: false);
 
+  Future<Map<String, Object?>> getWatchStatus(
+    UserCredentials credentials, {
+    required String session,
+    String? viewer,
+    String? kind,
+    int? streamId,
+  }) async => _asMap(
+    await _requestWithCredentials(
+      credentials,
+      'tv_watch_status',
+      method: 'POST',
+      body: {
+        'session': session,
+        if (viewer != null && viewer.isNotEmpty) 'viewer_id': viewer,
+        if (kind != null && streamId != null) 'kind': kind,
+        if (kind != null && streamId != null) 'stream_id': streamId,
+      },
+    ),
+  );
+
   Future<Viewer> createViewer(String name) =>
       createViewerFor(_requireCredentials(), name);
 
@@ -1309,9 +1335,16 @@ class XtreamService {
   /// sending the same playback to its own account for that provider.
   List<String> Function()? clientScrobblers;
 
-  Future<void> updateProgress(Progress progress) async {
+  Future<void> updateProgress(Progress progress) async =>
+      _updateProgressFor(_requireCredentials(), progress);
+
+  Future<void> _updateProgressFor(
+    UserCredentials credentials,
+    Progress progress,
+  ) async {
     final scrobblers = clientScrobblers?.call() ?? const <String>[];
-    await _request(
+    await _requestWithCredentials(
+      credentials,
       'update_progress',
       method: 'POST',
       body: {
@@ -1322,50 +1355,63 @@ class XtreamService {
   }
 
   Future<void>? _playbackProgressInFlight;
-  Progress? _queuedPlaybackProgress;
+  final _queuedPlaybackProgress =
+      <(UserCredentials, String, ContentType, Object), Progress>{};
 
   /// The player's periodic progress report. While the previous one is still
   /// pending, the new report is queued instead (resolving `false`) and sent
-  /// once that one settles; a newer report replaces a queued one. Against an
-  /// editor that stopped answering, a report every few seconds would
+  /// once that one settles; a newer report only replaces one for the same
+  /// item. If the editor stops answering, a report every few seconds would
   /// otherwise pile up in the connection pool (Plezy a63c80ced), but dropping
   /// it outright could lose the position a closing player reports last.
   /// Explicit writes such as mark watched go through [updateProgress] and are
   /// never queued.
   Future<bool> reportPlaybackProgress(Progress progress) async {
+    final credentials = _requireCredentials();
     if (_playbackProgressInFlight != null) {
-      _queuedPlaybackProgress = progress;
+      _queuedPlaybackProgress[(
+            credentials,
+            progress.viewerId,
+            progress.contentType,
+            progress.aioItemId ?? progress.streamId,
+          )] =
+          progress;
       return false;
     }
-    final inFlight = _sendPlaybackProgress(progress);
+    final inFlight = _sendPlaybackProgress(credentials, progress);
     _playbackProgressInFlight = inFlight;
-    try {
-      await inFlight;
-    } finally {
-      _playbackProgressInFlight = null;
-    }
+    await inFlight;
     return true;
   }
 
   /// Sends [first], then whatever report was queued meanwhile, until the
   /// queue is empty. Only [first]'s failure reaches its caller.
-  Future<void> _sendPlaybackProgress(Progress first) async {
+  Future<void> _sendPlaybackProgress(
+    UserCredentials credentials,
+    Progress first,
+  ) async {
     Object? firstError;
     StackTrace? firstStack;
     var current = first;
-    while (true) {
-      try {
-        await updateProgress(current);
-      } on Object catch (error, stack) {
-        if (identical(current, first)) {
-          firstError = error;
-          firstStack = stack;
+    var currentCredentials = credentials;
+    try {
+      while (true) {
+        try {
+          await _updateProgressFor(currentCredentials, current);
+        } on Object catch (error, stack) {
+          if (identical(current, first)) {
+            firstError = error;
+            firstStack = stack;
+          }
         }
+        final queued = _queuedPlaybackProgress.entries.firstOrNull;
+        if (queued == null) break;
+        _queuedPlaybackProgress.remove(queued.key);
+        currentCredentials = queued.key.$1;
+        current = queued.value;
       }
-      final queued = _queuedPlaybackProgress;
-      _queuedPlaybackProgress = null;
-      if (queued == null) break;
-      current = queued;
+    } finally {
+      _playbackProgressInFlight = null;
     }
     if (firstError != null) Error.throwWithStackTrace(firstError, firstStack!);
   }
@@ -1856,6 +1902,18 @@ class XtreamService {
     capability.detailsAction,
     params: {'league': leagueId, 'fixture': fixtureId},
   );
+
+  /// Keeps the server's match watch alive while this credential is viewing.
+  Future<void> watchFootballHalftime(
+    String action,
+    SportsFixture fixture,
+  ) async {
+    await _request(
+      action,
+      method: 'POST',
+      body: {'league': fixture.league.id, 'fixture': fixture.id},
+    );
+  }
 
   /// Every team of [leagueId] ([SportsCapability.teamsAction]), raw.
   Future<Object?> getSportsTeams(

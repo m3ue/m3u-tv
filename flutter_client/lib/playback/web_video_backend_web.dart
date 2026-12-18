@@ -4,6 +4,8 @@ import 'dart:js_interop_unsafe';
 import 'dart:ui_web' as ui_web;
 
 import 'package:http/http.dart' as http;
+import 'package:m3u_tv/features/player/playback_preferences.dart';
+import 'package:m3u_tv/playback/live_ad_profiles.dart';
 import 'package:m3u_tv/playback/playback_capabilities.dart';
 import 'package:m3u_tv/playback/player_adapter.dart';
 import 'package:m3u_tv/playback/web_stream_kind.dart';
@@ -62,6 +64,17 @@ extension type _MpegtsErrorInfo._(JSObject _) implements JSObject {
 @JS('M3uLiveAudioFilter.loader')
 external JSAny get _liveAudioLoader;
 
+@JS('M3uLiveAdMute.attach')
+external _JsLiveAdMuteHandle _attachLiveAdMute(
+  web.HTMLVideoElement video,
+  JSAny? profile,
+);
+
+@JS()
+extension type _JsLiveAdMuteHandle._(JSObject _) implements JSObject {
+  external void dispose();
+}
+
 // --- web/mkv_player.mjs interop (Mediabunny MKV -> fragmented MP4) --------
 
 @JS('M3uMkvPlayer.open')
@@ -70,6 +83,7 @@ external JSPromise<_JsMkvHandle> _mkvOpen(
   String url,
   double startSeconds,
   JSFunction onError,
+  JSAny? options,
 );
 
 @JS()
@@ -77,6 +91,8 @@ extension type _JsMkvHandle._(JSObject _) implements JSObject {
   external _JsMkvError? get error;
   external String? get videoCodec;
   external String? get audioCodec;
+  external String? get audioLanguage;
+  external int? get audioChannels;
   external bool? get audioConverted;
   external void destroy();
 }
@@ -97,17 +113,19 @@ external _MpegtsFeatureList _mpegtsGetFeatureList();
 /// (`resources/js/vendor/stream-viewer.js`), which drives the same three
 /// libraries the same way.
 ///
-/// Every load appends `proxy=true&player=true` to the stream URL so the
+/// By default a load appends `proxy=true&player=true` to the stream URL so the
 /// editor routes it through `M3uProxyApiController::channelPlayer`/
 /// `episodePlayer`, applying the admin's In-App Player Transcoding profile
 /// (Settings > Proxy) instead of the playlist-level profile meant for
 /// external clients (VLC, Kodi, etc.) -- a browser can't decode everything
-/// those profiles output, so it needs the same compatibility-first path the
-/// editor's own player uses. The resolved format isn't known until the
+/// those profiles output. An explicit device profile instead uses the
+/// standard proxy route, which validates and applies that selection.
+/// The resolved format isn't known until the
 /// server redirects, so each load first probes the URL's `Content-Type`
 /// (reading only the response headers, then cancelling the body) before
 /// picking which of the three playback paths above to use.
-class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
+class WebVideoBackend
+    implements PlayerAdapter, HtmlViewProvider, LiveAdMuteProvider {
   WebVideoBackend() : platformViewType = 'm3u_tv/web_video_view-$_nextViewId' {
     _nextViewId += 1;
     _video
@@ -143,6 +161,31 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
   _JsHls? _hls;
   _JsMpegtsPlayer? _mpegts;
   _JsMkvHandle? _mkv;
+  _JsLiveAdMuteHandle? _adMute;
+  int _adMuteGeneration = 0;
+  bool _adMuteEnabled = true;
+  double? _liveTsPlayingSince;
+  bool _liveTsAligned = false;
+
+  @override
+  bool get liveAdMuteEnabled => _adMuteEnabled;
+
+  @override
+  set liveAdMuteEnabled(bool enabled) {
+    if (_adMuteEnabled == enabled) return;
+    _adMuteEnabled = enabled;
+    unawaited(_refreshLiveAdMute());
+  }
+
+  @override
+  bool get supportsLiveAdMute => _liveAdProfile != null;
+
+  LiveAdProfile? get _liveAdProfile {
+    final source = _state.source;
+    return source?.isLive == true
+        ? liveAdProfiles[source?.title?.trim().toLowerCase()]
+        : null;
+  }
 
   /// Pending while [load] waits on a direct `<video>` source, so its first
   /// `loadedmetadata`/`error` resolves the load instead of reaching
@@ -193,20 +236,56 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
 
     final uri = _withInAppPlayerParams(source.uri);
     final kind = await _probeStreamKind(uri, isLive: source.isLive);
+    final preferredAudioLanguage =
+        switch (source.metadata['preferred_audio_language']) {
+          String language => language,
+          _ => null,
+        };
     if (generation != _generation) return; // superseded by a newer load()
 
     try {
       switch (kind) {
         case WebStreamKind.hls:
-          await _loadHls(uri);
+          await _loadHls(
+            uri,
+            isLive: source.isLive,
+            preferredAudioLanguage: preferredAudioLanguage,
+          );
         case WebStreamKind.mpegTs:
           await _loadMpegTs(uri, isLive: source.isLive);
         case WebStreamKind.matroska:
-          await _loadMkv(uri, source.startPosition, generation);
+          await _loadMkv(
+            uri,
+            source.startPosition,
+            generation,
+            preferredAudioLanguage,
+          );
         case WebStreamKind.native:
+          if (preferredAudioLanguage != null &&
+              RegExp(
+                r'\.(?:mp4|m4v|mov)$',
+                caseSensitive: false,
+              ).hasMatch(uri.path)) {
+            try {
+              await _loadMkv(
+                uri,
+                source.startPosition,
+                generation,
+                preferredAudioLanguage,
+              );
+              break;
+            } on PlaybackException {
+              // Keep native playback when the browser can't remux this file.
+              if (generation != _generation) return;
+              _teardownActivePlayer();
+            }
+          }
           _setEngine('native <video>');
           _video.src = uri.toString();
           await _awaitNativeLoad(generation);
+          if (generation == _generation) {
+            _selectNativeAudio(preferredAudioLanguage);
+          }
       }
     } on PlaybackException {
       rethrow;
@@ -232,7 +311,10 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
     // already satisfied. Not awaited: the promise stays pending until frames
     // arrive, and a load() stuck on it makes the orchestrator drop the error
     // when its retry fails too, leaving an endless spinner.
-    unawaited(play());
+    if (generation == _generation) {
+      unawaited(play());
+      unawaited(_refreshLiveAdMute());
+    }
   }
 
   @override
@@ -360,7 +442,10 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
     if (parsed.scheme != 'http' && parsed.scheme != 'https') return parsed;
     final params = Map<String, String>.from(parsed.queryParameters)
       ..putIfAbsent('proxy', () => 'true')
-      ..putIfAbsent('player', () => 'true');
+      ..putIfAbsent(
+        'player',
+        () => parsed.queryParameters.containsKey('profile') ? 'false' : 'true',
+      );
     return parsed.replace(queryParameters: params);
   }
 
@@ -374,6 +459,7 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
     Uri uri,
     Duration startPosition,
     int generation,
+    String? preferredAudioLanguage,
   ) async {
     await _ensureScriptLoaded(
       _mkvScriptUrl,
@@ -386,6 +472,9 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
       uri.toString(),
       startPosition.inMilliseconds / 1000,
       _onMkvError.toJS,
+      <String, Object?>{
+        'preferredAudioLanguage': preferredAudioLanguage,
+      }.jsify(),
     ).toDart;
     final error = handle.error;
     if (error != null) throw _mkvException(error);
@@ -406,7 +495,14 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
         : handle.audioConverted ?? false
         ? '${_codecName(audioCodec)} to AAC'
         : _codecName(audioCodec);
-    return 'Mediabunny MKV: $video, $audio';
+    final language = handle.audioLanguage;
+    final suffix = language == null || language == 'und' ? '' : ' ($language)';
+    final layout = switch (handle.audioChannels) {
+      6 => ' 5.1',
+      8 => ' 7.1',
+      _ => '',
+    };
+    return 'Mediabunny: $video, $audio$layout$suffix';
   }
 
   static String _codecName(String? codec) => switch (codec) {
@@ -472,16 +568,39 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
 
   // --- hls.js ---------------------------------------------------------
 
-  Future<void> _loadHls(Uri uri) async {
+  Future<void> _loadHls(
+    Uri uri, {
+    required bool isLive,
+    String? preferredAudioLanguage,
+  }) async {
+    final generation = _generation;
     await _ensureScriptLoaded(_hlsScriptUrl, globalName: 'Hls');
+    if (generation != _generation) return;
     if (!_hlsIsSupported()) {
       // Safari and other browsers with built-in HLS support.
       _setEngine('native HLS');
       _video.src = uri.toString();
+      if (preferredAudioLanguage != null) {
+        await _awaitNativeLoad(generation);
+        if (generation == _generation) {
+          _selectNativeAudio(preferredAudioLanguage);
+        }
+      }
       return;
     }
     final hls = _JsHls(
-      <String, Object?>{'enableWorker': true, 'lowLatencyMode': true}.jsify(),
+      <String, Object?>{
+        'enableWorker': true,
+        'lowLatencyMode': true,
+        if (preferredAudioLanguage != null)
+          'audioPreference': {
+            'lang': preferredAudioLanguage == 'nld' ? 'nl' : 'en',
+          },
+        if (isLive) ...{
+          'liveSyncDurationCount': 2.5,
+          'maxLiveSyncPlaybackRate': 1.1,
+        },
+      }.jsify(),
     );
     _hls = hls;
     _setEngine('hls.js');
@@ -489,6 +608,24 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
       ..on('hlsError', _onHlsError.toJS)
       ..loadSource(uri.toString())
       ..attachMedia(_video);
+  }
+
+  void _selectNativeAudio(String? language) {
+    if (language == null || !_video.has('audioTracks')) return;
+    final tracks = _video.audioTracks;
+    final preferred = preferredAudioTrack([
+      for (var index = 0; index < tracks.length; index++)
+        PlaybackTrack(
+          id: '$index',
+          label: tracks[index].label,
+          language: tracks[index].language,
+        ),
+    ], language);
+    if (preferred == null) return;
+    final selected = int.parse(preferred.id);
+    for (var index = 0; index < tracks.length; index++) {
+      tracks[index].enabled = index == selected;
+    }
   }
 
   void _onHlsError(JSString eventName, _HlsErrorData data) {
@@ -532,20 +669,24 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
       'type': 'mpegts',
       'url': uri.toString(),
       'isLive': isLive,
-      'enableWorker': true,
       'cors': true,
-      'liveBufferLatencyChasing': false,
     }.jsify()!;
-    final _JsMpegtsPlayer player;
+    final config = JSObject();
+    if (isLive) {
+      // Smoothly close gaps instead of seeking over parts of a live match.
+      config
+        ..['liveSync'] = true.toJS
+        ..['liveSyncMaxLatency'] = 3.0.toJS
+        ..['liveSyncTargetLatency'] = 1.8.toJS
+        ..['liveSyncPlaybackRate'] = 1.1.toJS;
+    }
     if (convertAudio) {
-      final config = JSObject()
+      config
         ..['enableWorker'] = false.toJS
         ..['lazyLoad'] = false.toJS
         ..['customLoader'] = _liveAudioLoader;
-      player = _mpegtsCreatePlayer(source, config);
-    } else {
-      player = _mpegtsCreatePlayer(source);
     }
+    final player = _mpegtsCreatePlayer(source, config);
     _mpegts = player;
     _setEngine(convertAudio ? 'mpegts.js: AC-3 to AAC' : 'mpegts.js');
     player
@@ -614,10 +755,41 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
       );
       return;
     }
-    if (generation == _generation) unawaited(play());
+    if (generation == _generation) {
+      unawaited(play());
+      unawaited(_refreshLiveAdMute());
+    }
+  }
+
+  Future<void> _refreshLiveAdMute() async {
+    _detachLiveAdMute();
+    final profile = _liveAdProfile;
+    if (profile == null || !liveAdMuteEnabled) return;
+    final generation = _adMuteGeneration;
+    try {
+      await _ensureScriptLoaded(
+        '${_assetUrl('live_ad_mute.mjs')}?v=2',
+        globalName: 'M3uLiveAdMute',
+        isModule: true,
+      );
+      if (generation == _adMuteGeneration) {
+        _adMute = _attachLiveAdMute(_video, profile.toJson().jsify());
+      }
+    } on Object {
+      // Ad muting is optional and a missing asset must never stop playback.
+    }
+  }
+
+  void _detachLiveAdMute() {
+    _adMuteGeneration++;
+    _adMute?.dispose();
+    _adMute = null;
   }
 
   void _teardownActivePlayer() {
+    _detachLiveAdMute();
+    _liveTsPlayingSince = null;
+    _liveTsAligned = false;
     final hls = _hls;
     if (hls != null) {
       try {
@@ -647,6 +819,30 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
     }
   }
 
+  void _alignLiveTsAtStartup() {
+    final started = _liveTsPlayingSince;
+    if (started == null || _liveTsAligned) return;
+    final elapsed = web.window.performance.now() - started;
+    if (elapsed < 4000) return;
+    if (elapsed > 9000) {
+      _liveTsAligned = true;
+      return;
+    }
+    if (_video.paused || _video.seeking || _video.readyState < 3) return;
+
+    final buffered = _video.buffered;
+    final last = buffered.length - 1;
+    final current = _video.currentTime;
+    if (last < 0 || buffered.start(last) > current + 0.15) return;
+    final end = buffered.end(last);
+    if (end - current < 9) return;
+
+    // Let the initial batch arrive before advancing within the current
+    // buffered range. The player's gradual live sync handles later drift.
+    _liveTsAligned = true;
+    _video.currentTime = end - 4.0;
+  }
+
   // --- <video> element events ---------------------------------------------
 
   void _attachVideoListeners() {
@@ -660,10 +856,18 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
       _settlePendingNativeLoad();
       _emitFromVideo(PlaybackStatus.ready);
     });
-    add('playing', (_) => _emitFromVideo(PlaybackStatus.playing));
+    add('playing', (_) {
+      if (_mpegts != null && _state.source?.isLive == true) {
+        _liveTsPlayingSince ??= web.window.performance.now();
+      }
+      _emitFromVideo(PlaybackStatus.playing);
+    });
     add('pause', (_) => _emitFromVideo(PlaybackStatus.paused));
     add('waiting', (_) => _emitFromVideo(PlaybackStatus.buffering));
-    add('timeupdate', (_) => _emitFromVideo(_state.status));
+    add('timeupdate', (_) {
+      _alignLiveTsAtStartup();
+      _emitFromVideo(_state.status);
+    });
     add('ended', (_) => _emitFromVideo(PlaybackStatus.completed));
     add('error', (_) {
       final error = _video.error;

@@ -36,17 +36,21 @@ import 'package:m3u_tv/navigation/app_router.dart';
 import 'package:m3u_tv/navigation/content_actions.dart';
 import 'package:m3u_tv/navigation/route_names.dart';
 import 'package:m3u_tv/playback/playback_orchestrator.dart';
+import 'package:m3u_tv/playback/player_adapter.dart'
+    show PlaybackState, PlaybackStatus;
 import 'package:m3u_tv/providers/app_providers.dart';
 import 'package:m3u_tv/services/aiostreams_api_service.dart';
 import 'package:m3u_tv/services/app_state_controller.dart';
 import 'package:m3u_tv/services/catalog_db/catalog_codec.dart'
-    show kCatalogKindSeries, kCatalogKindVod;
+    show kCatalogKindLive, kCatalogKindSeries, kCatalogKindVod;
 import 'package:m3u_tv/services/desktop_fullscreen_service.dart';
 import 'package:m3u_tv/services/desktop_notification_presenter.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/dvr_actions.dart';
 import 'package:m3u_tv/services/memory_watchdog.dart';
+import 'package:m3u_tv/services/sports_models.dart';
 import 'package:m3u_tv/services/tv_notification_service.dart';
+import 'package:m3u_tv/services/tv_watch_status.dart';
 import 'package:m3u_tv/services/xtream_service.dart' show AIOStreamsCatalog;
 import 'package:m3u_tv/shared/app_button.dart';
 import 'package:m3u_tv/shared/app_icon.dart';
@@ -201,6 +205,8 @@ class AppShellState extends ConsumerState<AppShell>
   PlayerArgs? _playerArgs;
   PlaybackOrchestrator? _playerOrchestrator;
   StreamSubscription<bool>? _playerNativePlaneSub;
+  StreamSubscription<PlaybackState>? _watchPlaybackSub;
+  late final TvWatchStatusController _watchStatus;
   bool _playerNativePlaneActive = false;
   bool _playerHasFailed = false;
   // True while any root-navigator modal dialog opened from within the
@@ -287,6 +293,8 @@ class AppShellState extends ConsumerState<AppShell>
     WidgetsBinding.instance.addObserver(this);
     _memoryWatchdog.start();
     _appState = widget.appState ?? AppStateController();
+    _watchStatus = TvWatchStatusController(_appState.xtreamService);
+    _configureWatchStatus();
     _ownsAppState = widget.appState == null;
     _systemUiPolicy = widget.systemUiPolicy ?? SystemUiPolicy();
     _desktopNotificationDispatcher = DesktopNotificationDispatcher(
@@ -509,6 +517,7 @@ class AppShellState extends ConsumerState<AppShell>
 
   void _onAppStateChanged() {
     if (!mounted) return;
+    _configureWatchStatus();
     final newRoutes = _mainRoutes;
     _syncSidebarFocusNodes(newRoutes);
     final route = RouteNames.mainRoutes[widget.navigationShell.currentIndex];
@@ -523,6 +532,16 @@ class AppShellState extends ConsumerState<AppShell>
         _unreadCount = newCount;
       });
     }
+  }
+
+  void _configureWatchStatus() {
+    final auth = _appState.authNotifier;
+    _watchStatus.configure(
+      auth.authResponse?.hasFeature('watch_status') == true
+          ? auth.credentials
+          : null,
+      _appState.activeViewer?.ulid,
+    );
   }
 
   void _initSidebarFocusNodes() {
@@ -646,6 +665,8 @@ class AppShellState extends ConsumerState<AppShell>
     WidgetsBinding.instance.removeObserver(this);
     _playerOrchestrator?.dispose().ignore();
     _playerNativePlaneSub?.cancel().ignore();
+    _watchPlaybackSub?.cancel().ignore();
+    _watchStatus.dispose();
     for (final node in _sidebarFocusNodes) {
       node.dispose();
     }
@@ -1075,6 +1096,9 @@ class AppShellState extends ConsumerState<AppShell>
   void _openPlayerDirect(PlayerArgs rawArgs) {
     ref.read(playerOverlayActiveProvider.notifier).state = true;
     final args = _applyProxyPlayback(rawArgs);
+    if (_playerArgs?.streamUrl != args.streamUrl) {
+      _watchStatus.setPlaying(null, null);
+    }
     unawaited(_systemUiPolicy.applyPlayer());
 
     if (_playerOrchestrator != null) {
@@ -1142,6 +1166,26 @@ class AppShellState extends ConsumerState<AppShell>
       if (_playerNativePlaneActive == active) return;
       setState(() => _playerNativePlaneActive = active);
       _syncFloatingSlot();
+    });
+    _watchPlaybackSub = newOrch.onState.listen((state) {
+      if (!mounted || !identical(newOrch, _playerOrchestrator)) return;
+      final item = _playerArgs;
+      final currentUrl = item?.streamUrl;
+      final sourceUrl = state.source?.uri;
+      if (state.status == PlaybackStatus.playing &&
+          item != null &&
+          currentUrl != null &&
+          (sourceUrl == currentUrl ||
+              (sourceUrl?.startsWith(
+                    '$currentUrl${currentUrl.contains('?') ? '&' : '?'}client_id=',
+                  ) ??
+                  false))) {
+        _watchStatus.setPlaying(item.type, item.streamId);
+      } else if (state.status == PlaybackStatus.completed ||
+          state.status == PlaybackStatus.idle ||
+          state.status == PlaybackStatus.stopped) {
+        _watchStatus.setPlaying(null, null);
+      }
     });
   }
 
@@ -1387,7 +1431,10 @@ class AppShellState extends ConsumerState<AppShell>
     // The sidebar's Now Playing entry is about to go with the player.
     final nowPlayingFocused = _nowPlayingFocusNode.hasFocus;
     nativePlaneSub?.cancel().ignore();
+    _watchPlaybackSub?.cancel().ignore();
+    _watchPlaybackSub = null;
     if (!mounted) return;
+    _watchStatus.setPlaying(null, null);
     setState(() {
       _playerArgs = null;
       _playerOrchestrator = null;
@@ -1471,9 +1518,48 @@ class AppShellState extends ConsumerState<AppShell>
     return _usesExplicitBackExit && _handleRootBack();
   }
 
-  void _openChannel(Channel channel) {
+  void _openChannel(Channel channel, {String? sportsFixtureKey}) {
     _playerLiveChannel = channel;
-    unawaited(_openPlayer(context, PlayerArgs.liveChannel(channel)));
+    unawaited(
+      _openPlayer(
+        context,
+        PlayerArgs.liveChannel(channel, sportsFixtureKey: sportsFixtureKey),
+      ),
+    );
+  }
+
+  Future<void> _watchFootball(
+    SportsFixture fixture,
+    List<int> channelIds,
+  ) async {
+    final previous = _playerArgs;
+    final generation = ++_channelSwitchGeneration;
+    final List<Channel> channels;
+    try {
+      channels = await ref
+          .read(catalogRepositoryProvider)
+          .activeItemsByIds<Channel>(
+            kind: kCatalogKindLive,
+            ids: channelIds.toSet(),
+          );
+    } on Exception {
+      // Keep playing if the catalogue is being refreshed or is unavailable.
+      return;
+    }
+    if (!mounted ||
+        generation != _channelSwitchGeneration ||
+        !identical(previous, _playerArgs) ||
+        previous?.type != 'live') {
+      return;
+    }
+    final byId = {for (final channel in channels) channel.id: channel};
+    for (final id in channelIds) {
+      final channel = byId[id];
+      if (channel == null || channel.id == previous?.streamId) continue;
+      _setChannelContext(_allChannelsContext);
+      _openChannel(channel, sportsFixtureKey: fixture.key);
+      return;
+    }
   }
 
   /// Opens the EPG preview's playing channel full screen on the preview's
@@ -2145,6 +2231,8 @@ class AppShellState extends ConsumerState<AppShell>
       ),
       RouteNames.sports => SportsScreen(
         onChannelSelect: _openChannel,
+        onFixtureChannelSelect: (channel, fixture) =>
+            _openChannel(channel, sportsFixtureKey: fixture.key),
         useSidebarLayout: shouldUseSidebar(widget.deviceType),
         onSidebarActivate: _activateSidebar,
         onEntryFocusScopeReady: (node) =>
@@ -2493,6 +2581,10 @@ class AppShellState extends ConsumerState<AppShell>
                   widget.deviceType == DeviceType.tablet,
               epgService: _appState.epgService,
               xtreamService: _appState.xtreamService,
+              sportsService: ref.read(sportsServiceProvider),
+              sportsCapability: _appState.sportsCapability,
+              sportsSettings: _appState.sportsSettings,
+              onWatchFootball: _watchFootball,
               comskipSettings: _appState.comskipSettings,
               syncOffsetStore: _appState.syncOffsetStore,
               introDbSettings: _appState.introDbSettings,
@@ -2767,6 +2859,7 @@ class AppShellState extends ConsumerState<AppShell>
                 focusNodes: _sidebarFocusNodes,
                 scopeNode: _sidebarScopeNode,
                 unreadNotificationCount: unreadCount,
+                watchStatus: _watchStatus,
                 onNavigate: _navigateTo,
                 onActivateSidebar: _activateSidebar,
                 onDeactivateSidebar: _deactivateSidebar,

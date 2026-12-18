@@ -25,6 +25,7 @@ import 'package:m3u_tv/services/epg_coordinator.dart';
 import 'package:m3u_tv/services/epg_service.dart';
 import 'package:m3u_tv/services/favorites_service.dart';
 import 'package:m3u_tv/services/introdb_settings.dart';
+import 'package:m3u_tv/services/live_playback_connection.dart';
 import 'package:m3u_tv/services/mdblist_service.dart';
 import 'package:m3u_tv/services/notification_coordinator.dart';
 import 'package:m3u_tv/services/online_subtitle_service.dart';
@@ -383,6 +384,9 @@ class AppStateController extends ChangeNotifier {
     AppLogBuffer.instance
       ..registerSecret(credentials?.username)
       ..registerSecret(credentials?.password);
+    if (authNotifier.authResponse?.proxy?.automaticLiveProfile != null) {
+      _livePlaybackConnection.warmUp(credentials?.server);
+    }
   }
 
   static const _sourceKey = 'm3ue_tv_source';
@@ -569,6 +573,35 @@ class AppStateController extends ChangeNotifier {
     final proxy = authNotifier.authResponse?.proxy;
     final server = xtreamService.credentials?.server;
     if (proxy == null || server == null) return streamUrl;
+    final automatic = proxy.automaticLiveProfile;
+    if (kIsWeb && type == 'live' && automatic != null) {
+      final uri = Uri.tryParse(streamUrl);
+      final base = Uri.tryParse(server);
+      if (uri != null &&
+          base != null &&
+          uri.scheme == base.scheme &&
+          uri.host == base.host &&
+          uri.port == base.port &&
+          uri.path.startsWith(
+            '${base.path.replaceFirst(RegExp(r'/$'), '')}/live/',
+          ) &&
+          !uri.queryParameters.containsKey('profile')) {
+        final selected = proxyPlaybackSettings.liveProfileId ?? automatic.id;
+        return uri
+            .replace(
+              queryParameters: {
+                ...uri.queryParameters,
+                'proxy': 'true',
+                'profile': selected == ProxyPlaybackSettings.directProfileId
+                    ? 'none'
+                    : '$selected',
+                if (selected == automatic.id)
+                  ..._livePlaybackConnection.hints(server),
+              },
+            )
+            .toString();
+      }
+    }
     return proxyPlaybackSettings.apply(
       streamUrl,
       type: type,
@@ -583,6 +616,12 @@ class AppStateController extends ChangeNotifier {
     final proxy = authNotifier.authResponse?.proxy;
     final server = xtreamService.credentials?.server;
     if (proxy == null || server == null) return false;
+    if (kIsWeb && type == 'live' && proxy.automaticLiveProfile != null) {
+      final selected = proxyPlaybackSettings.liveProfileId;
+      return selected != null &&
+          selected != proxy.automaticLiveProfile!.id &&
+          selected != ProxyPlaybackSettings.directProfileId;
+    }
     return proxyPlaybackSettings.isTranscoding(
       streamUrl,
       type: type,
@@ -638,6 +677,7 @@ class AppStateController extends ChangeNotifier {
   // notifyListeners() on a disposed notifier would surface as an unhandled
   // async error rather than being caught anywhere.
   bool _disposed = false;
+  final _livePlaybackConnection = LivePlaybackConnection();
 
   /// Owns TV notifications, the Reverb WebSocket and push-token lifecycle.
   late final NotificationCoordinator _notifications = NotificationCoordinator(

@@ -2422,6 +2422,82 @@ void main() {
       expect(reports.single.durationSeconds, 600);
     });
 
+    testWidgets('saves progress during playing ticks and on end', (
+      tester,
+    ) async {
+      final adapter = FakePlayerAdapter(
+        capabilities: PlaybackCapabilities.desktopLibmpv,
+        textureId: 42,
+      );
+      final orchestrator = PlaybackOrchestrator(
+        platform: PlaybackPlatform.desktop,
+        adapters: {PlaybackBackend.desktopLibmpv: adapter},
+        transcodeGateway: FakeTranscodeGateway(),
+      );
+      addTearDown(orchestrator.dispose);
+      final reports = <Progress>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: PlayerScreen(
+            args: const PlayerArgs(
+              streamUrl: 'https://example.com/episode.mkv',
+              title: 'Progress Fixture',
+              type: 'series',
+              streamId: 201,
+              seriesId: 10,
+              seasonNumber: 1,
+              metadata: {'episode_number': 2},
+            ),
+            orchestrator: orchestrator,
+            epgService: EpgService(clock: () => DateTime.utc(2026)),
+            viewerId: 'viewer-1',
+            progressReporter: reports.add,
+            onClose: () {},
+          ),
+        ),
+      );
+      await tester.pump();
+
+      for (var second = 1; second <= 13; second++) {
+        adapter.emitState(
+          PlaybackState(
+            backend: PlaybackBackend.desktopLibmpv,
+            status: PlaybackStatus.playing,
+            position: Duration(seconds: second),
+            duration: const Duration(minutes: 20),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      expect(reports, hasLength(1));
+      expect(reports.single.positionSeconds, greaterThanOrEqualTo(10));
+      expect(reports.single.episodeNumber, 2);
+
+      adapter.emitState(
+        const PlaybackState(
+          backend: PlaybackBackend.desktopLibmpv,
+          status: PlaybackStatus.playing,
+          position: Duration(seconds: 1192),
+          duration: Duration(minutes: 20),
+        ),
+      );
+      await tester.pump();
+      adapter.emitState(
+        const PlaybackState(
+          backend: PlaybackBackend.desktopLibmpv,
+          status: PlaybackStatus.completed,
+        ),
+      );
+      await tester.pump();
+
+      expect(reports, hasLength(2));
+      expect(reports.last.positionSeconds, 1192);
+      expect(reports.last.completed, isTrue);
+    });
+
     testWidgets('keeps the overlay visible indefinitely while paused', (
       tester,
     ) async {

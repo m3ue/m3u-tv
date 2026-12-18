@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:m3u_tv/features/settings/settings_ui.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/comskip_settings.dart';
@@ -81,6 +82,7 @@ class PlaybackSettingsPage extends StatelessWidget {
             builder: (context, _) => PlayerSettingsGroup(
               service: viewSettings,
               showVodPlayer: _showVodPlayer,
+              showSurroundSound: HostPlatform.isMacOS,
               showHdr: _showHdrToggle,
               showRefreshRate: _showRefreshRateToggle,
               showDeinterlace: _showDeinterlaceToggle,
@@ -91,17 +93,9 @@ class PlaybackSettingsPage extends StatelessWidget {
           ),
         ],
 
-        // Web always routes through the editor's in-app-player transcoding
-        // path (WebVideoBackend appends proxy=true&player=true to every
-        // stream URL -- see its doc comment), the same way the editor's own
-        // floating player does, with no user-facing profile picker. A
-        // client-selected profile here would be silently ignored (the
-        // in-app-player route only ever honors the channel/playlist-level
-        // default -- see M3uProxyApiController::channelPlayer), so showing
-        // it would just be misleading.
-        if (!HostPlatform.isWeb &&
-            proxyCapability != null &&
-            proxyPlaybackSettings != null) ...[
+        if (proxyCapability != null &&
+            proxyPlaybackSettings != null &&
+            (!HostPlatform.isWeb || proxyCapability!.profiles.isNotEmpty)) ...[
           SettingsSectionHeader(l.settingsSectionStreaming),
           ListenableBuilder(
             listenable: proxyPlaybackSettings!,
@@ -157,6 +151,11 @@ class PlaybackSettingsPage extends StatelessWidget {
     final settings = proxyPlaybackSettings!;
     final capability = proxyCapability!;
     final isActive = settings.enabled || capability.forced;
+    final automatic = capability.automaticLiveProfile;
+    final liveActive = isActive || (kIsWeb && automatic != null);
+    final manualProfiles = capability.profiles
+        .where((profile) => !profile.automaticLive)
+        .toList();
 
     final rows = <Widget>[
       if (capability.forced)
@@ -180,28 +179,32 @@ class PlaybackSettingsPage extends StatelessWidget {
           subtitle: l.settingsProxyNoProfiles,
           icon: Icons.tune,
         ),
-      if (isActive && capability.profiles.isNotEmpty) ...[
+      if (liveActive && capability.profiles.isNotEmpty)
         _proxyProfileRow(
           context,
           l: l,
           title: l.settingsProxyLiveProfile,
           titleBuilder: (context) =>
               AppLocalizations.of(context).settingsProxyLiveProfile,
-          profiles: capability.profiles,
-          selectedId: settings.liveProfileId,
+          profiles: manualProfiles,
+          selectedId:
+              settings.liveProfileId == capability.automaticLiveProfile?.id
+              ? null
+              : settings.liveProfileId,
+          defaultLabel: automatic?.name,
           onChanged: (id) => unawaited(settings.setLiveProfileId(id)),
         ),
+      if (isActive && manualProfiles.isNotEmpty)
         _proxyProfileRow(
           context,
           l: l,
           title: l.settingsProxyVodProfile,
           titleBuilder: (context) =>
               AppLocalizations.of(context).settingsProxyVodProfile,
-          profiles: capability.profiles,
+          profiles: manualProfiles,
           selectedId: settings.vodProfileId,
           onChanged: (id) => unawaited(settings.setVodProfileId(id)),
         ),
-      ],
     ];
 
     return SettingsGroup(children: rows);
@@ -215,9 +218,13 @@ class PlaybackSettingsPage extends StatelessWidget {
     required List<ProxyStreamProfile> profiles,
     required int? selectedId,
     required void Function(int? id) onChanged,
+    String? defaultLabel,
   }) {
     final options = <SettingsPickerOption<int?>>[
-      SettingsPickerOption(value: null, label: l.settingsProxyProfileDefault),
+      SettingsPickerOption(
+        value: null,
+        label: defaultLabel ?? l.settingsProxyProfileDefault,
+      ),
       SettingsPickerOption(
         value: ProxyPlaybackSettings.directProfileId,
         label: l.settingsProxyProfileDirect,
@@ -261,6 +268,7 @@ class PlayerSettingsGroup extends StatelessWidget {
     required this.showHdr,
     required this.showRefreshRate,
     required this.showDeinterlace,
+    this.showSurroundSound = false,
     this.showBackgroundAudio = false,
     this.showBackMinimizes = true,
     this.onHandleTopLevelBack,
@@ -271,6 +279,7 @@ class PlayerSettingsGroup extends StatelessWidget {
   final bool showHdr;
   final bool showRefreshRate;
   final bool showDeinterlace;
+  final bool showSurroundSound;
   final bool showBackgroundAudio;
   final bool showBackMinimizes;
   final bool Function()? onHandleTopLevelBack;
@@ -280,6 +289,24 @@ class PlayerSettingsGroup extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return SettingsGroup(
       children: [
+        if (showSurroundSound)
+          SettingsSwitchRow(
+            title: l.settingsSurroundSound,
+            subtitle: l.settingsSurroundSoundHint,
+            icon: Icons.surround_sound,
+            locked: service.isEnforced(ViewSettingsService.surroundSoundKey),
+            value: service.surroundSoundSync,
+            onChanged: service.setSurroundSound,
+          ),
+        if (showSurroundSound && service.surroundSoundSync)
+          SettingsSwitchRow(
+            title: l.settingsAudioPassthrough,
+            subtitle: l.settingsAudioPassthroughHint,
+            icon: Icons.speaker_group_outlined,
+            locked: service.isEnforced(ViewSettingsService.audioPassthroughKey),
+            value: service.audioPassthroughSync,
+            onChanged: service.setAudioPassthrough,
+          ),
         if (showVodPlayer)
           SettingsRow(
             title: l.settingsVodPlayer,

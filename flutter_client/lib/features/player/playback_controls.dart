@@ -79,6 +79,8 @@ class PlaybackControls extends StatelessWidget {
     this.onVolumeChanged,
     this.isFullscreen = false,
     this.onToggleFullscreen,
+    this.liveAdMuteEnabled = false,
+    this.onToggleLiveAdMute,
     this.onMinimize,
     this.backClosesPlayer = false,
     this.fallbackReason,
@@ -145,6 +147,8 @@ class PlaybackControls extends StatelessWidget {
   /// only renders when [onToggleFullscreen] is non-null (desktop only).
   final bool isFullscreen;
   final VoidCallback? onToggleFullscreen;
+  final bool liveAdMuteEnabled;
+  final VoidCallback? onToggleLiveAdMute;
 
   /// Shrinks the player to the floating window over the app. The button
   /// sits after the fullscreen toggle (alone on TV, which has no volume or
@@ -316,6 +320,16 @@ class PlaybackControls extends StatelessWidget {
             ),
           ),
         const Spacer(),
+        if (onToggleLiveAdMute != null) ...[
+          AppIconButton(
+            icon: liveAdMuteEnabled ? Icons.shield : Icons.shield_outlined,
+            tooltip: liveAdMuteEnabled
+                ? 'Disable live ad mute'
+                : 'Enable live ad mute',
+            onPressed: onToggleLiveAdMute,
+          ),
+          SizedBox(width: 8 * scale),
+        ],
         // "Ends at" rides under the clock as a second line: the header is
         // already as tall as the back button, so it costs no space, and it
         // keeps the time info together for live and on-demand alike.

@@ -3740,6 +3740,48 @@ abstract class AppLocalizations {
   /// **'HDR mode'**
   String get settingsHdrMode;
 
+  /// No description provided for @settingsSurroundSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Surround sound (HDMI 5.1)'**
+  String get settingsSurroundSound;
+
+  /// No description provided for @settingsAudioPassthrough.
+  ///
+  /// In en, this message translates to:
+  /// **'Dolby Digital / DTS passthrough'**
+  String get settingsAudioPassthrough;
+
+  /// No description provided for @settingsAudioPassthroughHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Dolby Digital and DTS directly to your HDMI receiver. The receiver controls volume. Other formats play as PCM. Turn off if your Mac\'s HDMI output cannot pass through audio.'**
+  String get settingsAudioPassthroughHint;
+
+  /// No description provided for @settingsAutomaticUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Install app updates automatically'**
+  String get settingsAutomaticUpdates;
+
+  /// No description provided for @settingsAutomaticUpdatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for personal Mac updates, download them and install when you quit the app.'**
+  String get settingsAutomaticUpdatesHint;
+
+  /// No description provided for @settingsCheckForUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates…'**
+  String get settingsCheckForUpdates;
+
+  /// No description provided for @settingsSurroundSoundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer surround audio for movies and series when available. Connect your Mac to a 5.1 receiver via HDMI. Applies when you start playback again.'**
+  String get settingsSurroundSoundHint;
+
   /// No description provided for @settingsHdrModeHint.
   ///
   /// In en, this message translates to:
@@ -4525,6 +4567,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No channel'**
   String get sportsNoChannel;
+
+  /// No description provided for @watchStatusViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {title}'**
+  String watchStatusViewer(String name, String title);
+
+  /// No description provided for @watchStatusAdditional.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{One other device} other{{count} other devices}}'**
+  String watchStatusAdditional(int count);
+
+  /// No description provided for @watchStatusFull.
+  ///
+  /// In en, this message translates to:
+  /// **'No free streams'**
+  String get watchStatusFull;
 
   /// No description provided for @sportsEventChannel.
   ///

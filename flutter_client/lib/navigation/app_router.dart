@@ -69,6 +69,7 @@ class PlayerArgs {
     this.seasonNumber,
     this.startPosition,
     this.epgChannelId,
+    this.sportsFixtureKey,
     this.logoUrl,
     this.videoCodec,
     this.audioCodec,
@@ -82,15 +83,17 @@ class PlayerArgs {
 
   /// Live playback of [channel]. Shared by the full-screen player and the
   /// EPG preview so both request the same stream with the same metadata.
-  factory PlayerArgs.liveChannel(Channel channel) => PlayerArgs(
-    streamUrl: channel.streamUrl,
-    title: channel.name,
-    type: 'live',
-    streamId: channel.id,
-    epgChannelId: channel.epgChannelId ?? channel.tvgName ?? channel.name,
-    logoUrl: channel.logoUrl,
-    headers: channel.headers,
-  );
+  factory PlayerArgs.liveChannel(Channel channel, {String? sportsFixtureKey}) =>
+      PlayerArgs(
+        streamUrl: channel.streamUrl,
+        title: channel.name,
+        type: 'live',
+        streamId: channel.id,
+        epgChannelId: channel.epgChannelId ?? channel.tvgName ?? channel.name,
+        sportsFixtureKey: sportsFixtureKey,
+        logoUrl: channel.logoUrl,
+        headers: channel.headers,
+      );
 
   /// Playback of a DVR [recording]: the growing HLS playlist while it is still
   /// recording or finalizing, otherwise the finished file. Both are on-demand
@@ -141,6 +144,7 @@ class PlayerArgs {
   final int? seasonNumber;
   final double? startPosition;
   final String? epgChannelId;
+  final String? sportsFixtureKey;
 
   /// Channel logo, for the live TV OSD. Null for VOD/series.
   final String? logoUrl;
@@ -177,6 +181,7 @@ class PlayerArgs {
       seasonNumber: seasonNumber,
       startPosition: startPosition ?? this.startPosition,
       epgChannelId: epgChannelId,
+      sportsFixtureKey: sportsFixtureKey,
       logoUrl: logoUrl,
       videoCodec: videoCodec,
       audioCodec: audioCodec,
