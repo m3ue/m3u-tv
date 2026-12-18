@@ -2,7 +2,7 @@ name: M3U TV Personal for macOS
 
 on:
   push:
-    branches: [personal-macos]
+    branches: [personal-macos, per/surround-hdmi]
 
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
         working-directory: flutter_client
     env:
       APP_VERSION: '1.4.0'
-      BUILD_NUMBER: '77'
+      BUILD_NUMBER: '78'
 
     steps:
       - uses: actions/checkout@v7
@@ -46,7 +46,8 @@ jobs:
         run: |
           flutter build macos --no-pub --release --build-name "$APP_VERSION" --build-number "$BUILD_NUMBER" \
             --dart-define=M3U_TV_PREFER_ENGLISH_AUDIO=true \
-            --dart-define=M3U_TV_AUTO_SKIP_INTRO=true
+            --dart-define=M3U_TV_AUTO_SKIP_INTRO=true \
+            --dart-define=M3U_TV_HDMI_SURROUND=true
 
       - name: Verify and package macOS app
         run: |

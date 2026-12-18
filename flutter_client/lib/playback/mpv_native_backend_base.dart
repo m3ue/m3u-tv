@@ -122,6 +122,8 @@ abstract class MpvNativeBackendBase
         'deinterlace': source.deinterlace,
         // Read by the Apple mpv cores; the Android core ignores it.
         'prebufferLive': source.prebufferLive,
+        // The macOS core requests 5.1 PCM over HDMI when enabled.
+        'surroundSound': source.surroundSound,
         ...extraLoadArguments,
         'externalSubtitles': source.externalSubtitles
             .map(

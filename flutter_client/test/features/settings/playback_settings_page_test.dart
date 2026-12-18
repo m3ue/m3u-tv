@@ -17,6 +17,7 @@ void main() {
     bool showRefreshRate = true,
     bool showDeinterlace = true,
     bool showBackMinimizes = true,
+    bool showSurroundSound = false,
   }) async {
     await tester.pumpWidget(
       Dpad(
@@ -34,6 +35,7 @@ void main() {
                   showRefreshRate: showRefreshRate,
                   showDeinterlace: showDeinterlace,
                   showBackMinimizes: showBackMinimizes,
+                  showSurroundSound: showSurroundSound,
                 ),
               ),
             ),
@@ -71,6 +73,22 @@ void main() {
     expect(service.vodPlayerSync, VodPlayerPreference.mpv);
     expect(find.text(l.settingsVodPlayerMpv), findsOneWidget);
   });
+
+  testWidgets(
+    'HDMI surround can be switched on and off on supported platforms',
+    (tester) async {
+      final l = await pump(tester, showSurroundSound: true);
+      expect(service.surroundSoundSync, isFalse);
+      await tester.tap(find.text(l.settingsSurroundSound));
+      await tester.pumpAndSettle();
+      expect(service.surroundSoundSync, isTrue);
+      await tester.tap(find.text(l.settingsSurroundSound));
+      await tester.pumpAndSettle();
+      expect(service.surroundSoundSync, isFalse);
+      await pump(tester);
+      expect(find.text(l.settingsSurroundSound), findsNothing);
+    },
+  );
 
   testWidgets('moved switches still change their settings', (tester) async {
     final l = await pump(tester);

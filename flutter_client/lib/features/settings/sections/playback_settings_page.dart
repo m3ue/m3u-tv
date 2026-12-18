@@ -82,6 +82,7 @@ class PlaybackSettingsPage extends StatelessWidget {
             builder: (context, _) => PlayerSettingsGroup(
               service: viewSettings,
               showVodPlayer: _showVodPlayer,
+              showSurroundSound: HostPlatform.isMacOS,
               showHdr: _showHdrToggle,
               showRefreshRate: _showRefreshRateToggle,
               showDeinterlace: _showDeinterlaceToggle,
@@ -267,6 +268,7 @@ class PlayerSettingsGroup extends StatelessWidget {
     required this.showHdr,
     required this.showRefreshRate,
     required this.showDeinterlace,
+    this.showSurroundSound = false,
     this.showBackgroundAudio = false,
     this.showBackMinimizes = true,
     this.onHandleTopLevelBack,
@@ -277,6 +279,7 @@ class PlayerSettingsGroup extends StatelessWidget {
   final bool showHdr;
   final bool showRefreshRate;
   final bool showDeinterlace;
+  final bool showSurroundSound;
   final bool showBackgroundAudio;
   final bool showBackMinimizes;
   final bool Function()? onHandleTopLevelBack;
@@ -286,6 +289,15 @@ class PlayerSettingsGroup extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return SettingsGroup(
       children: [
+        if (showSurroundSound)
+          SettingsSwitchRow(
+            title: l.settingsSurroundSound,
+            subtitle: l.settingsSurroundSoundHint,
+            icon: Icons.surround_sound,
+            locked: service.isEnforced(ViewSettingsService.surroundSoundKey),
+            value: service.surroundSoundSync,
+            onChanged: service.setSurroundSound,
+          ),
         if (showVodPlayer)
           SettingsRow(
             title: l.settingsVodPlayer,

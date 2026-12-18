@@ -29,16 +29,63 @@ String? preferredAudioLanguageFor(PlayerArgs args) {
 
 PlaybackTrack? preferredAudioTrack(
   List<PlaybackTrack> tracks,
-  String language,
-) {
-  for (final track in tracks) {
-    if (_alternateAudio.hasMatch(track.label)) continue;
-    if ((_languageCode(track.language) ?? _languageCode(track.label)) ==
-        language) {
-      return track;
+  String? language, {
+  bool preferSurround = false,
+  String? currentTrackId,
+}) {
+  final mainTracks = tracks
+      .where(
+        (track) =>
+            !track.isVisualImpaired && !_alternateAudio.hasMatch(track.label),
+      )
+      .toList();
+  var candidates = language == null
+      ? <PlaybackTrack>[]
+      : mainTracks.where((track) => _trackLanguage(track) == language).toList();
+  if (candidates.isEmpty) {
+    if (!preferSurround) return null;
+    final current = mainTracks
+        .where((track) => track.id == currentTrackId)
+        .firstOrNull;
+    final currentLanguage = current == null ? null : _trackLanguage(current);
+    // Unknown languages must not switch a film into an arbitrary dub.
+    if (currentLanguage == null) return current;
+    candidates = mainTracks
+        .where((track) => _trackLanguage(track) == currentLanguage)
+        .toList();
+  }
+  PlaybackTrack? preferred;
+  var bestScore = -1;
+  for (final track in candidates) {
+    if (!preferSurround) return track;
+    final channels = track.channelCount ?? _channelsFromLabel(track.label);
+    // Prefer a native 5.1 mix over a wider mix that needs downmixing.
+    final score = channels == 6 ? 7 : channels.clamp(0, 6);
+    if (score > bestScore) {
+      preferred = track;
+      bestScore = score;
     }
   }
-  return null;
+  return preferred;
+}
+
+String? _trackLanguage(PlaybackTrack track) {
+  final language = _languageCode(track.language);
+  if (language != null) return language;
+  // Only infer recognized language names from titles. Generic titles such
+  // as "Track 1" and "Track 2" do not prove the tracks share a language.
+  final labelLanguage = _languageCode(track.label);
+  return labelLanguage == 'eng' || labelLanguage == 'nld'
+      ? labelLanguage
+      : null;
+}
+
+int _channelsFromLabel(String label) {
+  final layout = RegExp(r'\b([1-9])\.([01])\b').firstMatch(label);
+  if (layout != null) {
+    return int.parse(layout[1]!) + int.parse(layout[2]!);
+  }
+  return RegExp(r'\bstereo\b', caseSensitive: false).hasMatch(label) ? 2 : 0;
 }
 
 String? _languageCode(Object? raw) {

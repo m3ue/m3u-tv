@@ -316,6 +316,7 @@ class PlaybackSource {
     this.prebufferLive = false,
     this.allowDisplayModeChanges = true,
     this.preferMpv = false,
+    this.surroundSound = false,
   });
 
   final String uri;
@@ -384,6 +385,10 @@ class PlaybackSource {
   /// `ViewSettingsService.vodPlayer` for non-live content.
   final bool preferMpv;
 
+  /// Prefer a surround soundtrack and up to 5.1 PCM output on macOS HDMI.
+  /// Applied only to movies and episodes, with stereo as an output fallback.
+  final bool surroundSound;
+
   double? get videoAspectRatio => playbackAspectRatioFromMetadata(metadata);
 
   PlaybackSource copyWith({
@@ -405,6 +410,7 @@ class PlaybackSource {
     bool? prebufferLive,
     bool? allowDisplayModeChanges,
     bool? preferMpv,
+    bool? surroundSound,
   }) {
     return PlaybackSource(
       uri: uri ?? this.uri,
@@ -427,6 +433,7 @@ class PlaybackSource {
       allowDisplayModeChanges:
           allowDisplayModeChanges ?? this.allowDisplayModeChanges,
       preferMpv: preferMpv ?? this.preferMpv,
+      surroundSound: surroundSound ?? this.surroundSound,
     );
   }
 }
@@ -466,11 +473,19 @@ double? _asPositiveDouble(Object? value) {
 }
 
 class PlaybackTrack {
-  const PlaybackTrack({required this.id, required this.label, this.language});
+  const PlaybackTrack({
+    required this.id,
+    required this.label,
+    this.language,
+    this.channelCount,
+    this.isVisualImpaired = false,
+  });
 
   final String id;
   final String label;
   final String? language;
+  final int? channelCount;
+  final bool isVisualImpaired;
 }
 
 /// A sidecar subtitle file to load alongside a [PlaybackSource]'s main

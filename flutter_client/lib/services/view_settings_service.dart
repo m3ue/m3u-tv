@@ -286,6 +286,10 @@ class ViewSettingsService extends ChangeNotifier {
   static const defaultEpgPreviewDelaySeconds = 5;
   static const guideSyncIndicatorKey = 'm3ue_tv_guide_sync_indicator';
   static const hdrEnabledKey = 'm3ue_tv_hdr_enabled';
+  static const surroundSoundKey = 'm3ue_tv_surround_sound';
+  static const _defaultSurroundSound = bool.fromEnvironment(
+    'M3U_TV_HDMI_SURROUND',
+  );
   static const rememberMediaSortKey = 'm3ue_tv_remember_vod_sort';
   static const vodSortOptionKey = 'm3ue_tv_vod_sort_option';
   static const seriesSortOptionKey = 'm3ue_tv_series_sort_option';
@@ -394,6 +398,7 @@ class ViewSettingsService extends ChangeNotifier {
     ),
     'match_refresh_rate': (storageKey: matchRefreshRateKey, accepts: _isBool),
     'hdr_enabled': (storageKey: hdrEnabledKey, accepts: _isBool),
+    'surround_sound': (storageKey: surroundSoundKey, accepts: _isBool),
     'deinterlace': (storageKey: deinterlaceKey, accepts: _isBool),
     'prebuffer_live': (storageKey: prebufferLiveKey, accepts: _isBool),
     'show_playback_diagnostics': (
@@ -738,6 +743,19 @@ class ViewSettingsService extends ChangeNotifier {
     bool enabled,
   ) async {
     await _write(hdrEnabledKey, enabled);
+    notifyListeners();
+  }
+
+  /// HDMI surround output for the macOS player. The personal HDMI build
+  /// enables it initially; a saved choice always takes precedence.
+  Future<bool> surroundSound() async =>
+      (await _readResolved(surroundSoundKey) as bool?) ?? _defaultSurroundSound;
+
+  bool get surroundSoundSync =>
+      (_cached(surroundSoundKey) as bool?) ?? _defaultSurroundSound;
+
+  Future<void> setSurroundSound(bool enabled) async {
+    await _write(surroundSoundKey, enabled);
     notifyListeners();
   }
 

@@ -1290,6 +1290,8 @@
   "settingsVodPlayerExoPlayerFirst": "Try ExoPlayer first",
   "settingsVodPlayerMpv": "Use mpv",
   "settingsHdrMode": "HDR mode",
+  "settingsSurroundSound": "Surround sound (HDMI 5.1)",
+  "settingsSurroundSoundHint": "Prefer surround audio for movies and series when available. Connect your Mac to a 5.1 receiver via HDMI. Applies when you start playback again.",
   "settingsHdrModeHint": "Let HDR videos switch the display into HDR mode. Windows and Linux only.",
   "settingsMatchRefreshRate": "Match display refresh rate",
   "settingsMatchRefreshRateHint": "Switch the display to the video's frame rate when playback starts. Can briefly flash or blank the screen.",

@@ -2152,6 +2152,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsHdrMode => 'HDR mode';
 
   @override
+  String get settingsSurroundSound => 'Surround sound (HDMI 5.1)';
+
+  @override
+  String get settingsSurroundSoundHint =>
+      'Prefer surround audio for movies and series when available. Connect your Mac to a 5.1 receiver via HDMI. Applies when you start playback again.';
+
+  @override
   String get settingsHdrModeHint =>
       'Let HDR videos switch the display into HDR mode. Windows and Linux only.';
 

@@ -3740,6 +3740,18 @@ abstract class AppLocalizations {
   /// **'HDR mode'**
   String get settingsHdrMode;
 
+  /// No description provided for @settingsSurroundSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Surround sound (HDMI 5.1)'**
+  String get settingsSurroundSound;
+
+  /// No description provided for @settingsSurroundSoundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer surround audio for movies and series when available. Connect your Mac to a 5.1 receiver via HDMI. Applies when you start playback again.'**
+  String get settingsSurroundSoundHint;
+
   /// No description provided for @settingsHdrModeHint.
   ///
   /// In en, this message translates to:

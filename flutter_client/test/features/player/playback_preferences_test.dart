@@ -49,6 +49,167 @@ void main() {
     );
   });
 
+  test('HDMI prefers 5.1 in the requested language over stereo and 7.1', () {
+    const tracks = [
+      PlaybackTrack(id: 'nl', label: 'Dutch', language: 'nld', channelCount: 6),
+      PlaybackTrack(
+        id: 'stereo',
+        label: 'English',
+        language: 'eng',
+        channelCount: 2,
+      ),
+      PlaybackTrack(
+        id: 'wide',
+        label: 'English',
+        language: 'eng',
+        channelCount: 8,
+      ),
+      PlaybackTrack(
+        id: 'surround',
+        label: 'English',
+        language: 'eng',
+        channelCount: 6,
+      ),
+    ];
+    expect(preferredAudioTrack(tracks, 'eng')?.id, 'stereo');
+    expect(
+      preferredAudioTrack(tracks, 'eng', preferSurround: true)?.id,
+      'surround',
+    );
+    expect(preferredAudioTrack(tracks, 'nld', preferSurround: true)?.id, 'nl');
+  });
+
+  test(
+    'HDMI skips commentary and audio description, even with more channels',
+    () {
+      const tracks = [
+        PlaybackTrack(
+          id: 'comment',
+          label: 'English commentary 5.1',
+          language: 'eng',
+        ),
+        PlaybackTrack(
+          id: 'description',
+          label: 'English',
+          language: 'eng',
+          channelCount: 8,
+          isVisualImpaired: true,
+        ),
+        PlaybackTrack(
+          id: 'main',
+          label: 'English',
+          language: 'eng',
+          channelCount: 2,
+        ),
+      ];
+      expect(
+        preferredAudioTrack(tracks, 'eng', preferSurround: true)?.id,
+        'main',
+      );
+    },
+  );
+
+  test(
+    'HDMI preserves the playing language when the preferred dub is absent',
+    () {
+      const tracks = [
+        PlaybackTrack(
+          id: 'de-surround',
+          label: 'German',
+          language: 'deu',
+          channelCount: 6,
+        ),
+        PlaybackTrack(
+          id: 'fr-stereo',
+          label: 'French',
+          language: 'fra',
+          channelCount: 2,
+        ),
+        PlaybackTrack(
+          id: 'fr-surround',
+          label: 'French',
+          language: 'fra',
+          channelCount: 6,
+        ),
+      ];
+      expect(
+        preferredAudioTrack(
+          tracks,
+          'eng',
+          preferSurround: true,
+          currentTrackId: 'fr-stereo',
+        )?.id,
+        'fr-surround',
+      );
+      expect(
+        preferredAudioTrack(
+          tracks,
+          null,
+          preferSurround: true,
+          currentTrackId: 'fr-stereo',
+        )?.id,
+        'fr-surround',
+      );
+      expect(preferredAudioTrack(tracks, 'eng', preferSurround: true), isNull);
+    },
+  );
+
+  test('HDMI reads legacy labels but trusts an explicit channel count', () {
+    const tracks = [
+      PlaybackTrack(
+        id: 'mislabelled',
+        label: 'English 5.1',
+        language: 'eng',
+        channelCount: 2,
+      ),
+      PlaybackTrack(id: 'wide', label: 'English 7.1', language: 'eng'),
+      PlaybackTrack(id: 'surround', label: 'English 5.1', language: 'eng'),
+    ];
+    expect(
+      preferredAudioTrack(tracks, 'eng', preferSurround: true)?.id,
+      'surround',
+    );
+    expect(
+      preferredAudioTrack(
+        tracks.sublist(0, 2),
+        'eng',
+        preferSurround: true,
+      )?.id,
+      'wide',
+    );
+  });
+
+  test('HDMI keeps unknown-language and stereo-only main tracks', () {
+    const tracks = [
+      PlaybackTrack(id: 'main', label: 'Track 1', channelCount: 2),
+      PlaybackTrack(id: 'other', label: 'Track 2', channelCount: 6),
+    ];
+    expect(
+      preferredAudioTrack(
+        tracks,
+        null,
+        preferSurround: true,
+        currentTrackId: 'main',
+      )?.id,
+      'main',
+    );
+    expect(
+      preferredAudioTrack(
+        const [
+          PlaybackTrack(
+            id: 'stereo',
+            label: 'English',
+            language: 'eng',
+            channelCount: 2,
+          ),
+        ],
+        'eng',
+        preferSurround: true,
+      )?.id,
+      'stereo',
+    );
+  });
+
   test('skips an intro once when playing and leaves credits manual', () async {
     var position = const Duration(seconds: 3);
     var playing = false;

@@ -296,6 +296,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   bool _isAudioTrackSelectionKnown = false;
   bool _isSubtitleTrackSelectionKnown = false;
   (PlaybackSource, PlaybackBackend)? _audioPreferenceApplied;
+  bool _audioTrackManuallySelected = false;
   late bool _hdrEnabled = widget.viewSettingsService?.hdrEnabledSync ?? true;
 
   /// The sync offsets for what's playing, and the channel or title they're
@@ -1117,7 +1118,13 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   Future<void> _openSource(PlayerArgs args) {
+    _audioTrackManuallySelected = false;
     var source = args.toPlaybackSource();
+    if (args.type == 'vod' || args.type == 'series') {
+      source = source.copyWith(
+        surroundSound: widget.viewSettingsService?.surroundSoundSync ?? false,
+      );
+    }
     final language = preferEnglishAudio
         ? preferredAudioLanguageFor(args)
         : null;
@@ -1158,10 +1165,11 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   void _applyPreferredAudio(PlaybackState state) {
+    if (_audioTrackManuallySelected) return;
     final source = state.source;
     final language = source?.metadata[preferredAudioLanguageKey];
     if (source == null ||
-        language is! String ||
+        (language is! String && !source.surroundSound) ||
         source.uri != widget.args.streamUrl ||
         state.audioTracks.isEmpty ||
         widget.orchestrator.activeBackend != state.backend) {
@@ -1169,7 +1177,12 @@ class _PlayerScreenState extends State<PlayerScreen>
     }
     final playback = (source, state.backend);
     if (_audioPreferenceApplied == playback) return;
-    final track = preferredAudioTrack(state.audioTracks, language);
+    final track = preferredAudioTrack(
+      state.audioTracks,
+      language is String ? language : null,
+      preferSurround: source.surroundSound,
+      currentTrackId: state.selectedAudioTrackId,
+    );
     if (track == null) return;
     _audioPreferenceApplied = playback;
     if (track.id == state.selectedAudioTrackId) return;
@@ -2451,6 +2464,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   void _handleAudioTrackSelected(String? trackId) {
+    _audioTrackManuallySelected = true;
     unawaited(widget.orchestrator.setAudioTrack(trackId));
   }
 

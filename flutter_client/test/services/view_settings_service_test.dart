@@ -35,6 +35,28 @@ void main() {
       expect(service.showPlaybackDiagnosticsSync, isTrue);
     });
 
+    test(
+      'HDMI surround restores saved choices, including an explicit opt-out',
+      () async {
+        final directory = Directory.systemTemp.createTempSync(
+          'surround_settings_',
+        );
+        addTearDown(() => directory.deleteSync(recursive: true));
+        final file = File('${directory.path}/settings.json');
+        for (final enabled in [true, false]) {
+          final writer = ViewSettingsService(
+            store: PersistentJsonStore(file: file),
+          );
+          await writer.setSurroundSound(enabled);
+          final reader = ViewSettingsService(
+            store: PersistentJsonStore(file: file),
+          );
+          expect(await reader.surroundSound(), enabled);
+          expect(reader.surroundSoundSync, enabled);
+        }
+      },
+    );
+
     test('VOD player defaults to ExoPlayer first and persists', () async {
       expect(await service.vodPlayer(), VodPlayerPreference.exoPlayerFirst);
       expect(service.vodPlayerSync, VodPlayerPreference.exoPlayerFirst);

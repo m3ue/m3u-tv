@@ -304,11 +304,17 @@ final class MpvPlayerCore {
     headers: [String: String]?,
     externalSubtitles: [(uri: String, title: String?, language: String?)] = [],
     deinterlace: Bool = false,
-    prebufferLive: Bool = false
+    prebufferLive: Bool = false,
+    surroundSound: Bool = false
   ) {
     queue.async { [weak self] in
       guard let self, let handle = self.mpv else { return }
       self.readyEmitted = false
+
+      // The HT-R538 accepts 5.1 LPCM over HDMI. Decode Dolby/DTS in mpv,
+      // and restrict output to layouts this receiver can play. Reset on
+      // every load: live TV and a disabled preference use the system layout.
+      mpv_set_option_string(handle, "audio-channels", surroundSound ? "5.1,stereo" : "auto-safe")
 
       // Set on every load, like the options below: this handle persists across loads, so
       // a stream without its own headers or user agent must not inherit the previous
@@ -641,7 +647,11 @@ final class MpvPlayerCore {
     if includeTracks {
       let tracks = trackList(handle)
       result["audioTracks"] = tracks.filter { $0["type"] as? String == "audio" }
-        .map { ["id": $0["id"] as Any, "label": $0["label"] as Any, "language": $0["language"] as Any] }
+        .map { track in
+          var audio = track
+          audio.removeValue(forKey: "type")
+          return audio
+        }
       result["subtitleTracks"] = tracks.filter { $0["type"] as? String == "sub" }
         .map { ["id": $0["id"] as Any, "label": $0["label"] as Any, "language": $0["language"] as Any] }
     }
@@ -671,6 +681,9 @@ final class MpvPlayerCore {
       var type: String?
       var lang: String?
       var title: String?
+      var codec: String?
+      var channelCount: Int?
+      var visualImpaired = false
       for j in 0..<Int(map.pointee.num) {
         guard let key = map.pointee.keys?[j] else { continue }
         let keyName = String(cString: key)
@@ -692,17 +705,44 @@ final class MpvPlayerCore {
           if let valueNode, valueNode.format == MPV_FORMAT_STRING, let cstr = valueNode.u.string {
             title = String(cString: cstr)
           }
+        case "codec":
+          if let valueNode, valueNode.format == MPV_FORMAT_STRING, let cstr = valueNode.u.string {
+            codec = String(cString: cstr)
+          }
+        case "demux-channel-count":
+          if let valueNode, valueNode.format == MPV_FORMAT_INT64, valueNode.u.int64 > 0 {
+            channelCount = Int(valueNode.u.int64)
+          }
+        case "visual-impaired":
+          if let valueNode, valueNode.format == MPV_FORMAT_FLAG {
+            visualImpaired = valueNode.u.flag != 0
+          }
         default:
           break
         }
       }
 
       guard let id, let type, type == "audio" || type == "sub" else { continue }
+      var label = title ?? lang ?? "Track \(id)"
+      if type == "audio" {
+        let layout: String?
+        switch channelCount {
+        case 1: layout = "Mono"
+        case 2: layout = "Stereo"
+        case 6: layout = "5.1"
+        case 8: layout = "7.1"
+        default: layout = channelCount.map { "\($0) ch" }
+        }
+        let details = [codec?.uppercased(), layout].compactMap { $0 }
+        if !details.isEmpty { label += " — " + details.joined(separator: " · ") }
+      }
       tracks.append([
         "id": id,
         "type": type,
-        "label": title ?? lang ?? "Track \(id)",
+        "label": label,
         "language": lang as Any,
+        "channelCount": channelCount as Any,
+        "visualImpaired": visualImpaired,
       ])
     }
     return tracks
