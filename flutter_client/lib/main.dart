@@ -153,6 +153,7 @@ Future<void> main([List<String> args = const []]) async {
     appState.viewSettingsService.liveTvFavoritesFirst(),
     appState.viewSettingsService.hdrEnabled(),
     appState.viewSettingsService.surroundSound(),
+    appState.viewSettingsService.audioPassthrough(),
     appState.viewSettingsService.matchRefreshRate(),
     appState.viewSettingsService.deinterlace(),
     appState.viewSettingsService.hideOverlayOnStart(),

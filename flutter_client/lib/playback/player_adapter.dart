@@ -317,6 +317,7 @@ class PlaybackSource {
     this.allowDisplayModeChanges = true,
     this.preferMpv = false,
     this.surroundSound = false,
+    this.audioPassthrough = false,
   });
 
   final String uri;
@@ -388,6 +389,7 @@ class PlaybackSource {
   /// Prefer a surround soundtrack and up to 5.1 PCM output on macOS HDMI.
   /// Applied only to movies and episodes, with stereo as an output fallback.
   final bool surroundSound;
+  final bool audioPassthrough;
 
   double? get videoAspectRatio => playbackAspectRatioFromMetadata(metadata);
 
@@ -411,6 +413,7 @@ class PlaybackSource {
     bool? allowDisplayModeChanges,
     bool? preferMpv,
     bool? surroundSound,
+    bool? audioPassthrough,
   }) {
     return PlaybackSource(
       uri: uri ?? this.uri,
@@ -434,6 +437,7 @@ class PlaybackSource {
           allowDisplayModeChanges ?? this.allowDisplayModeChanges,
       preferMpv: preferMpv ?? this.preferMpv,
       surroundSound: surroundSound ?? this.surroundSound,
+      audioPassthrough: audioPassthrough ?? this.audioPassthrough,
     );
   }
 }
@@ -478,6 +482,7 @@ class PlaybackTrack {
     required this.label,
     this.language,
     this.channelCount,
+    this.codec,
     this.isVisualImpaired = false,
   });
 
@@ -485,6 +490,7 @@ class PlaybackTrack {
   final String label;
   final String? language;
   final int? channelCount;
+  final String? codec;
   final bool isVisualImpaired;
 }
 

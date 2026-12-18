@@ -74,6 +74,7 @@ List<PlaybackTrack>? _tracksFromValue(Object? value) {
         label: label,
         language: language,
         channelCount: channels is num && channels > 0 ? channels.toInt() : null,
+        codec: item['codec'] as String?,
         isVisualImpaired: item['visualImpaired'] == true,
       ),
     );

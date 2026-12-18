@@ -19,6 +19,7 @@ void main() {
     ) async {
       final settings = ViewSettingsService();
       await settings.setSurroundSound(true);
+      await settings.setAudioPassthrough(true);
       final adapter = FakePlayerAdapter(
         capabilities: PlaybackCapabilities.desktopLibmpv,
         textureId: 42,
@@ -50,6 +51,7 @@ void main() {
       final source = adapter.loadCalls.single;
       final onDemand = type == 'vod' || type == 'series';
       expect(source.surroundSound, onDemand);
+      expect(source.audioPassthrough, onDemand);
       final state = PlaybackState(
         backend: PlaybackBackend.desktopLibmpv,
         source: source,

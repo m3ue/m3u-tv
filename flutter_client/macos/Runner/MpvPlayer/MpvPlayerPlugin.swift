@@ -63,7 +63,8 @@ final class MpvPlayerPlugin: NSObject, FlutterStreamHandler, MpvPlayerCoreDelega
           externalSubtitles: Self.parseExternalSubtitles(args["externalSubtitles"]),
           deinterlace: args["deinterlace"] as? Bool ?? false,
           prebufferLive: args["prebufferLive"] as? Bool ?? false,
-          surroundSound: args["surroundSound"] as? Bool ?? false
+          surroundSound: args["surroundSound"] as? Bool ?? false,
+          audioPassthrough: args["audioPassthrough"] as? Bool ?? false
         )
         result(["ok": true])
       }

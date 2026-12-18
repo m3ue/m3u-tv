@@ -305,7 +305,8 @@ final class MpvPlayerCore {
     externalSubtitles: [(uri: String, title: String?, language: String?)] = [],
     deinterlace: Bool = false,
     prebufferLive: Bool = false,
-    surroundSound: Bool = false
+    surroundSound: Bool = false,
+    audioPassthrough: Bool = false
   ) {
     queue.async { [weak self] in
       guard let self, let handle = self.mpv else { return }
@@ -315,6 +316,9 @@ final class MpvPlayerCore {
       // and restrict output to layouts this receiver can play. Reset on
       // every load: live TV and a disabled preference use the system layout.
       mpv_set_option_string(handle, "audio-channels", surroundSound ? "5.1,stereo" : "auto-safe")
+      // macOS negotiates standard AC-3/DTS with the HDMI device. Keep
+      // E-AC-3/TrueHD and other formats on the existing PCM decoding path.
+      mpv_set_option_string(handle, "audio-spdif", surroundSound && audioPassthrough ? "ac3,dts" : "")
 
       // Set on every load, like the options below: this handle persists across loads, so
       // a stream without its own headers or user agent must not inherit the previous
@@ -733,7 +737,15 @@ final class MpvPlayerCore {
         case 8: layout = "7.1"
         default: layout = channelCount.map { "\($0) ch" }
         }
-        let details = [codec?.uppercased(), layout].compactMap { $0 }
+        let codecName: String?
+        switch codec {
+        case "ac3": codecName = "Dolby Digital"
+        case "eac3": codecName = "Dolby Digital Plus"
+        case "truehd": codecName = "Dolby TrueHD"
+        case "dts": codecName = "DTS"
+        default: codecName = codec?.uppercased()
+        }
+        let details = [codecName, layout].compactMap { $0 }
         if !details.isEmpty { label += " — " + details.joined(separator: " · ") }
       }
       tracks.append([
@@ -742,6 +754,7 @@ final class MpvPlayerCore {
         "label": label,
         "language": lang as Any,
         "channelCount": channelCount as Any,
+        "codec": codec as Any,
         "visualImpaired": visualImpaired,
       ])
     }

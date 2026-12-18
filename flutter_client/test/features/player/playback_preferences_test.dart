@@ -7,6 +7,51 @@ import 'package:m3u_tv/services/comskip_service.dart';
 import 'package:m3u_tv/services/introdb_service.dart';
 
 void main() {
+  test('passthrough prefers Dolby/DTS within the same language and layout', () {
+    const tracks = [
+      PlaybackTrack(
+        id: 'aac',
+        label: 'English',
+        language: 'eng',
+        channelCount: 6,
+        codec: 'aac',
+      ),
+      PlaybackTrack(
+        id: 'ac3',
+        label: 'English Dolby',
+        language: 'eng',
+        channelCount: 6,
+        codec: 'ac3',
+      ),
+      PlaybackTrack(
+        id: 'dts',
+        label: 'English DTS',
+        language: 'eng',
+        channelCount: 6,
+        codec: 'dts',
+      ),
+    ];
+    expect(preferredAudioTrack(tracks, 'eng', preferSurround: true)?.id, 'aac');
+    expect(
+      preferredAudioTrack(
+        tracks,
+        'eng',
+        preferSurround: true,
+        preferPassthrough: true,
+      )?.id,
+      'ac3',
+    );
+    expect(
+      preferredAudioTrack(
+        [tracks.first, tracks.last],
+        'eng',
+        preferSurround: true,
+        preferPassthrough: true,
+      )?.id,
+      'dts',
+    );
+  });
+
   test('uses the series language rather than the playlist language', () {
     PlayerArgs args(
       String seriesName, {

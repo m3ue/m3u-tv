@@ -1123,6 +1123,9 @@ class _PlayerScreenState extends State<PlayerScreen>
     if (args.type == 'vod' || args.type == 'series') {
       source = source.copyWith(
         surroundSound: widget.viewSettingsService?.surroundSoundSync ?? false,
+        audioPassthrough:
+            (widget.viewSettingsService?.surroundSoundSync ?? false) &&
+            (widget.viewSettingsService?.audioPassthroughSync ?? false),
       );
     }
     final language = preferEnglishAudio
@@ -1181,6 +1184,7 @@ class _PlayerScreenState extends State<PlayerScreen>
       state.audioTracks,
       language is String ? language : null,
       preferSurround: source.surroundSound,
+      preferPassthrough: source.audioPassthrough,
       currentTrackId: state.selectedAudioTrackId,
     );
     if (track == null) return;

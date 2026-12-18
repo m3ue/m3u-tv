@@ -21,6 +21,8 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+        E02100000000000000000003 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = E02100000000000000000001 /* Sparkle */; };
+        E02100000000000000000004 /* Sparkle in Embed Frameworks */ = {isa = PBXBuildFile; productRef = E02100000000000000000001 /* Sparkle */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		24405FB9FDCBA074676429C8 /* MPVKit in Frameworks */ = {isa = PBXBuildFile; productRef = 863F5F29EB87FF821027EC89 /* MPVKit */; };
 		331C80D8294CF71000263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C80D7294CF71000263BE5 /* RunnerTests.swift */; };
 		335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */; };
@@ -58,6 +60,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
+                E02100000000000000000004 /* Sparkle in Embed Frameworks */,
 			);
 			name = "Bundle Framework";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -103,6 +106,7 @@
 			files = (
 				78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */,
 				24405FB9FDCBA074676429C8 /* MPVKit in Frameworks */,
+                E02100000000000000000003 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -235,6 +239,7 @@
 			packageProductDependencies = (
 				78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */,
 				863F5F29EB87FF821027EC89 /* MPVKit */,
+                E02100000000000000000001 /* Sparkle */,
 			);
 			productName = Runner;
 			productReference = 33CC10ED2044A3C60003C045 /* M3U TV Persoonlijk.app */;
@@ -282,6 +287,7 @@
 			packageReferences = (
 				781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "FlutterGeneratedPluginSwiftPackage" */,
 				4ECFCF1403DEF0059C524EED /* XCRemoteSwiftPackageReference "mpv-build" */,
+                E02100000000000000000002 /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			productRefGroup = 33CC10EE2044A3C60003C045 /* Products */;
 			projectDirPath = "";
@@ -738,6 +744,11 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+        E02100000000000000000002 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+            isa = XCRemoteSwiftPackageReference;
+            repositoryURL = "https://github.com/sparkle-project/Sparkle";
+            requirement = {kind = exactVersion; version = 2.11.0; };
+        };
 		4ECFCF1403DEF0059C524EED /* XCRemoteSwiftPackageReference "mpv-build" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/edde746/mpv-build";
@@ -749,6 +760,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+        E02100000000000000000001 /* Sparkle */ = {
+            isa = XCSwiftPackageProductDependency;
+            package = E02100000000000000000002 /* XCRemoteSwiftPackageReference "Sparkle" */;
+            productName = Sparkle;
+        };
 		78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = FlutterGeneratedPluginSwiftPackage;

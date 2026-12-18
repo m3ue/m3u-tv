@@ -157,11 +157,15 @@ void main() {
     test('HDMI surround is forwarded and reset on the next load', () async {
       setupMockEvents();
       final values = <Object?>[];
+      final passthrough = <Object?>[];
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(methodChannel, (call) async {
             if (call.method == 'load') {
               values.add(
                 (call.arguments as Map<Object?, Object?>)['surroundSound'],
+              );
+              passthrough.add(
+                (call.arguments as Map<Object?, Object?>)['audioPassthrough'],
               );
             }
             return <String, Object?>{'ok': false, 'error': 'test'};
@@ -173,12 +177,14 @@ void main() {
             PlaybackSource(
               uri: 'https://example.test/movie.mkv',
               surroundSound: enabled,
+              audioPassthrough: enabled,
             ),
           ),
           throwsA(isA<PlaybackException>()),
         );
       }
       expect(values, [true, false]);
+      expect(passthrough, [true, false]);
       await backend.dispose();
     });
 
@@ -192,12 +198,14 @@ void main() {
               'label': 'English — AC3 · 5.1',
               'language': 'eng',
               'channelCount': 6,
+              'codec': 'ac3',
               'visualImpaired': true,
             },
             {'id': '2', 'label': 'Legacy track'},
           ],
         });
         expect(event.audioTracks!.first.channelCount, 6);
+        expect(event.audioTracks!.first.codec, 'ac3');
         expect(event.audioTracks!.first.isVisualImpaired, isTrue);
         expect(event.audioTracks!.last.channelCount, isNull);
         expect(event.audioTracks!.last.isVisualImpaired, isFalse);

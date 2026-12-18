@@ -298,6 +298,15 @@ class PlayerSettingsGroup extends StatelessWidget {
             value: service.surroundSoundSync,
             onChanged: service.setSurroundSound,
           ),
+        if (showSurroundSound && service.surroundSoundSync)
+          SettingsSwitchRow(
+            title: l.settingsAudioPassthrough,
+            subtitle: l.settingsAudioPassthroughHint,
+            icon: Icons.speaker_group_outlined,
+            locked: service.isEnforced(ViewSettingsService.audioPassthroughKey),
+            value: service.audioPassthroughSync,
+            onChanged: service.setAudioPassthrough,
+          ),
         if (showVodPlayer)
           SettingsRow(
             title: l.settingsVodPlayer,

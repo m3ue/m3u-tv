@@ -287,6 +287,7 @@ class ViewSettingsService extends ChangeNotifier {
   static const guideSyncIndicatorKey = 'm3ue_tv_guide_sync_indicator';
   static const hdrEnabledKey = 'm3ue_tv_hdr_enabled';
   static const surroundSoundKey = 'm3ue_tv_surround_sound';
+  static const audioPassthroughKey = 'm3ue_tv_audio_passthrough';
   static const _defaultSurroundSound = bool.fromEnvironment(
     'M3U_TV_HDMI_SURROUND',
   );
@@ -399,6 +400,7 @@ class ViewSettingsService extends ChangeNotifier {
     'match_refresh_rate': (storageKey: matchRefreshRateKey, accepts: _isBool),
     'hdr_enabled': (storageKey: hdrEnabledKey, accepts: _isBool),
     'surround_sound': (storageKey: surroundSoundKey, accepts: _isBool),
+    'audio_passthrough': (storageKey: audioPassthroughKey, accepts: _isBool),
     'deinterlace': (storageKey: deinterlaceKey, accepts: _isBool),
     'prebuffer_live': (storageKey: prebufferLiveKey, accepts: _isBool),
     'show_playback_diagnostics': (
@@ -756,6 +758,17 @@ class ViewSettingsService extends ChangeNotifier {
 
   Future<void> setSurroundSound(bool enabled) async {
     await _write(surroundSoundKey, enabled);
+    notifyListeners();
+  }
+
+  Future<bool> audioPassthrough() async =>
+      (await _readResolved(audioPassthroughKey) as bool?) ?? false;
+
+  bool get audioPassthroughSync =>
+      (_cached(audioPassthroughKey) as bool?) ?? false;
+
+  Future<void> setAudioPassthrough(bool enabled) async {
+    await _write(audioPassthroughKey, enabled);
     notifyListeners();
   }
 

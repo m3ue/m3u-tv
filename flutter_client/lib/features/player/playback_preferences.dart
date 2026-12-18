@@ -31,6 +31,7 @@ PlaybackTrack? preferredAudioTrack(
   List<PlaybackTrack> tracks,
   String? language, {
   bool preferSurround = false,
+  bool preferPassthrough = false,
   String? currentTrackId,
 }) {
   final mainTracks = tracks
@@ -60,7 +61,12 @@ PlaybackTrack? preferredAudioTrack(
     if (!preferSurround) return track;
     final channels = track.channelCount ?? _channelsFromLabel(track.label);
     // Prefer a native 5.1 mix over a wider mix that needs downmixing.
-    final score = channels == 6 ? 7 : channels.clamp(0, 6);
+    final layoutScore = channels == 6 ? 7 : channels.clamp(0, 6);
+    final passthroughScore =
+        preferPassthrough && (track.codec == 'ac3' || track.codec == 'dts')
+        ? 1
+        : 0;
+    final score = layoutScore * 10 + passthroughScore;
     if (score > bestScore) {
       preferred = track;
       bestScore = score;
