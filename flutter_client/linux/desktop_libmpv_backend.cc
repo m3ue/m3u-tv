@@ -577,7 +577,12 @@ LibmpvApi& Api() {
   for (const char* name : names) {
     attempted << name << " ";
     dlerror();
-    g_api.library = dlopen(name, RTLD_NOW | RTLD_LOCAL);
+    // Lazy: the pinned libmpv is built against libwayland 1.23 and imports
+    // functions (wl_display_create_queue_with_name) that only mpv's own
+    // Wayland window code calls. That code never runs under the render API,
+    // and RTLD_NOW would refuse to load libmpv at all on hosts with an older
+    // libwayland (Ubuntu 24.04 ships 1.22).
+    g_api.library = dlopen(name, RTLD_LAZY | RTLD_LOCAL);
     if (g_api.library != nullptr) {
       g_api.library_name = name;
       break;
