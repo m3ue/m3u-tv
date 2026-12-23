@@ -14,6 +14,7 @@ class EpgOverlay extends StatelessWidget {
     this.nextTitle,
     this.channelName,
     this.logoUrl,
+    this.footer,
     super.key,
   });
 
@@ -32,6 +33,10 @@ class EpgOverlay extends StatelessWidget {
 
   /// Channel logo URL, or null if unavailable.
   final String? logoUrl;
+
+  /// Shown under the programme lines (the live score of the game on the
+  /// channel), or null for none.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -165,6 +170,10 @@ class EpgOverlay extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                  ],
+                  if (footer case final footer?) ...[
+                    const SizedBox(height: 6),
+                    footer,
                   ],
                 ],
               ),

@@ -1202,6 +1202,7 @@
   "sportsMyTeamsEmpty": "Aún no sigues a ningún equipo. Usa Equipos para elegirlos, o mantén pulsado un partido.",
   "sportsMyTeamsNoGames": "Ninguno de tus equipos juega este día",
   "sportsChannelCount": "{count, plural, =1{1 canal} other{{count} canales}}",
+  "playerSportsScore": "{firstTeam} {firstScore} - {secondScore} {secondTeam}",
   "sportsNoChannel": "Sin canal",
   "sportsEventChannel": "Canal del evento",
   "sportsWatch": "Ver",

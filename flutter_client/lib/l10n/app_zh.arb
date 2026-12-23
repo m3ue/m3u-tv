@@ -1202,6 +1202,7 @@
   "sportsMyTeamsEmpty": "你还没有关注任何球队。使用“球队”来选择，或长按一场比赛。",
   "sportsMyTeamsNoGames": "你关注的球队这一天没有比赛",
   "sportsChannelCount": "{count, plural, other{{count} 个频道}}",
+  "playerSportsScore": "{firstTeam} {firstScore} - {secondScore} {secondTeam}",
   "sportsNoChannel": "无频道",
   "sportsEventChannel": "赛事频道",
   "sportsWatch": "观看",

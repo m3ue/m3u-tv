@@ -48,6 +48,7 @@ import 'package:m3u_tv/services/desktop_fullscreen_service.dart';
 import 'package:m3u_tv/services/desktop_notification_presenter.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/dvr_actions.dart';
+import 'package:m3u_tv/services/live_sports_scores.dart';
 import 'package:m3u_tv/services/memory_watchdog.dart';
 import 'package:m3u_tv/services/tv_notification_service.dart';
 import 'package:m3u_tv/services/xtream_service.dart' show AIOStreamsCatalog;
@@ -1539,6 +1540,20 @@ class AppShellState extends ConsumerState<AppShell>
     unawaited(_openPlayer(context, PlayerArgs.liveChannel(channel)));
   }
 
+  /// A followed team's live game picked in the player. Channel up and down
+  /// then step through every channel, not the list the last one came from.
+  void _openSportsChannel(Channel channel) {
+    _setChannelContext(_allChannelsContext);
+    _openChannel(channel);
+  }
+
+  LiveSportsScores _createSportsScores() => LiveSportsScores(
+    service: ref.read(sportsServiceProvider),
+    repository: ref.read(catalogRepositoryProvider),
+    settings: _appState.sportsSettings,
+    capability: () => _appState.sportsCapability,
+  );
+
   /// Opens the EPG preview's playing channel full screen on the preview's
   /// own player (see [LiveTvScreen.onPreviewHandoff]). Synchronous: the
   /// preview has just stopped rendering the native view, and the player
@@ -2571,6 +2586,13 @@ class AppShellState extends ConsumerState<AppShell>
                   ? _handleLiveStreamEnded
                   : null,
               onNextChannel: args.type == 'live' ? _openNextChannel : null,
+              createSportsScores:
+                  args.type == 'live' && _appState.sportsCapability != null
+                  ? _createSportsScores
+                  : null,
+              onSportsChannelSelect: args.type == 'live'
+                  ? _openSportsChannel
+                  : null,
               onPreviousChannel: args.type == 'live'
                   ? _openPreviousChannel
                   : null,
