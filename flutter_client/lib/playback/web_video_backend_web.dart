@@ -11,91 +11,43 @@ import 'package:web/web.dart' as web;
 
 PlayerAdapter createWebVideoBackend() => WebVideoBackend();
 
-// --- hls.js interop (github.com/video-dev/hls.js) ---------------------
+// --- M3U Web interop (github.com/m3ue/m3u-web, web/m3u-web/) -------------
 
-@JS('Hls')
-extension type _JsHls._(JSObject _) implements JSObject {
-  external factory _JsHls([JSAny? config]);
-  external void loadSource(String url);
-  external void attachMedia(web.HTMLVideoElement video);
-  external void on(String event, JSFunction listener);
-  external void destroy();
-}
-
-@JS('Hls.isSupported')
-external bool _hlsIsSupported();
-
-@JS()
-extension type _HlsErrorData._(JSObject _) implements JSObject {
-  external bool get fatal;
-  external String? get details;
-}
-
-// --- mpegts.js interop (github.com/xqq/mpegts.js) ----------------------
-
-@JS('mpegts.createPlayer')
-external _JsMpegtsPlayer _mpegtsCreatePlayer(
-  JSAny mediaDataSource, [
-  JSAny? config,
-]);
-
-@JS()
-extension type _JsMpegtsPlayer._(JSObject _) implements JSObject {
-  external void attachMediaElement(web.HTMLVideoElement video);
-  external void load();
-  external void on(String event, JSFunction listener);
-  external void destroy();
-}
-
-@JS()
-extension type _MpegtsFeatureList._(JSObject _) implements JSObject {
-  external bool get mseLivePlayback;
-}
-
-@JS()
-extension type _MpegtsErrorInfo._(JSObject _) implements JSObject {
-  external int? get code;
-}
-
-// --- web/live_audio_filter.mjs interop (live AC-3/E-AC-3 -> AAC) ----------
-
-@JS('M3uLiveAudioFilter.loader')
-external JSAny get _liveAudioLoader;
-
-// --- web/mkv_player.mjs interop (Mediabunny MKV -> fragmented MP4) --------
-
-@JS('M3uMkvPlayer.open')
-external JSPromise<_JsMkvHandle> _mkvOpen(
+@JS('M3uWeb.attachKind')
+external _JsAttached _attachKind(
+  String kind,
   web.HTMLVideoElement video,
-  String url,
-  double startSeconds,
-  JSFunction onError,
+  JSAny options,
+  JSObject callbacks,
 );
 
 @JS()
-extension type _JsMkvHandle._(JSObject _) implements JSObject {
-  external _JsMkvError? get error;
-  external String? get videoCodec;
-  external String? get audioCodec;
-  external bool? get audioConverted;
+extension type _JsAttached._(JSObject _) implements JSObject {
   external void destroy();
 }
 
 @JS()
-extension type _JsMkvError._(JSObject _) implements JSObject {
-  external String? get code;
-  external String? get message;
+extension type _JsPlaybackError._(JSObject _) implements JSObject {
+  external String get code;
+  external String? get detail;
 }
 
-@JS('mpegts.getFeatureList')
-external _MpegtsFeatureList _mpegtsGetFeatureList();
+/// What M3U Web has learned about the stream so far (each call names only
+/// what's new). Codec names are display names (`H.264`, `E-AC-3`).
+@JS()
+extension type _JsStreamDetails._(JSObject _) implements JSObject {
+  external String? get engine;
+  external bool? get audioConverted;
+  external String? get videoCodec;
+  external String? get audioCodec;
+}
 
-/// Renders through a browser `<video>` element: hls.js for HLS manifests,
-/// mpegts.js for raw MPEG-TS, and the browser's own native playback for
-/// everything else (direct-proxied VOD in a browser-playable container, or
-/// Safari's built-in HLS). Mirrors the editor's own in-app floating player
-/// (`resources/js/vendor/stream-viewer.js`), which drives the same three
-/// libraries the same way.
+/// Renders through a browser `<video>` element, played by M3U Web, the
+/// engine M3U Editor's in-app player shares: hls.js for HLS manifests,
+/// mpegts.js for raw MPEG-TS (converting AC-3 audio to AAC when the browser
+/// turns it down), Mediabunny for an MKV the server passed through, and the
+/// browser's own native playback for everything else (direct-proxied VOD in a
+/// browser-playable container, or Safari's built-in HLS).
 ///
 /// Every load appends `proxy=true&player=true` to the stream URL so the
 /// editor routes it through `M3uProxyApiController::channelPlayer`/
@@ -106,7 +58,7 @@ external _MpegtsFeatureList _mpegtsGetFeatureList();
 /// editor's own player uses. The resolved format isn't known until the
 /// server redirects, so each load first probes the URL's `Content-Type`
 /// (reading only the response headers, then cancelling the body) before
-/// picking which of the three playback paths above to use.
+/// picking which of the playback paths above to use.
 class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
   WebVideoBackend() : platformViewType = 'm3u_tv/web_video_view-$_nextViewId' {
     _nextViewId += 1;
@@ -130,9 +82,6 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
       'An In-App Player Transcoding profile (Settings > Proxy in M3U '
       'Editor) can convert it.';
 
-  /// DOMException's legacy code for NotSupportedError.
-  static const int _notSupportedErrorCode = 9;
-
   @override
   final String platformViewType;
 
@@ -140,9 +89,12 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
       web.document.createElement('video') as web.HTMLVideoElement;
   final http.Client _probeClient = http.Client();
 
-  _JsHls? _hls;
-  _JsMpegtsPlayer? _mpegts;
-  _JsMkvHandle? _mkv;
+  _JsAttached? _attached;
+  _StreamDetails _details = const _StreamDetails();
+
+  /// Pending while [load] waits for an MKV to open, so its first error
+  /// fails the load (as [_pendingNativeLoad] does for a direct source).
+  Completer<_JsPlaybackError?>? _pendingReady;
 
   /// Pending while [load] waits on a direct `<video>` source, so its first
   /// `loadedmetadata`/`error` resolves the load instead of reaching
@@ -196,18 +148,7 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
     if (generation != _generation) return; // superseded by a newer load()
 
     try {
-      switch (kind) {
-        case WebStreamKind.hls:
-          await _loadHls(uri);
-        case WebStreamKind.mpegTs:
-          await _loadMpegTs(uri, isLive: source.isLive);
-        case WebStreamKind.matroska:
-          await _loadMkv(uri, source.startPosition, generation);
-        case WebStreamKind.native:
-          _setEngine('native <video>');
-          _video.src = uri.toString();
-          await _awaitNativeLoad(generation);
-      }
+      await _attach(kind, uri, source, generation);
     } on PlaybackException {
       rethrow;
     } on Object catch (error) {
@@ -218,10 +159,7 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
         recoverable: true,
       );
     }
-
-    if (source.startPosition > Duration.zero) {
-      _video.currentTime = source.startPosition.inMilliseconds / 1000;
-    }
+    if (generation != _generation) return;
 
     // Every other backend autoplays once loaded (mpv/ExoPlayer default to
     // playing on load) -- PlayerScreen only calls orchestrator.play() from
@@ -364,287 +302,151 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
     return parsed.replace(queryParameters: params);
   }
 
-  // --- MKV (web/mkv_player.mjs) ------------------------------------------
+  // --- M3U Web ------------------------------------------------------------
 
-  /// Plays an MKV the server passed through unconverted by copying its
-  /// packets into fragmented MP4 in the browser (Mediabunny + MSE), so it
-  /// seeks like any direct file. Throws [PlaybackException] when the file's
-  /// codecs can't play in this browser, the same way [_awaitNativeLoad] does.
-  Future<void> _loadMkv(
+  static String _kindName(WebStreamKind kind) => switch (kind) {
+    WebStreamKind.hls => 'hls',
+    WebStreamKind.mpegTs => 'mpegts',
+    WebStreamKind.matroska => 'mkv',
+    WebStreamKind.native => 'native',
+  };
+
+  /// Attaches [uri] to [_video] through M3U Web. A direct source waits for
+  /// its metadata ([_awaitNativeLoad]) and an MKV for its file to open, so
+  /// either failing throws; an HLS or MPEG-TS stream's errors arrive later,
+  /// on [onError].
+  Future<void> _attach(
+    WebStreamKind kind,
     Uri uri,
-    Duration startPosition,
+    PlaybackSource source,
     int generation,
   ) async {
     await _ensureScriptLoaded(
-      _mkvScriptUrl,
-      globalName: 'M3uMkvPlayer',
+      _m3uWebScriptUrl,
+      globalName: 'M3uWeb',
       isModule: true,
     );
     if (generation != _generation) return;
-    final handle = await _mkvOpen(
+    final isMkv = kind == WebStreamKind.matroska;
+    final ready = isMkv ? Completer<_JsPlaybackError?>() : null;
+    _pendingReady = ready;
+    _details = const _StreamDetails();
+
+    final callbacks = JSObject()
+      ..['onReady'] = () {
+        if (generation != _generation) return;
+        if (ready != null && !ready.isCompleted) ready.complete(null);
+      }.toJS
+      ..['onError'] = (_JsPlaybackError error) {
+        if (generation != _generation) return;
+        if (ready != null && !ready.isCompleted) {
+          ready.complete(error);
+          return;
+        }
+        _errorController.add(_playbackError(error, isMkv: isMkv));
+      }.toJS
+      ..['onDetails'] = (_JsStreamDetails details) {
+        if (generation != _generation) return;
+        _details = _details.merge(details);
+        _setEngine(_details.label);
+      }.toJS;
+    _attached = _attachKind(
+      _kindName(kind),
       _video,
-      uri.toString(),
-      startPosition.inMilliseconds / 1000,
-      _onMkvError.toJS,
-    ).toDart;
-    final error = handle.error;
-    if (error != null) throw _mkvException(error);
-    if (generation != _generation) {
-      handle.destroy();
-      return;
+      <String, Object?>{
+        'url': uri.toString(),
+        'live': source.isLive,
+        'startSeconds': source.startPosition.inMilliseconds / 1000,
+      }.jsify()!,
+      callbacks,
+    );
+
+    if (kind == WebStreamKind.native) await _awaitNativeLoad(generation);
+    if (ready == null) return;
+    final _JsPlaybackError? error;
+    try {
+      error = await ready.future;
+    } finally {
+      if (identical(_pendingReady, ready)) _pendingReady = null;
     }
-    _mkv = handle;
-    _setEngine(_mkvEngineLabel(handle));
+    if (error != null && generation == _generation) {
+      final failure = _playbackError(error, isMkv: true, opening: true);
+      throw PlaybackException(
+        message: failure.message,
+        backend: PlaybackBackend.webVideo,
+        code: failure.code,
+        recoverable: true,
+      );
+    }
   }
 
-  /// "Mediabunny MKV: H.264, E-AC-3 to AAC", for the player diagnostics.
-  String _mkvEngineLabel(_JsMkvHandle handle) {
-    final video = _codecName(handle.videoCodec);
-    final audioCodec = handle.audioCodec;
-    final audio = audioCodec == null
-        ? 'no audio'
-        : handle.audioConverted ?? false
-        ? '${_codecName(audioCodec)} to AAC'
-        : _codecName(audioCodec);
-    return 'Mediabunny MKV: $video, $audio';
+  /// Words M3U Web's error codes the way this backend always has.
+  /// [opening] is an MKV that failed to open, rather than one that stopped.
+  PlaybackError _playbackError(
+    _JsPlaybackError error, {
+    required bool isMkv,
+    bool opening = false,
+  }) {
+    final detail = error.detail ?? '';
+    final (message, code) = switch (error.code) {
+      'unsupported_audio' => (
+        "This video's audio ($detail) can't play in this browser. "
+            '$_transcodeHint',
+        'web_video_unsupported',
+      ),
+      'unsupported_video' => (
+        "This video's format ($detail) can't play in this browser. "
+            '$_transcodeHint',
+        'web_video_unsupported',
+      ),
+      'unsupported_format' => (
+        "This browser can't play this channel's format. $_transcodeHint",
+        'web_video_unsupported',
+      ),
+      'no_video' => (
+        'This MKV file has no video track.',
+        'web_video_unsupported',
+      ),
+      'unreadable' => (
+        "The server didn't return a playable video file. The provider may be "
+            "down, or this title's link may be broken.",
+        'web_video_unreadable',
+      ),
+      'hls_unsupported' => (
+        "This browser can't play HLS streams.",
+        'web_video_unsupported',
+      ),
+      'mpegts' => ('MPEG-TS playback failed: $detail', 'mpegts_error'),
+      _ when isMkv => (
+        'MKV playback failed: $detail',
+        opening ? 'mkv_load_failed' : 'mkv_playback_error',
+      ),
+      _ => ('Video playback failed: $detail', 'web_video_load_failed'),
+    };
+    return PlaybackError(
+      backend: PlaybackBackend.webVideo,
+      message: message,
+      code: code,
+      recoverable: true,
+    );
   }
-
-  static String _codecName(String? codec) => switch (codec) {
-    'avc' => 'H.264',
-    'hevc' => 'HEVC',
-    'vp8' => 'VP8',
-    'vp9' => 'VP9',
-    'av1' => 'AV1',
-    'aac' => 'AAC',
-    'ac3' => 'AC-3',
-    'eac3' => 'E-AC-3',
-    'dts' => 'DTS',
-    'truehd' => 'TrueHD',
-    'opus' => 'Opus',
-    'flac' => 'FLAC',
-    'mp3' => 'MP3',
-    'vorbis' => 'Vorbis',
-    null => 'unknown',
-    _ => codec.toUpperCase(),
-  };
 
   void _setEngine(String engine) {
     _emit(_state.copyWith(engine: engine));
   }
 
-  void _onMkvError(JSString message) {
-    _errorController.add(
-      PlaybackError(
-        backend: PlaybackBackend.webVideo,
-        message: 'MKV playback failed: ${message.toDart}',
-        code: 'mkv_playback_error',
-        recoverable: true,
-      ),
-    );
-  }
-
-  PlaybackException _mkvException(_JsMkvError error) {
-    final detail = error.message ?? '';
-    final message = switch (error.code) {
-      'unsupported_audio' =>
-        "This video's audio ($detail) can't play in this browser. "
-            '$_transcodeHint',
-      'unsupported_video' =>
-        "This video's format ($detail) can't play in this browser. "
-            '$_transcodeHint',
-      'no_video' => 'This MKV file has no video track.',
-      'unreadable' =>
-        "The server didn't return a playable video file. The provider may be "
-            "down, or this title's link may be broken.",
-      _ => 'MKV playback failed: $detail',
-    };
-    return PlaybackException(
-      message: message,
-      backend: PlaybackBackend.webVideo,
-      code: switch (error.code) {
-        null => 'mkv_load_failed',
-        'unreadable' => 'web_video_unreadable',
-        _ => 'web_video_unsupported',
-      },
-      recoverable: true,
-    );
-  }
-
-  // --- hls.js ---------------------------------------------------------
-
-  Future<void> _loadHls(Uri uri) async {
-    await _ensureScriptLoaded(_hlsScriptUrl, globalName: 'Hls');
-    if (!_hlsIsSupported()) {
-      // Safari and other browsers with built-in HLS support.
-      _setEngine('native HLS');
-      _video.src = uri.toString();
-      return;
-    }
-    final hls = _JsHls(
-      <String, Object?>{'enableWorker': true, 'lowLatencyMode': true}.jsify(),
-    );
-    _hls = hls;
-    _setEngine('hls.js');
-    hls
-      ..on('hlsError', _onHlsError.toJS)
-      ..loadSource(uri.toString())
-      ..attachMedia(_video);
-  }
-
-  void _onHlsError(JSString eventName, _HlsErrorData data) {
-    if (!data.fatal) return;
-    _errorController.add(
-      PlaybackError(
-        backend: PlaybackBackend.webVideo,
-        message: 'HLS playback failed: ${data.details ?? 'unknown error'}',
-        code: 'hls_fatal_error',
-        recoverable: true,
-      ),
-    );
-  }
-
-  // --- mpegts.js --------------------------------------------------------
-
-  /// [convertAudio] rewrites AC-3/E-AC-3 audio to AAC on its way into
-  /// mpegts.js (web/live_audio_filter.mjs). Only used once the browser has
-  /// turned the stream's own audio down, see [_onMpegtsError].
-  Future<void> _loadMpegTs(
-    Uri uri, {
-    required bool isLive,
-    bool convertAudio = false,
-  }) async {
-    final generation = _generation;
-    await _ensureScriptLoaded(_mpegtsScriptUrl, globalName: 'mpegts');
-    if (convertAudio) {
-      await _ensureScriptLoaded(
-        _liveAudioFilterScriptUrl,
-        globalName: 'M3uLiveAudioFilter',
-        isModule: true,
-      );
-    }
-    if (generation != _generation) return;
-    if (!_mpegtsGetFeatureList().mseLivePlayback) {
-      _setEngine('native <video>');
-      _video.src = uri.toString();
-      return;
-    }
-    final source = <String, Object?>{
-      'type': 'mpegts',
-      'url': uri.toString(),
-      'isLive': isLive,
-      'enableWorker': true,
-      'cors': true,
-      'liveBufferLatencyChasing': false,
-    }.jsify()!;
-    final _JsMpegtsPlayer player;
-    if (convertAudio) {
-      final config = JSObject()
-        ..['enableWorker'] = false.toJS
-        ..['lazyLoad'] = false.toJS
-        ..['customLoader'] = _liveAudioLoader;
-      player = _mpegtsCreatePlayer(source, config);
-    } else {
-      player = _mpegtsCreatePlayer(source);
-    }
-    _mpegts = player;
-    _setEngine(convertAudio ? 'mpegts.js: AC-3 to AAC' : 'mpegts.js');
-    player
-      ..on(
-        'error',
-        (JSString type, JSString details, JSAny? info) {
-          if (generation != _generation || !identical(_mpegts, player)) return;
-          _onMpegtsError(
-            type.toDart,
-            details.toDart,
-            info,
-            uri: uri,
-            canConvertAudio: isLive && !convertAudio,
-          );
-        }.toJS,
-      )
-      ..attachMediaElement(_video)
-      ..load();
-  }
-
-  void _onMpegtsError(
-    String type,
-    String details,
-    JSAny? info, {
-    required Uri uri,
-    required bool canConvertAudio,
-  }) {
-    // The browser turned a track's codec down. That doesn't say which one
-    // (Firefox leaves it out), but AC-3 audio is the usual reason.
-    final isUnsupportedCodec =
-        details == 'MediaMSEError' &&
-        (info as _MpegtsErrorInfo?)?.code == _notSupportedErrorCode;
-    if (isUnsupportedCodec && canConvertAudio) {
-      unawaited(_restartWithConvertedAudio(uri));
-      return;
-    }
-    _errorController.add(
-      PlaybackError(
-        backend: PlaybackBackend.webVideo,
-        message: isUnsupportedCodec
-            ? "This browser can't play this channel's format. $_transcodeHint"
-            : 'MPEG-TS playback failed: $type: $details',
-        code: isUnsupportedCodec ? 'web_video_unsupported' : 'mpegts_error',
-        recoverable: true,
-      ),
-    );
-  }
-
-  Future<void> _restartWithConvertedAudio(Uri uri) async {
-    final generation = _generation;
-    // mpegts.js is still inside the error event it reported this from.
-    await Future<void>.delayed(Duration.zero);
-    if (generation != _generation) return;
-    _teardownActivePlayer();
-    try {
-      await _loadMpegTs(uri, isLive: true, convertAudio: true);
-    } on Object catch (error) {
-      if (generation != _generation) return;
-      _errorController.add(
-        PlaybackError(
-          backend: PlaybackBackend.webVideo,
-          message: 'Audio conversion failed: $error',
-          code: 'web_video_load_failed',
-          recoverable: true,
-        ),
-      );
-      return;
-    }
-    if (generation == _generation) unawaited(play());
-  }
-
   void _teardownActivePlayer() {
-    final hls = _hls;
-    if (hls != null) {
-      try {
-        hls.destroy();
-      } on Object {
-        // Best effort, mirrors stream-viewer.js's own cleanup().
-      }
-      _hls = null;
+    final ready = _pendingReady;
+    if (ready != null && !ready.isCompleted) ready.complete(null);
+    _pendingReady = null;
+    final attached = _attached;
+    if (attached == null) return;
+    try {
+      attached.destroy();
+    } on Object {
+      // Best effort: the stream may already be torn down.
     }
-    final mpegts = _mpegts;
-    if (mpegts != null) {
-      try {
-        mpegts.destroy();
-      } on Object {
-        // Best effort, mirrors stream-viewer.js's own cleanup().
-      }
-      _mpegts = null;
-    }
-    final mkv = _mkv;
-    if (mkv != null) {
-      try {
-        mkv.destroy();
-      } on Object {
-        // Best effort, like the hls.js/mpegts.js teardown above.
-      }
-      _mkv = null;
-    }
+    _attached = null;
   }
 
   // --- <video> element events ---------------------------------------------
@@ -705,10 +507,7 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
   }
 }
 
-String get _hlsScriptUrl => _assetUrl('js/hls.min.js');
-String get _mpegtsScriptUrl => _assetUrl('js/mpegts.min.js');
-String get _liveAudioFilterScriptUrl => _assetUrl('live_audio_filter.mjs');
-String get _mkvScriptUrl => _assetUrl('mkv_player.mjs');
+String get _m3uWebScriptUrl => _assetUrl('m3u-web/standalone.js');
 
 String _assetUrl(String name) =>
     Uri.parse(web.document.baseURI).resolve(name).toString();
@@ -716,11 +515,10 @@ String _assetUrl(String name) =>
 final Map<String, Future<void>> _scriptLoads = <String, Future<void>>{};
 
 /// Injects `<script src=[url]>` once per [url] and waits for it to finish
-/// executing, so [globalName] (`Hls`/`mpegts`/`M3uMkvPlayer`) is defined
+/// executing, so [globalName] (`M3uWeb`) is defined
 /// before the caller touches it. [isModule] loads it as an ES module (its
 /// `load` event fires after its imports have run too). Cached per URL:
-/// concurrent/repeated loads of the same library share one `<script>` tag
-/// and one wait.
+/// concurrent/repeated loads share one `<script>` tag and one wait.
 Future<void> _ensureScriptLoaded(
   String url, {
   required String globalName,
@@ -754,4 +552,43 @@ Future<void> _ensureScriptLoaded(
     web.document.head!.appendChild(script);
     return completer.future;
   });
+}
+
+/// What M3U Web reported about the current stream, for the diagnostics
+/// panel's engine label.
+class _StreamDetails {
+  const _StreamDetails({
+    this.engine,
+    this.audioConverted = false,
+    this.videoCodec,
+    this.audioCodec,
+  });
+
+  final String? engine;
+  final bool audioConverted;
+  final String? videoCodec;
+  final String? audioCodec;
+
+  _StreamDetails merge(_JsStreamDetails details) => _StreamDetails(
+    engine: details.engine ?? engine,
+    audioConverted: details.audioConverted ?? audioConverted,
+    videoCodec: details.videoCodec ?? videoCodec,
+    audioCodec: details.audioCodec ?? audioCodec,
+  );
+
+  /// "Mediabunny MKV: H.264, E-AC-3 to AAC", "mpegts.js: AC-3 to AAC".
+  String get label => switch (engine) {
+    'hls' => 'hls.js',
+    'hls-native' => 'native HLS',
+    'mpegts' => audioConverted ? 'mpegts.js: AC-3 to AAC' : 'mpegts.js',
+    'mkv' when videoCodec == null => 'Mediabunny MKV',
+    'mkv' => 'Mediabunny MKV: $videoCodec, ${_mkvAudio()}',
+    _ => 'native <video>',
+  };
+
+  String _mkvAudio() {
+    final codec = audioCodec;
+    if (codec == null) return 'no audio';
+    return audioConverted ? '$codec to AAC' : codec;
+  }
 }

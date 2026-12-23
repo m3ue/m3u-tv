@@ -52,9 +52,12 @@ app.*.map.json
 /ios/GoogleService-Info.plist
 /ios/Runner/GoogleService-Info.plist
 
-# Prebuilt drift/sqlite3 web runtime, plus the pinned hls.js/mpegts.js
-# bundles WebVideoBackend loads, all fetched by scripts/fetch-web-assets.sh.
+# Prebuilt drift/sqlite3 web runtime, plus the pinned M3U Web engine
+# WebVideoBackend loads, all fetched by scripts/fetch-web-assets.sh (web/js/
+# held the engine's libraries before M3U Web).
 /web/drift_worker.js
 /web/sqlite3.wasm
+/web/m3u-web/
+/web/.m3u-web.tgz*
 /web/js/
 /web/.web_assets
