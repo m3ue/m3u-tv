@@ -2735,6 +2735,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String playerSportsScore(
+    String firstTeam,
+    String firstScore,
+    String secondScore,
+    String secondTeam,
+  ) {
+    return '$firstTeam $firstScore - $secondScore $secondTeam';
+  }
+
+  @override
   String get sportsNoChannel => 'Sin canal';
 
   @override

@@ -4691,6 +4691,17 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 channel} other{{count} channels}}'**
   String sportsChannelCount(int count);
 
+  /// No description provided for @playerSportsScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{firstTeam} {firstScore} - {secondScore} {secondTeam}'**
+  String playerSportsScore(
+    String firstTeam,
+    String firstScore,
+    String secondScore,
+    String secondTeam,
+  );
+
   /// No description provided for @sportsNoChannel.
   ///
   /// In en, this message translates to:

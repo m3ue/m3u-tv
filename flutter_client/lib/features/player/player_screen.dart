@@ -16,6 +16,7 @@ import 'package:m3u_tv/features/player/player_shortcuts.dart';
 import 'package:m3u_tv/features/player/player_skip_prompts.dart';
 import 'package:m3u_tv/features/player/player_skip_segments.dart';
 import 'package:m3u_tv/features/player/player_source_settings.dart';
+import 'package:m3u_tv/features/player/player_sports_scores.dart';
 import 'package:m3u_tv/features/player/sync_offset_bar.dart';
 import 'package:m3u_tv/features/player/up_next_overlay.dart';
 import 'package:m3u_tv/features/player/wakelock_controller.dart';
@@ -35,6 +36,7 @@ import 'package:m3u_tv/services/desktop_fullscreen_service.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/epg_service.dart';
 import 'package:m3u_tv/services/introdb_settings.dart';
+import 'package:m3u_tv/services/live_sports_scores.dart';
 import 'package:m3u_tv/services/online_subtitle_service.dart';
 import 'package:m3u_tv/services/online_subtitle_settings.dart';
 import 'package:m3u_tv/services/sync_offset_store.dart';
@@ -119,6 +121,8 @@ class PlayerScreen extends StatefulWidget {
     this.surfaceKey,
     this.releasesOrchestratorOnDispose,
     this.nowPlayingBridge,
+    this.createSportsScores,
+    this.onSportsChannelSelect,
     super.key,
   });
 
@@ -213,6 +217,14 @@ class PlayerScreen extends StatefulWidget {
   /// user has to fight the OS's rotation lock to get a usable landscape
   /// view otherwise.
   final bool isHandheld;
+
+  /// Makes this player's live scores (see [LiveSportsScores]); null where
+  /// the editor's Sports integration is off.
+  final LiveSportsScores Function()? createSportsScores;
+
+  /// Plays a followed team's live game picked from the score buttons above
+  /// the controls; null hides them.
+  final ValueChanged<Channel>? onSportsChannelSelect;
 
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
@@ -426,6 +438,21 @@ class _PlayerScreenState extends State<PlayerScreen>
   PlatformViewProvider? _reopenPlatformView;
 
   bool get _isLive => widget.args.type == 'live';
+
+  LiveSportsScores? _sportsScores;
+
+  /// Scores poll only for a live channel shown full size: the floating
+  /// player is just the picture.
+  void _syncSportsScoresChannel() {
+    _sportsScores?.channelId = _isLive && !widget.minimized
+        ? widget.args.streamId
+        : null;
+  }
+
+  void _onSportsScoresChanged() {
+    if (mounted) setState(() {});
+  }
+
   bool get _canSeek =>
       !_isLive && _duration > Duration.zero && !_seekBlockedByTranscode;
 
@@ -506,6 +533,9 @@ class _PlayerScreenState extends State<PlayerScreen>
     // shouldn't let the screen sleep. Enabled here, disabled in dispose().
     unawaited(widget.wakelockController.enable());
     widget.backController?._handler = _handleBack;
+    _sportsScores = widget.createSportsScores?.call()
+      ?..addListener(_onSportsScoresChanged);
+    _syncSportsScoresChannel();
     HardwareKeyboard.instance.addHandler(_handleTransportKey);
     if (HostPlatform.isAndroid || HostPlatform.isIOS) {
       _pipChannel.setMethodCallHandler(_handlePipChannelCall);
@@ -676,6 +706,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     if (oldWidget.minimized != widget.minimized) {
       _onMinimizedChanged();
     }
+    _syncSportsScoresChannel();
     if (_isSamePlaybackSession(oldWidget.args, widget.args)) return;
 
     final zapped = _channelZapPending;
@@ -1042,6 +1073,9 @@ class _PlayerScreenState extends State<PlayerScreen>
     HardwareKeyboard.instance.removeHandler(_handleTransportKey);
     WidgetsBinding.instance.removeObserver(this);
     _nowPlaying.detach(this);
+    _sportsScores
+      ?..removeListener(_onSportsScoresChanged)
+      ..dispose();
     // A new session's player can mount before this one unmounts, so only
     // detach what is still ours.
     final backController = widget.backController;
@@ -2781,6 +2815,18 @@ class _PlayerScreenState extends State<PlayerScreen>
                           ? 420.0 * fontScale
                           : desktopMaxWidth);
                 final skipPrompt = _buildSkipPrompt(context);
+                final followedGames =
+                    _sportsScores?.followed ?? const <FollowedLiveGame>[];
+                final onSportsChannelSelect = widget.onSportsChannelSelect;
+                final followedGamesPrompt =
+                    _isLive &&
+                        onSportsChannelSelect != null &&
+                        followedGames.isNotEmpty
+                    ? FollowedLiveGamesRow(
+                        games: followedGames,
+                        onSelect: onSportsChannelSelect,
+                      )
+                    : null;
                 final upNextPrompt = (_upNextVisible && _nextEpisode != null)
                     ? UpNextOverlay(
                         eyebrowLabel: AppLocalizations.of(context).playerUpNext,
@@ -3114,6 +3160,7 @@ class _PlayerScreenState extends State<PlayerScreen>
                               isRecording: widget.isRecordingCurrentChannel,
                               skipPrompt: skipPrompt,
                               upNextPrompt: upNextPrompt,
+                              followedGamesPrompt: followedGamesPrompt,
                               showControlsBar: _hasStartedPlayback,
                               // The EPG's programme end; the stream itself has
                               // no length while live.
@@ -3154,9 +3201,13 @@ class _PlayerScreenState extends State<PlayerScreen>
 
                       // EPG overlay (live only). After an Up/Down channel
                       // change it shows on its own, without the controls,
-                      // and with just the channel until the guide loads.
+                      // and with just the channel until the guide loads. A
+                      // live score shows it too: an event channel may have
+                      // no guide at all.
                       if (_isLive &&
-                          ((_overlayVisible && _epgData != null) ||
+                          ((_overlayVisible &&
+                                  (_epgData != null ||
+                                      _sportsScores?.current != null)) ||
                               (_zapInfoVisible && !_pictureOnly)))
                         Positioned(
                           top: overlayTop,
@@ -3172,6 +3223,12 @@ class _PlayerScreenState extends State<PlayerScreen>
                               nextTitle: _epgData?.next?.displayTitle,
                               channelName: widget.args.title,
                               logoUrl: widget.args.logoUrl,
+                              footer: switch (_sportsScores?.current) {
+                                final fixture? => LiveSportsScoreLine(
+                                  fixture: fixture,
+                                ),
+                                null => null,
+                              },
                             ),
                           ),
                         ),

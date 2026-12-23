@@ -1517,6 +1517,23 @@
       }
     }
   },
+  "playerSportsScore": "{firstTeam} {firstScore} - {secondScore} {secondTeam}",
+  "@playerSportsScore": {
+    "placeholders": {
+      "firstTeam": {
+        "type": "String"
+      },
+      "firstScore": {
+        "type": "String"
+      },
+      "secondScore": {
+        "type": "String"
+      },
+      "secondTeam": {
+        "type": "String"
+      }
+    }
+  },
   "sportsNoChannel": "No channel",
   "sportsEventChannel": "Event channel",
   "sportsWatch": "Watch",
