@@ -320,6 +320,8 @@ class ViewSettingsService extends ChangeNotifier {
   static const backMinimizesPlayerKey = 'm3ue_tv_back_minimizes_player';
   static const liveUpDownKeysKey = 'm3ue_tv_live_up_down_keys';
   static const prebufferLiveKey = 'm3ue_tv_prebuffer_live';
+  static const surroundSoundKey = 'm3ue_tv_surround_sound';
+  static const audioPassthroughKey = 'm3ue_tv_audio_passthrough';
   static const backgroundAudioKey = 'm3ue_tv_background_audio';
   static const androidHomeWatchNextKey = 'm3ue_tv_android_home_watch_next';
   static const androidHomeOnNowKey = 'm3ue_tv_android_home_on_now';
@@ -418,6 +420,8 @@ class ViewSettingsService extends ChangeNotifier {
     'hdr_enabled': (storageKey: hdrEnabledKey, accepts: _isBool),
     'deinterlace': (storageKey: deinterlaceKey, accepts: _isBool),
     'prebuffer_live': (storageKey: prebufferLiveKey, accepts: _isBool),
+    'surround_sound': (storageKey: surroundSoundKey, accepts: _isBool),
+    'audio_passthrough': (storageKey: audioPassthroughKey, accepts: _isBool),
     'show_playback_diagnostics': (
       storageKey: showPlaybackDiagnosticsKey,
       accepts: _isBool,
@@ -1114,6 +1118,33 @@ class ViewSettingsService extends ChangeNotifier {
     bool enabled,
   ) async {
     await _write(prebufferLiveKey, enabled);
+    notifyListeners();
+  }
+
+  /// Whether the macOS mpv player outputs up to 5.1 PCM over HDMI, for a
+  /// surround receiver, instead of the system's safe default layout. Defaults
+  /// off. Other platforms hide it.
+  Future<bool> surroundSound() async =>
+      (await _readResolved(surroundSoundKey) as bool?) ?? false;
+
+  bool get surroundSoundSync => (_cached(surroundSoundKey) as bool?) ?? false;
+
+  Future<void> setSurroundSound(bool enabled) async {
+    await _write(surroundSoundKey, enabled);
+    notifyListeners();
+  }
+
+  /// Whether, with [surroundSound] on, the macOS mpv player sends Dolby
+  /// Digital and DTS to the receiver undecoded. Defaults off: the receiver
+  /// then owns the volume, and not every HDMI output passes them through.
+  Future<bool> audioPassthrough() async =>
+      (await _readResolved(audioPassthroughKey) as bool?) ?? false;
+
+  bool get audioPassthroughSync =>
+      (_cached(audioPassthroughKey) as bool?) ?? false;
+
+  Future<void> setAudioPassthrough(bool enabled) async {
+    await _write(audioPassthroughKey, enabled);
     notifyListeners();
   }
 

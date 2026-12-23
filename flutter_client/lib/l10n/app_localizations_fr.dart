@@ -2290,6 +2290,21 @@ class AppLocalizationsFr extends AppLocalizations {
       'Atténue les lignes en peigne des chaînes entrelacées (comme 1080i et 576i). Utilise davantage le processeur.';
 
   @override
+  String get settingsSurroundSound => 'Son surround (HDMI 5.1)';
+
+  @override
+  String get settingsSurroundSoundHint =>
+      'Envoie jusqu\'à 5.1 canaux à un ampli surround connecté en HDMI. S\'applique à partir de la prochaine lecture.';
+
+  @override
+  String get settingsAudioPassthrough =>
+      'Transmission directe Dolby Digital et DTS';
+
+  @override
+  String get settingsAudioPassthroughHint =>
+      'Envoie le Dolby Digital et le DTS à l\'ampli sans les décoder. L\'ampli gère alors le volume, et les autres formats sont toujours lus en PCM. Désactivez-la si vous n\'entendez aucun son.';
+
+  @override
   String get settingsHideOverlayOnStart =>
       'Masquer l\'overlay du lecteur au démarrage';
 

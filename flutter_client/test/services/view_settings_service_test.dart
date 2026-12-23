@@ -165,6 +165,22 @@ void main() {
     );
 
     test(
+      'surround sound and passthrough default off and persist',
+      () async {
+        expect(service.surroundSoundSync, isFalse);
+        expect(await service.audioPassthrough(), isFalse);
+
+        await service.setSurroundSound(true);
+        await service.setAudioPassthrough(true);
+
+        final recreated = ViewSettingsService(memory: memory);
+        expect(recreated.surroundSoundSync, isTrue);
+        expect(await recreated.surroundSound(), isTrue);
+        expect(recreated.audioPassthroughSync, isTrue);
+      },
+    );
+
+    test(
       'deinterlace defaults off and persists, sync getter included',
       () async {
         expect(service.deinterlaceSync, isFalse);

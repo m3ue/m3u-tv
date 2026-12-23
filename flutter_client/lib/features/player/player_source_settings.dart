@@ -13,11 +13,15 @@ PlaybackSource applyPlayerSourceSettings(
   ViewSettingsService? settings, {
   bool? hdrEnabled,
 }) {
+  final surroundSound = settings?.surroundSoundSync ?? false;
   return source.copyWith(
     hdrEnabled: hdrEnabled ?? settings?.hdrEnabledSync ?? true,
     matchDisplayRefreshRate: settings?.matchRefreshRateSync ?? false,
     deinterlace: settings?.deinterlaceSync ?? false,
     prebufferLive: settings?.prebufferLiveSync ?? false,
+    surroundSound: surroundSound,
+    audioPassthrough:
+        surroundSound && (settings?.audioPassthroughSync ?? false),
     preferMpv:
         !source.isLive && settings?.vodPlayerSync == VodPlayerPreference.mpv,
   );
