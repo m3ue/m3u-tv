@@ -93,6 +93,8 @@
   "multiviewMakeFeatured": "Make Featured",
   "multiviewPictureInPicture": "Picture-in-Picture",
   "multiviewBackToGrid": "Back to Grid",
+  "multiviewMute": "Mute",
+  "multiviewUnmute": "Unmute",
   "multiviewRemove": "Remove from Multiview",
   "multiviewRetry": "Couldn't play - select to retry",
   "multiviewManageTitle": "Manage Multiview",

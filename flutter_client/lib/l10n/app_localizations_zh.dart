@@ -190,6 +190,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get multiviewBackToGrid => '返回网格';
 
   @override
+  String get multiviewMute => '静音';
+
+  @override
+  String get multiviewUnmute => '取消静音';
+
+  @override
   String get multiviewRemove => '从多画面移除';
 
   @override

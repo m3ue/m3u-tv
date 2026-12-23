@@ -198,6 +198,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get multiviewBackToGrid => 'Zurück zum Raster';
 
   @override
+  String get multiviewMute => 'Stummschalten';
+
+  @override
+  String get multiviewUnmute => 'Ton einschalten';
+
+  @override
   String get multiviewRemove => 'Aus Multiview entfernen';
 
   @override

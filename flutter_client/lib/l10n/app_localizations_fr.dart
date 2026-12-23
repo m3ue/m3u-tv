@@ -198,6 +198,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get multiviewBackToGrid => 'Retour à la grille';
 
   @override
+  String get multiviewMute => 'Couper le son';
+
+  @override
+  String get multiviewUnmute => 'Réactiver le son';
+
+  @override
   String get multiviewRemove => 'Retirer de Multivue';
 
   @override

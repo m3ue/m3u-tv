@@ -443,6 +443,18 @@ abstract class AppLocalizations {
   /// **'Back to Grid'**
   String get multiviewBackToGrid;
 
+  /// No description provided for @multiviewMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get multiviewMute;
+
+  /// No description provided for @multiviewUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get multiviewUnmute;
+
   /// No description provided for @multiviewRemove.
   ///
   /// In en, this message translates to:

@@ -26,6 +26,7 @@ void main() {
   Future<void> pumpMultiview(
     WidgetTester tester, {
     required List<Channel> channels,
+    List<MethodCall>? calls,
   }) async {
     const methodChannel = MethodChannel('m3u_tv/desktop_libmpv');
     const eventChannel = EventChannel('m3u_tv/desktop_libmpv/events');
@@ -48,6 +49,7 @@ void main() {
         ),
       )
       ..setMockMethodCallHandler(methodChannel, (call) async {
+        calls?.add(call);
         if (call.method == 'load') {
           return <String, Object?>{'ok': true, 'handle': 1};
         }
@@ -214,6 +216,55 @@ void main() {
 
       await waitForChromeToHide(tester);
       expect(opacityOf(tester, 'Multiview'), 0);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    skip: !Platform.isLinux,
+  );
+
+  testWidgets(
+    'the tile menu mutes and unmutes the whole grid',
+    (tester) async {
+      final calls = <MethodCall>[];
+      await pumpMultiview(
+        tester,
+        channels: const [channelOne, channelTwo],
+        calls: calls,
+      );
+      await tester.pump();
+
+      List<double> volumes() => [
+        for (final call in calls)
+          if (call.method == 'setVolume')
+            ((call.arguments as Map)['volume'] as num).toDouble(),
+      ];
+
+      expect(volumes(), contains(100));
+
+      Future<void> pickFromTileMenu(String label) async {
+        calls.clear();
+        await tester.longPress(find.text('Channel One'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      await pickFromTileMenu('Mute');
+      expect(volumes(), isNotEmpty);
+      expect(volumes(), everyElement(0));
+      expect(find.byIcon(Icons.volume_up), findsNothing);
+
+      // Focus moving to another tile doesn't bring the sound back.
+      calls.clear();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(volumes(), everyElement(0));
+
+      await pickFromTileMenu('Unmute');
+      expect(volumes(), contains(100));
+      expect(find.byIcon(Icons.volume_up), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();

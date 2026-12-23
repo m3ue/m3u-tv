@@ -197,6 +197,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get multiviewBackToGrid => 'Back to Grid';
 
   @override
+  String get multiviewMute => 'Mute';
+
+  @override
+  String get multiviewUnmute => 'Unmute';
+
+  @override
   String get multiviewRemove => 'Remove from Multiview';
 
   @override

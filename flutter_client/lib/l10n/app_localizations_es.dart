@@ -198,6 +198,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get multiviewBackToGrid => 'Volver a la cuadrícula';
 
   @override
+  String get multiviewMute => 'Silenciar';
+
+  @override
+  String get multiviewUnmute => 'Activar sonido';
+
+  @override
   String get multiviewRemove => 'Quitar de Multivista';
 
   @override

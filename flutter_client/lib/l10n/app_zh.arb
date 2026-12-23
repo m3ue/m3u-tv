@@ -92,6 +92,8 @@
   "multiviewMakeFeatured": "设为主画面",
   "multiviewPictureInPicture": "画中画",
   "multiviewBackToGrid": "返回网格",
+  "multiviewMute": "静音",
+  "multiviewUnmute": "取消静音",
   "multiviewRemove": "从多画面移除",
   "multiviewRetry": "播放失败，选择以重试",
   "multiviewManageTitle": "管理多画面",

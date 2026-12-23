@@ -92,6 +92,8 @@
   "multiviewMakeFeatured": "Hervorheben",
   "multiviewPictureInPicture": "Bild-in-Bild",
   "multiviewBackToGrid": "Zurück zum Raster",
+  "multiviewMute": "Stummschalten",
+  "multiviewUnmute": "Ton einschalten",
   "multiviewRemove": "Aus Multiview entfernen",
   "multiviewRetry": "Wiedergabe fehlgeschlagen - zum Wiederholen auswählen",
   "multiviewManageTitle": "Multiview verwalten",

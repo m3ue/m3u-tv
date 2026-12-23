@@ -92,6 +92,8 @@
   "multiviewMakeFeatured": "Mettre en avant",
   "multiviewPictureInPicture": "Image dans l'image",
   "multiviewBackToGrid": "Retour à la grille",
+  "multiviewMute": "Couper le son",
+  "multiviewUnmute": "Réactiver le son",
   "multiviewRemove": "Retirer de Multivue",
   "multiviewRetry": "Échec de la lecture - sélectionner pour réessayer",
   "multiviewManageTitle": "Gérer Multivue",
