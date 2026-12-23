@@ -56,7 +56,10 @@ Map<String, Object?> _game(
 /// An editor with four live games (one unscored) and one to come. Channel 1
 /// shows Chelsea's, channel 2 Arsenal's, and Liverpool's is on a channel
 /// this device doesn't have.
-Future<(XtreamService, List<String?>)> _editor() async {
+/// [fixtures], when set, replaces the games the editor answers with.
+Future<(XtreamService, List<String?>)> _editor({
+  List<Object?>? Function()? fixtures,
+}) async {
   final actions = <String?>[];
   final xtream = XtreamService(
     transport: (request) async {
@@ -87,13 +90,15 @@ Future<(XtreamService, List<String?>)> _editor() async {
           },
         },
         _ => {
-          'fixtures': [
-            _game('1', 'che', 'tot'),
-            _game('2', 'ars', 'eve'),
-            _game('3', 'liv', 'lee'),
-            _game('4', 'ars', 'ful', homeScore: null),
-            _game('5', 'ars', 'new', state: 'scheduled'),
-          ],
+          'fixtures':
+              fixtures?.call() ??
+              [
+                _game('1', 'che', 'tot'),
+                _game('2', 'ars', 'eve'),
+                _game('3', 'liv', 'lee'),
+                _game('4', 'ars', 'ful', homeScore: null),
+                _game('5', 'ars', 'new', state: 'scheduled'),
+              ],
         },
       };
     },
@@ -111,6 +116,8 @@ Future<(XtreamService, List<String?>)> _editor() async {
 void main() {
   late List<String?> actions;
   late LiveSportsScores scores;
+  // What the editor answers for the day; null is its usual games.
+  List<Object?>? answer;
 
   setUp(() async {
     final db = CatalogDatabase.memory();
@@ -124,7 +131,8 @@ void main() {
     final settings = SportsSettings();
     await settings.toggleFollow(_arsenal);
     final XtreamService xtream;
-    (xtream, actions) = await _editor();
+    answer = null;
+    (xtream, actions) = await _editor(fixtures: () => answer);
     scores = LiveSportsScores(
       service: SportsService(xtream),
       repository: repository,
@@ -186,5 +194,27 @@ void main() {
       actions.where((action) => action == 'get_sports_channels'),
       hasLength(1),
     );
+  });
+
+  test('keeps the score through an answer missing the game', () async {
+    scores.channelId = 1;
+    await scores.refresh();
+    expect(scores.current?.key, 'soccer/eng.1:1');
+
+    // The editor lists the day as empty while ESPN is unreachable
+    answer = const [];
+    await scores.refresh();
+    expect(scores.current?.key, 'soccer/eng.1:1');
+    expect(
+      scores.followed.map((game) => game.fixture.key),
+      ['soccer/eng.1:2'],
+    );
+
+    answer = [_game('1', 'che', 'tot', state: 'finished')];
+    await scores.refresh();
+    expect(scores.current, isNull);
+    expect(scores.followed.map((game) => game.fixture.key), [
+      'soccer/eng.1:2',
+    ]);
   });
 }

@@ -86,12 +86,13 @@ class LiveSportsScores extends ChangeNotifier {
     try {
       // Home's window, so the editor answers both from the same cache.
       final (:from, :to) = homeSportsWindow(clock.now());
-      final live = (await _service.fixtures(
+      final fixtures = await _service.fixtures(
         capability: capability,
         leagues: leagues,
         from: from,
         to: to,
-      )).where(_isScoredLive).toList();
+      );
+      final live = fixtures.where(_isScoredLive).toList();
       if (_stale(generation)) return;
       anyLive = live.isNotEmpty;
       final matchesFor = [
@@ -116,7 +117,7 @@ class LiveSportsScores extends ChangeNotifier {
         _matchesFor = matchesFor;
         _matchesFetchedAt = clock.now();
       }
-      _apply(live, channelId);
+      _apply(fixtures, live, channelId);
     } on Object catch (error) {
       // Keep the last scores; the next refresh tries again.
       debugPrint('[Sports] live scores refresh failed: $error');
@@ -137,8 +138,17 @@ class LiveSportsScores extends ChangeNotifier {
 
   bool _stale(int generation) => _disposed || generation != _generation;
 
-  void _apply(List<SportsFixture> live, int channelId) {
+  void _apply(
+    List<SportsFixture> fixtures,
+    List<SportsFixture> live,
+    int channelId,
+  ) {
     final followedKeys = _settings.followedTeamKeys;
+    // A game missing from the answer hasn't ended: the editor lists a day as
+    // empty while its provider is unreachable. Only its own finished or
+    // postponed state (or a channel change) takes a score away.
+    final listed = {for (final fixture in fixtures) fixture.key};
+    bool unlisted(SportsFixture fixture) => !listed.contains(fixture.key);
     bool onChannel(SportsFixture fixture) => (_matches[fixture.key] ?? const [])
         .any((match) => match.channel.id == channelId);
     final here = live.where(onChannel).toList()
@@ -149,7 +159,10 @@ class LiveSportsScores extends ChangeNotifier {
         );
         return byFollowed != 0 ? byFollowed : a.start.compareTo(b.start);
       });
-    final current = here.firstOrNull;
+    final previous = _current;
+    final current =
+        here.firstOrNull ??
+        (previous != null && unlisted(previous) ? previous : null);
     final followed = <FollowedLiveGame>[
       for (final fixture in live)
         if (fixture.key != current?.key &&
@@ -157,6 +170,8 @@ class LiveSportsScores extends ChangeNotifier {
             !onChannel(fixture))
           if ((_matches[fixture.key] ?? const []).firstOrNull case final match?)
             (fixture: fixture, channel: match.channel),
+      for (final game in _followed)
+        if (unlisted(game.fixture) && game.fixture.key != current?.key) game,
     ].take(maxFollowedGames).toList();
     _current = current;
     _followed = followed;
