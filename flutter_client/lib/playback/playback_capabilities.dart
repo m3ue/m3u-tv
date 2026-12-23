@@ -215,10 +215,13 @@ class PlaybackCapabilities {
     supportsMpegTs: true,
     supportsMp4: true,
     supportsAdvancedCodecs: false,
-    supportsAudioTrackSelection: false,
-    supportsSubtitleTrackSelection: false,
+    // Through M3U Web: HLS renditions, an MKV's audio tracks, the element's
+    // own tracks, and SRT or WebVTT files. Subtitles inside a container (an
+    // MKV's) aren't read.
+    supportsAudioTrackSelection: true,
+    supportsSubtitleTrackSelection: true,
     supportsEmbeddedSubtitles: false,
-    supportsExternalSubtitles: false,
+    supportsExternalSubtitles: true,
     supportsAdvancedSubtitleFormats: false,
     supportsPlaybackSpeed: true,
     supportsSeek: true,

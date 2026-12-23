@@ -24,6 +24,25 @@ external _JsAttached _attachKind(
 @JS()
 extension type _JsAttached._(JSObject _) implements JSObject {
   external void destroy();
+  external void setAudioTrack(String id);
+  external void setSubtitleTrack(String? id);
+}
+
+/// The stream's tracks and the picked ones, from M3U Web's `onTracks` (each
+/// call is the whole set). A null [subtitleId] is subtitles off.
+@JS()
+extension type _JsTracks._(JSObject _) implements JSObject {
+  external JSArray<_JsTrack> get audio;
+  external JSArray<_JsTrack> get subtitles;
+  external String? get audioId;
+  external String? get subtitleId;
+}
+
+@JS()
+extension type _JsTrack._(JSObject _) implements JSObject {
+  external String get id;
+  external String get label;
+  external String? get language;
 }
 
 @JS()
@@ -92,6 +111,11 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
   _JsAttached? _attached;
   _StreamDetails _details = const _StreamDetails();
 
+  /// The audio track M3U Web plays, and whether the picker turned audio off
+  /// (muted, see [setAudioTrack]).
+  String? _audioTrackId;
+  bool _audioOff = false;
+
   /// Pending while [load] waits for an MKV to open, so its first error
   /// fails the load (as [_pendingNativeLoad] does for a direct source).
   Completer<_JsPlaybackError?>? _pendingReady;
@@ -138,8 +162,17 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
         engine: null,
         source: source,
         position: source.startPosition,
+        audioTracks: const <PlaybackTrack>[],
+        subtitleTracks: const <PlaybackTrack>[],
+        selectedAudioTrackId: null,
+        selectedSubtitleTrackId: null,
+        isAudioTrackSelectionKnown: false,
+        isSubtitleTrackSelectionKnown: false,
       ),
     );
+    _audioTrackId = null;
+    _audioOff = false;
+    _video.muted = false;
 
     _teardownActivePlayer();
 
@@ -201,11 +234,26 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
     _emit(_state.copyWith(status: PlaybackStatus.stopped));
   }
 
+  /// A null [trackId] is the picker's "Audio off": the browser can't turn
+  /// a stream's audio off, so it mutes until a track is picked again.
   @override
-  Future<void> setAudioTrack(String? trackId) async {}
+  Future<void> setAudioTrack(String? trackId) async {
+    _audioOff = trackId == null;
+    _video.muted = _audioOff;
+    // M3U Web reports the switch through onTracks
+    if (trackId != null) _attached?.setAudioTrack(trackId);
+    _emit(
+      _state.copyWith(
+        selectedAudioTrackId: _audioOff ? null : _audioTrackId,
+        isAudioTrackSelectionKnown: _audioSelectionKnown,
+      ),
+    );
+  }
 
   @override
-  Future<void> setSubtitleTrack(String? trackId) async {}
+  Future<void> setSubtitleTrack(String? trackId) async {
+    _attached?.setSubtitleTrack(trackId);
+  }
 
   @override
   Future<void> setPlaybackSpeed(double speed) async {
@@ -358,6 +406,10 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
         if (generation != _generation) return;
         _details = _details.merge(details);
         _setEngine(_details.label);
+      }.toJS
+      ..['onTracks'] = (_JsTracks tracks) {
+        if (generation != _generation) return;
+        _emitTracks(tracks);
       }.toJS;
     try {
       _attached = _attachKind(
@@ -369,6 +421,14 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
           // M3U Web starts a live stream at its live edge, whatever this says
           // (a live source has no start position today).
           'startSeconds': source.startPosition.inMilliseconds / 1000,
+          'subtitles': <Map<String, Object?>>[
+            for (final subtitle in source.externalSubtitles)
+              <String, Object?>{
+                'url': subtitle.uri,
+                'label': subtitle.title,
+                'language': subtitle.language,
+              },
+          ],
         }.jsify()!,
         callbacks,
       );
@@ -455,6 +515,33 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
       message: message,
       code: code,
       recoverable: true,
+    );
+  }
+
+  /// Known only with a playing track or audio turned off: a known null
+  /// would tick "Disable" while the stream plays sound (tracks listed with
+  /// none enabled), where an unknown one falls back to the first track.
+  bool get _audioSelectionKnown => _audioOff || _audioTrackId != null;
+
+  void _emitTracks(_JsTracks tracks) {
+    List<PlaybackTrack> convert(JSArray<_JsTrack> list) => <PlaybackTrack>[
+      for (final track in list.toDart)
+        PlaybackTrack(
+          id: track.id,
+          label: track.label,
+          language: track.language,
+        ),
+    ];
+    _audioTrackId = tracks.audioId;
+    _emit(
+      _state.copyWith(
+        audioTracks: convert(tracks.audio),
+        subtitleTracks: convert(tracks.subtitles),
+        selectedAudioTrackId: _audioOff ? null : tracks.audioId,
+        selectedSubtitleTrackId: tracks.subtitleId,
+        isAudioTrackSelectionKnown: _audioSelectionKnown,
+        isSubtitleTrackSelectionKnown: true,
+      ),
     );
   }
 

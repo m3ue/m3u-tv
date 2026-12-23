@@ -24,8 +24,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-M3U_WEB_VERSION="0.2.0"
-M3U_WEB_SHA256="19c8468ca9e4de7ce2d03943382339039b54397f26624b5e6ab536bfa130cce5"
+M3U_WEB_VERSION="0.3.0"
+M3U_WEB_SHA256="08d02cbb1cb30e6c839db59d4c918e89853c90dc26eda4349698e7910046258b"
 
 locked_version() {
   awk -v pkg="  $1:" '$0 == pkg { found = 1 } found && /^    version:/ { gsub(/"/, "", $2); print $2; exit }' pubspec.lock
