@@ -243,7 +243,10 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
     // M3U Web reports the switch through onTracks
     if (trackId != null) _attached?.setAudioTrack(trackId);
     _emit(
-      _state.copyWith(selectedAudioTrackId: _audioOff ? null : _audioTrackId),
+      _state.copyWith(
+        selectedAudioTrackId: _audioOff ? null : _audioTrackId,
+        isAudioTrackSelectionKnown: _audioSelectionKnown,
+      ),
     );
   }
 
@@ -515,6 +518,11 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
     );
   }
 
+  /// Known only with a playing track or audio turned off: a known null
+  /// would tick "Disable" while the stream plays sound (tracks listed with
+  /// none enabled), where an unknown one falls back to the first track.
+  bool get _audioSelectionKnown => _audioOff || _audioTrackId != null;
+
   void _emitTracks(_JsTracks tracks) {
     List<PlaybackTrack> convert(JSArray<_JsTrack> list) => <PlaybackTrack>[
       for (final track in list.toDart)
@@ -531,7 +539,7 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
         subtitleTracks: convert(tracks.subtitles),
         selectedAudioTrackId: _audioOff ? null : tracks.audioId,
         selectedSubtitleTrackId: tracks.subtitleId,
-        isAudioTrackSelectionKnown: true,
+        isAudioTrackSelectionKnown: _audioSelectionKnown,
         isSubtitleTrackSelectionKnown: true,
       ),
     );
