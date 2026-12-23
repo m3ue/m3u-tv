@@ -504,6 +504,6 @@ See [../docs/release/platform-release-matrix.md](../docs/release/platform-releas
 
 | Tool | Version |
 |---|---|
-| Flutter SDK | 3.50.3 (pinned in `.github/workflows`) |
-| flutter-tvos | 1.13.2 (Flutter 3.50.2) |
+| Flutter SDK | 3.50.4 (pinned in `.github/workflows`) |
+| flutter-tvos | 1.13.2 (Flutter 3.50.2, the newest port so far) |
 | Dart | `^3.12.0` |

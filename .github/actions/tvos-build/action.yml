@@ -21,7 +21,9 @@ runs:
       # flutter-tvos is a companion CLI (github.com/fluttertv/flutter-tvos)
       # that provides the tvOS Flutter engine and build toolchain. It is
       # separate from the standard Flutter SDK. Keep its Flutter version in
-      # step with the subosito/flutter-action version in the workflows.
+      # step with the subosito/flutter-action version in the workflows once
+      # fluttertv publishes a port: it can trail stable by a patch or two
+      # (3.50.2 here while the workflows build 3.50.4).
       shell: bash
       run: |
         git clone --depth 1 --branch v3.50.2-tvos.1.13.2 \

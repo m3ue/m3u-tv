@@ -27,7 +27,10 @@ on:
 jobs:
   check-mpv-build-pins:
     name: Check pinned mpv-build/MPVKit assets
-    runs-on: macos-latest
+    # Linux, not macOS: the script needs only bash, curl and python3, and
+    # hosted macOS runners have left scheduled runs unacquired for capacity.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: flutter_client
