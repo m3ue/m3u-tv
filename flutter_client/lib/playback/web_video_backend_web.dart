@@ -332,6 +332,11 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
     _pendingReady = ready;
     _details = const _StreamDetails();
 
+    // An error M3U Web reports from inside attachKind (no HLS support at
+    // all) fails this load, like a failed MKV open: as an onError while
+    // load() runs, the orchestrator would drop its retry's repeat of it.
+    var attaching = true;
+    _JsPlaybackError? attachError;
     final callbacks = JSObject()
       ..['onReady'] = () {
         if (generation != _generation) return;
@@ -339,6 +344,10 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
       }.toJS
       ..['onError'] = (_JsPlaybackError error) {
         if (generation != _generation) return;
+        if (attaching) {
+          attachError ??= error;
+          return;
+        }
         if (ready != null && !ready.isCompleted) {
           ready.complete(error);
           return;
@@ -350,16 +359,26 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
         _details = _details.merge(details);
         _setEngine(_details.label);
       }.toJS;
-    _attached = _attachKind(
-      _kindName(kind),
-      _video,
-      <String, Object?>{
-        'url': uri.toString(),
-        'live': source.isLive,
-        'startSeconds': source.startPosition.inMilliseconds / 1000,
-      }.jsify()!,
-      callbacks,
-    );
+    try {
+      _attached = _attachKind(
+        _kindName(kind),
+        _video,
+        <String, Object?>{
+          'url': uri.toString(),
+          'live': source.isLive,
+          // M3U Web starts a live stream at its live edge, whatever this says
+          // (a live source has no start position today).
+          'startSeconds': source.startPosition.inMilliseconds / 1000,
+        }.jsify()!,
+        callbacks,
+      );
+    } finally {
+      attaching = false;
+    }
+    final failedToAttach = attachError;
+    if (failedToAttach != null) {
+      throw _loadFailure(failedToAttach, isMkv: isMkv);
+    }
 
     if (kind == WebStreamKind.native) await _awaitNativeLoad(generation);
     if (ready == null) return;
@@ -370,14 +389,21 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
       if (identical(_pendingReady, ready)) _pendingReady = null;
     }
     if (error != null && generation == _generation) {
-      final failure = _playbackError(error, isMkv: true, opening: true);
-      throw PlaybackException(
-        message: failure.message,
-        backend: PlaybackBackend.webVideo,
-        code: failure.code,
-        recoverable: true,
-      );
+      throw _loadFailure(error, isMkv: true);
     }
+  }
+
+  PlaybackException _loadFailure(
+    _JsPlaybackError error, {
+    required bool isMkv,
+  }) {
+    final failure = _playbackError(error, isMkv: isMkv, opening: true);
+    return PlaybackException(
+      message: failure.message,
+      backend: PlaybackBackend.webVideo,
+      code: failure.code,
+      recoverable: true,
+    );
   }
 
   /// Words M3U Web's error codes the way this backend always has.
@@ -416,6 +442,7 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
         "This browser can't play HLS streams.",
         'web_video_unsupported',
       ),
+      'hls' => ('HLS playback failed: $detail', 'hls_fatal_error'),
       'mpegts' => ('MPEG-TS playback failed: $detail', 'mpegts_error'),
       _ when isMkv => (
         'MKV playback failed: $detail',

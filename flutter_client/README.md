@@ -45,7 +45,7 @@ If a build fails with `Package product '<plugin>' requires minimum platform vers
 ### Web (experimental)
 
 ```bash
-scripts/fetch-web-assets.sh       # once, and again after bumping drift or sqlite3
+scripts/fetch-web-assets.sh       # once, and again after bumping drift, sqlite3 or M3U Web
 flutter run -d chrome --wasm      # add --release for realistic performance
 flutter build web --wasm
 ```
