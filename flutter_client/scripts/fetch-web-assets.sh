@@ -24,8 +24,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-M3U_WEB_VERSION="0.1.1"
-M3U_WEB_SHA256="04ec11ba7d378e5edc63c76a2d077d335bcbcfeb44d17b9e0fab5ea0b82f8cc7"
+M3U_WEB_VERSION="0.2.0"
+M3U_WEB_SHA256="19c8468ca9e4de7ce2d03943382339039b54397f26624b5e6ab536bfa130cce5"
 
 locked_version() {
   awk -v pkg="  $1:" '$0 == pkg { found = 1 } found && /^    version:/ { gsub(/"/, "", $2); print $2; exit }' pubspec.lock
@@ -87,7 +87,10 @@ verify_sha256 "$M3U_WEB_TARBALL" "$M3U_WEB_SHA256"
 # bundles before M3U Web: `flutter build web` copies all of web/, so it goes.
 rm -rf web/m3u-web web/js
 mkdir -p web/m3u-web
-tar -xzf "$M3U_WEB_TARBALL" -C web/m3u-web --strip-components=2 \
+# -m stamps the files with now: npm packs every file with the same fixed date
+# (1985), so the editor's Last-Modified wouldn't change between M3U Web
+# versions and browsers revalidating standalone.js would keep the old one.
+tar -xzmf "$M3U_WEB_TARBALL" -C web/m3u-web --strip-components=2 \
   --exclude='*.map' --exclude='package/dist/types' package/dist
 tar -xzf "$M3U_WEB_TARBALL" -O package/LICENSE > web/m3u-web/LICENSE
 rm -f "$M3U_WEB_TARBALL"
