@@ -153,6 +153,42 @@ void main() {
       await backend.dispose();
     });
 
+    test('load forwards the surround sound settings', () async {
+      setupMockEvents();
+      final loadCalls = <MethodCall>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(methodChannel, (call) async {
+            if (call.method == 'load') loadCalls.add(call);
+            return <String, Object?>{'ok': false, 'error': 'test'};
+          });
+
+      final backend = MacMpvNativeBackend();
+      for (final enabled in [true, false]) {
+        await expectLater(
+          backend.load(
+            PlaybackSource(
+              uri: 'https://editor.test/movie/u/p/1.mkv',
+              surroundSound: enabled,
+              audioPassthrough: enabled,
+            ),
+          ),
+          throwsA(isA<PlaybackException>()),
+        );
+      }
+
+      // Sent on every load, off included, so the core resets mpv's output.
+      final arguments = loadCalls
+          .map((call) => call.arguments as Map<Object?, Object?>)
+          .toList();
+      expect(arguments.map((args) => args['surroundSound']), [isTrue, isFalse]);
+      expect(arguments.map((args) => args['audioPassthrough']), [
+        isTrue,
+        isFalse,
+      ]);
+
+      await backend.dispose();
+    });
+
     test('seekWindow reads the buffered ranges from the native core', () async {
       setupMockEvents();
       final calls = <MethodCall>[];

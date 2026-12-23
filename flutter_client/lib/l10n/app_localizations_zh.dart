@@ -2185,6 +2185,20 @@ class AppLocalizationsZh extends AppLocalizations {
       '消除隔行扫描频道（如 1080i 和 576i）的梳状条纹。会占用更多 CPU。';
 
   @override
+  String get settingsSurroundSound => '环绕声（HDMI 5.1）';
+
+  @override
+  String get settingsSurroundSoundHint =>
+      '向通过 HDMI 连接的环绕声功放输出最多 5.1 声道。从下一次播放开始生效。';
+
+  @override
+  String get settingsAudioPassthrough => 'Dolby Digital 和 DTS 直通';
+
+  @override
+  String get settingsAudioPassthroughHint =>
+      '将 Dolby Digital 和 DTS 不经解码直接发送到功放。此时由功放控制音量，其他格式仍以 PCM 播放。如果没有声音，请关闭此选项。';
+
+  @override
   String get settingsHideOverlayOnStart => '开始播放时隐藏播放器叠加层';
 
   @override

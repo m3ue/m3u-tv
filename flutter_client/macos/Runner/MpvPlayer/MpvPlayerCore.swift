@@ -304,7 +304,9 @@ final class MpvPlayerCore {
     headers: [String: String]?,
     externalSubtitles: [(uri: String, title: String?, language: String?)] = [],
     deinterlace: Bool = false,
-    prebufferLive: Bool = false
+    prebufferLive: Bool = false,
+    surroundSound: Bool = false,
+    audioPassthrough: Bool = false
   ) {
     queue.async { [weak self] in
       guard let self, let handle = self.mpv else { return }
@@ -344,6 +346,13 @@ final class MpvPlayerCore {
       // The Deinterlace setting: `auto` filters only frames flagged interlaced. Set on
       // every load, since this handle persists across loads.
       mpv_set_option_string(handle, "deinterlace", deinterlace ? "auto" : "no")
+      // The Surround Sound setting: mpv's default `auto-safe` keeps a 5.1 mix at stereo
+      // on most HDMI outputs, so ask for 5.1 PCM and fall back to stereo. Passthrough
+      // sends AC-3 and DTS undecoded, the two formats macOS can hand to an HDMI receiver;
+      // E-AC-3 and TrueHD still decode to PCM. Set on every load, with mpv's defaults
+      // when off, since this handle persists across loads.
+      mpv_set_option_string(handle, "audio-channels", surroundSound ? "5.1,stereo" : "auto-safe")
+      mpv_set_option_string(handle, "audio-spdif", surroundSound && audioPassthrough ? "ac3,dts" : "")
       // A live stream arrives at 1x, so mpv's default of resuming a stall once 1 s is
       // buffered rides the live edge and stalls again on the next late segment. Resume
       // with 6 s buffered instead (Plezy d74d3dafe). The Buffer Live Streams setting
@@ -673,6 +682,8 @@ final class MpvPlayerCore {
       var type: String?
       var lang: String?
       var title: String?
+      var codec: String?
+      var channelCount: Int?
       for j in 0..<Int(map.pointee.num) {
         guard let key = map.pointee.keys?[j] else { continue }
         let keyName = String(cString: key)
@@ -694,20 +705,58 @@ final class MpvPlayerCore {
           if let valueNode, valueNode.format == MPV_FORMAT_STRING, let cstr = valueNode.u.string {
             title = String(cString: cstr)
           }
+        case "codec":
+          if let valueNode, valueNode.format == MPV_FORMAT_STRING, let cstr = valueNode.u.string {
+            codec = String(cString: cstr)
+          }
+        case "demux-channel-count":
+          if let valueNode, valueNode.format == MPV_FORMAT_INT64, valueNode.u.int64 > 0 {
+            channelCount = Int(valueNode.u.int64)
+          }
         default:
           break
         }
       }
 
       guard let id, let type, type == "audio" || type == "sub" else { continue }
+      var label = title ?? lang ?? "Track \(id)"
+      if type == "audio" {
+        let details = [Self.audioCodecName(codec), Self.channelLayoutName(channelCount)]
+          .compactMap { $0 }
+        if !details.isEmpty { label += " (\(details.joined(separator: " ")))" }
+      }
       tracks.append([
         "id": id,
         "type": type,
-        "label": title ?? lang ?? "Track \(id)",
+        "label": label,
         "language": lang as Any,
       ])
     }
     return tracks
+  }
+
+  /// Brand names for the codecs a receiver displays, so tracks that share a
+  /// language can be told apart in the audio picker.
+  private static func audioCodecName(_ codec: String?) -> String? {
+    switch codec {
+    case nil: return nil
+    case "ac3": return "Dolby Digital"
+    case "eac3": return "Dolby Digital Plus"
+    case "truehd": return "Dolby TrueHD"
+    case "dts": return "DTS"
+    case let other?: return other.uppercased()
+    }
+  }
+
+  private static func channelLayoutName(_ channels: Int?) -> String? {
+    switch channels {
+    case nil: return nil
+    case 1: return "Mono"
+    case 2: return "Stereo"
+    case 6: return "5.1"
+    case 8: return "7.1"
+    case let count?: return "\(count) ch"
+    }
   }
 
   private func command(_ handle: OpaquePointer, _ args: [String]) {

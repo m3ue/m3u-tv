@@ -55,6 +55,8 @@ class PlaybackSettingsPage extends StatelessWidget {
   // Deinterlacing is an mpv filter. Android plays through ExoPlayer, which
   // has no filter chain (mpv there is only a fallback), so hide it there.
   static final bool _showDeinterlaceToggle = !HostPlatform.isAndroid;
+  // Read by the macOS mpv core only.
+  static final bool _showSurroundSoundToggle = HostPlatform.isMacOS;
 
   // Phones and tablets only: a TV has nothing to keep playing behind.
   bool get _showBackgroundAudioToggle =>
@@ -89,6 +91,7 @@ class PlaybackSettingsPage extends StatelessWidget {
               showHdr: _showHdrToggle,
               showRefreshRate: _showRefreshRateToggle,
               showDeinterlace: _showDeinterlaceToggle,
+              showSurroundSound: _showSurroundSoundToggle,
               showBackgroundAudio: _showBackgroundAudioToggle,
               showBackMinimizes: _showBackMinimizesToggle,
               showLiveUpDownKeys: _showLiveUpDownKeys,
@@ -267,6 +270,7 @@ class PlayerSettingsGroup extends StatelessWidget {
     required this.showHdr,
     required this.showRefreshRate,
     required this.showDeinterlace,
+    this.showSurroundSound = false,
     this.showBackgroundAudio = false,
     this.showBackMinimizes = true,
     this.showLiveUpDownKeys = true,
@@ -278,6 +282,7 @@ class PlayerSettingsGroup extends StatelessWidget {
   final bool showHdr;
   final bool showRefreshRate;
   final bool showDeinterlace;
+  final bool showSurroundSound;
   final bool showBackgroundAudio;
   final bool showBackMinimizes;
   final bool showLiveUpDownKeys;
@@ -339,6 +344,24 @@ class PlayerSettingsGroup extends StatelessWidget {
             icon: Icons.reorder,
             value: service.deinterlaceSync,
             onChanged: service.setDeinterlace,
+          ),
+        if (showSurroundSound)
+          SettingsSwitchRow(
+            title: l.settingsSurroundSound,
+            locked: service.isEnforced(ViewSettingsService.surroundSoundKey),
+            subtitle: l.settingsSurroundSoundHint,
+            icon: Icons.surround_sound_outlined,
+            value: service.surroundSoundSync,
+            onChanged: service.setSurroundSound,
+          ),
+        if (showSurroundSound && service.surroundSoundSync)
+          SettingsSwitchRow(
+            title: l.settingsAudioPassthrough,
+            locked: service.isEnforced(ViewSettingsService.audioPassthroughKey),
+            subtitle: l.settingsAudioPassthroughHint,
+            icon: Icons.speaker_group_outlined,
+            value: service.audioPassthroughSync,
+            onChanged: service.setAudioPassthrough,
           ),
         SettingsSwitchRow(
           title: l.settingsHideOverlayOnStart,

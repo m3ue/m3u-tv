@@ -2286,6 +2286,20 @@ class AppLocalizationsEs extends AppLocalizations {
       'Suaviza las líneas de peine en los canales entrelazados (como 1080i y 576i). Usa más CPU.';
 
   @override
+  String get settingsSurroundSound => 'Sonido envolvente (HDMI 5.1)';
+
+  @override
+  String get settingsSurroundSoundHint =>
+      'Emite hasta 5.1 canales a un receptor envolvente conectado por HDMI. Se aplica a partir de la siguiente reproducción.';
+
+  @override
+  String get settingsAudioPassthrough => 'Paso directo de Dolby Digital y DTS';
+
+  @override
+  String get settingsAudioPassthroughHint =>
+      'Envía Dolby Digital y DTS al receptor sin decodificar. El receptor controla entonces el volumen y los demás formatos se siguen reproduciendo como PCM. Desactívalo si no oyes sonido.';
+
+  @override
   String get settingsHideOverlayOnStart =>
       'Ocultar la superposición del reproductor al iniciar';
 

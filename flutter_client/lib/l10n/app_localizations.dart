@@ -3893,6 +3893,30 @@ abstract class AppLocalizations {
   /// **'Smooth out the comb lines on interlaced channels (such as 1080i and 576i). Uses more CPU.'**
   String get settingsDeinterlaceHint;
 
+  /// No description provided for @settingsSurroundSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Surround sound (HDMI 5.1)'**
+  String get settingsSurroundSound;
+
+  /// No description provided for @settingsSurroundSoundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Output up to 5.1 channels for a surround receiver connected over HDMI. Applies from the next stream you play.'**
+  String get settingsSurroundSoundHint;
+
+  /// No description provided for @settingsAudioPassthrough.
+  ///
+  /// In en, this message translates to:
+  /// **'Dolby Digital and DTS passthrough'**
+  String get settingsAudioPassthrough;
+
+  /// No description provided for @settingsAudioPassthroughHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Dolby Digital and DTS to the receiver undecoded. The receiver then controls the volume, and other formats still play as PCM. Turn off if you hear no sound.'**
+  String get settingsAudioPassthroughHint;
+
   /// No description provided for @settingsHideOverlayOnStart.
   ///
   /// In en, this message translates to:

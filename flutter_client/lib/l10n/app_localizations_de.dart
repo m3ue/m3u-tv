@@ -2277,6 +2277,20 @@ class AppLocalizationsDe extends AppLocalizations {
       'Glättet die Kammlinien bei Interlaced-Sendern (z. B. 1080i und 576i). Benötigt mehr CPU-Leistung.';
 
   @override
+  String get settingsSurroundSound => 'Raumklang (HDMI 5.1)';
+
+  @override
+  String get settingsSurroundSoundHint =>
+      'Gibt bis zu 5.1 Kanäle an einen per HDMI angeschlossenen Surround-Receiver aus. Gilt ab dem nächsten Stream.';
+
+  @override
+  String get settingsAudioPassthrough => 'Dolby Digital- und DTS-Durchleitung';
+
+  @override
+  String get settingsAudioPassthroughHint =>
+      'Sendet Dolby Digital und DTS unverändert an den Receiver. Die Lautstärke regelt dann der Receiver, andere Formate werden weiterhin als PCM ausgegeben. Schalte es aus, wenn kein Ton zu hören ist.';
+
+  @override
   String get settingsHideOverlayOnStart =>
       'Player-Overlay beim Start ausblenden';
 

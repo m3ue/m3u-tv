@@ -32,4 +32,28 @@ void main() {
       expect(applyPlayerSourceSettings(live, settings).preferMpv, isFalse);
     });
   });
+
+  group('surround sound', () {
+    test('stays off by default', () {
+      final source = applyPlayerSourceSettings(vod, ViewSettingsService());
+      expect(source.surroundSound, isFalse);
+      expect(source.audioPassthrough, isFalse);
+    });
+
+    test('passthrough only applies with surround sound on', () async {
+      final settings = ViewSettingsService();
+      await settings.setAudioPassthrough(true);
+      expect(
+        applyPlayerSourceSettings(vod, settings).audioPassthrough,
+        isFalse,
+      );
+
+      await settings.setSurroundSound(true);
+      for (final source in [vod, catchup, live]) {
+        final applied = applyPlayerSourceSettings(source, settings);
+        expect(applied.surroundSound, isTrue);
+        expect(applied.audioPassthrough, isTrue);
+      }
+    });
+  });
 }
