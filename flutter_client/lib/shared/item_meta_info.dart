@@ -375,6 +375,7 @@ class MetadataChip extends StatelessWidget {
     var iconColor = colorScheme.onSurfaceVariant;
     var border = BorderSide(
       color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+      width: 1.5,
     );
     var radius = 8.0;
     var padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 5);
@@ -398,7 +399,10 @@ class MetadataChip extends StatelessWidget {
           _ratingGold.withValues(alpha: 0.14),
           colorScheme.surfaceContainerHighest,
         );
-        border = BorderSide(color: _ratingGold.withValues(alpha: 0.45));
+        border = BorderSide(
+          color: _ratingGold.withValues(alpha: 0.45),
+          width: 1.5,
+        );
         iconColor = _ratingGold;
         textStyle = baseStyle?.copyWith(fontWeight: FontWeight.w800);
       case MetaChipKind.year:
@@ -406,7 +410,7 @@ class MetadataChip extends StatelessWidget {
         foreground = colorScheme.onSurfaceVariant;
       case MetaChipKind.format:
         background = Colors.transparent;
-        border = BorderSide(color: colorScheme.outline);
+        border = BorderSide(color: colorScheme.outline, width: 1.5);
         radius = 4;
         padding = const EdgeInsets.symmetric(horizontal: 7, vertical: 5);
         foreground = colorScheme.onSurfaceVariant;
@@ -425,7 +429,10 @@ class MetadataChip extends StatelessWidget {
         );
       case MetaChipKind.recording:
         iconColor = _recordingRed;
-        border = BorderSide(color: _recordingRed.withValues(alpha: 0.5));
+        border = BorderSide(
+          color: _recordingRed.withValues(alpha: 0.5),
+          width: 1.5,
+        );
         textStyle = baseStyle?.copyWith(fontWeight: FontWeight.w700);
       case MetaChipKind.plain:
         // Callers passing their own icon (Sports) keep today's accent.

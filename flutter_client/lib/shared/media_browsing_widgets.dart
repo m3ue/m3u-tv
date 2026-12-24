@@ -2020,7 +2020,10 @@ class _EntryTileFace extends StatelessWidget {
             decoration: BoxDecoration(
               color: accent.withValues(alpha: 0.24),
               borderRadius: BorderRadius.circular(10 * scale),
-              border: Border.all(color: accent.withValues(alpha: 0.45)),
+              border: Border.all(
+                color: accent.withValues(alpha: 0.45),
+                width: 1.5,
+              ),
             ),
             child: SizedBox.square(
               dimension: badge,

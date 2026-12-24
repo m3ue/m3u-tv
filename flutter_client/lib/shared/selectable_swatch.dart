@@ -50,7 +50,7 @@ class SelectableSwatch extends StatelessWidget {
               color: selected
                   ? scheme.primary
                   : scheme.onSurface.withValues(alpha: 0.3),
-              width: selected ? 3 * scale : 1,
+              width: selected ? 3 * scale : 1.5,
             ),
           ),
           child: selected

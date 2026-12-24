@@ -113,7 +113,7 @@ ButtonStyle _ghostStyle(
     // state layer on top of it just reads as flicker.
     overlayColor: const WidgetStatePropertyAll(Colors.transparent),
     side: WidgetStatePropertyAll(
-      BorderSide(color: tint.withValues(alpha: borderAlpha)),
+      BorderSide(color: tint.withValues(alpha: borderAlpha), width: 1.5),
     ),
   );
 }

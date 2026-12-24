@@ -179,7 +179,10 @@ class _PalettePreview extends StatelessWidget {
       decoration: BoxDecoration(borderRadius: radius),
       foregroundDecoration: BoxDecoration(
         borderRadius: radius,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+          width: 1.5,
+        ),
       ),
       child: AppPaletteBackground(
         palette: palette,
@@ -250,6 +253,7 @@ class _PalettePreview extends StatelessWidget {
                           color: theme.colorScheme.onSurface.withValues(
                             alpha: 0.2,
                           ),
+                          width: 1.5,
                         ),
                       ),
                     ),
@@ -394,7 +398,7 @@ class _PaletteSwatch extends StatelessWidget {
             color: selected
                 ? palette.primary
                 : Colors.white.withValues(alpha: 0.08),
-            width: selected ? 2 : 1,
+            width: selected ? 2 : 1.5,
           ),
         ),
         child: AppPaletteBackground(
@@ -443,6 +447,7 @@ class _PaletteSwatch extends StatelessWidget {
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: Colors.white.withValues(alpha: 0.2),
+                            width: 1.5,
                           ),
                         ),
                       ),

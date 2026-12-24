@@ -88,7 +88,10 @@ class PlaybackDiagnosticsPanel extends StatelessWidget {
         padding: EdgeInsets.all((compact ? 8 : 14) * fontScale),
         decoration: BoxDecoration(
           color: Colors.black.withValues(alpha: 0.78),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.14),
+            width: 1.5,
+          ),
           borderRadius: BorderRadius.circular(compact ? 10 : 14),
           boxShadow: const <BoxShadow>[
             BoxShadow(

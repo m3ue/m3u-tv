@@ -698,7 +698,7 @@ class _MetaChip extends StatelessWidget {
         color: background ?? colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(4),
         border: background == null
-            ? Border.all(color: colorScheme.outlineVariant)
+            ? Border.all(color: colorScheme.outlineVariant, width: 1.5)
             : null,
       ),
       child: Text(
@@ -779,7 +779,7 @@ class _KeyHint extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: colorScheme.outline),
+            border: Border.all(color: colorScheme.outline, width: 1.5),
           ),
           child: Text(
             keyLabel,

@@ -875,7 +875,10 @@ class _ShowcaseCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: isLogo ? const Color(0xFF1C1D24) : null,
         borderRadius: BorderRadius.circular(_radius),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.12),
+          width: 1.5,
+        ),
         boxShadow: const [
           BoxShadow(
             color: Color(0x8C000000),

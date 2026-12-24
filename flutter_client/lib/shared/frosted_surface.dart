@@ -40,7 +40,10 @@ class FrostedSurface extends StatelessWidget {
           alpha: blur || tintAlpha >= 0.85 ? tintAlpha : 0.85,
         ),
         borderRadius: borderRadius,
-        border: Border.all(color: Colors.white.withValues(alpha: borderAlpha)),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: borderAlpha),
+          width: 1.5,
+        ),
       ),
       child: child,
     );
