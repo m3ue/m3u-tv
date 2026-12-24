@@ -2997,4 +2997,116 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeSpotlightMoreInfo => 'More info';
+
+  @override
+  String get subtitleStyleTitle => 'Subtitle style';
+
+  @override
+  String get settingsSubtitleStyleSubtitle =>
+      'Size, color, edge, background and position';
+
+  @override
+  String get subtitleStyleSize => 'Size';
+
+  @override
+  String get subtitleStyleTextColor => 'Text color';
+
+  @override
+  String get subtitleStyleTextOpacity => 'Text opacity';
+
+  @override
+  String get subtitleStyleWeight => 'Weight';
+
+  @override
+  String get subtitleStyleWeightRegular => 'Regular';
+
+  @override
+  String get subtitleStyleWeightBold => 'Bold';
+
+  @override
+  String get subtitleStyleEdge => 'Edge';
+
+  @override
+  String get subtitleStyleEdgeOutline => 'Outline';
+
+  @override
+  String get subtitleStyleEdgeShadow => 'Drop shadow';
+
+  @override
+  String get subtitleStyleEdgeNone => 'None';
+
+  @override
+  String get subtitleStyleBackground => 'Background';
+
+  @override
+  String get subtitleStyleBackgroundOff => 'Off';
+
+  @override
+  String get subtitleStyleBackgroundColor => 'Background color';
+
+  @override
+  String get subtitleStylePosition => 'Position';
+
+  @override
+  String get subtitleStylePositionDefault => 'Default';
+
+  @override
+  String get subtitleStyleColorWhite => 'White';
+
+  @override
+  String get subtitleStyleColorYellow => 'Yellow';
+
+  @override
+  String get subtitleStyleColorCyan => 'Cyan';
+
+  @override
+  String get subtitleStyleColorGreen => 'Green';
+
+  @override
+  String get subtitleStyleColorBlack => 'Black';
+
+  @override
+  String get subtitleStyleColorGray => 'Gray';
+
+  @override
+  String get subtitleStyleReset => 'Reset';
+
+  @override
+  String get subtitleStyleDone => 'Done';
+
+  @override
+  String get subtitleStyleHint =>
+      'For text subtitles. Styled subtitles (ASS) keep their own look and take only the size. Reset goes back to the player\'s own look.';
+
+  @override
+  String get subtitleStylePreviewSample =>
+      'This is how your subtitles will look.';
+
+  @override
+  String subtitleStylePercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String subtitleStylePositionRaised(int percent) {
+    return '+$percent%';
+  }
+
+  @override
+  String get subtitleStyleColorLightGray => 'Light gray';
+
+  @override
+  String get subtitleStyleColorDarkGray => 'Dark gray';
+
+  @override
+  String get subtitleStyleColorOrange => 'Orange';
+
+  @override
+  String get subtitleStyleColorRed => 'Red';
+
+  @override
+  String get subtitleStyleColorMagenta => 'Magenta';
+
+  @override
+  String get subtitleStyleColorBlue => 'Blue';
 }

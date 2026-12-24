@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:m3u_tv/navigation/nav_layout.dart';
 import 'package:m3u_tv/navigation/route_names.dart';
+import 'package:m3u_tv/playback/subtitle_style.dart';
 import 'package:m3u_tv/services/client_config.dart';
 import 'package:m3u_tv/services/home_screen_config.dart';
 import 'package:m3u_tv/services/persistent_store.dart';
@@ -319,6 +320,7 @@ class ViewSettingsService extends ChangeNotifier {
   static const hideOverlayOnStartKey = 'm3ue_tv_hide_overlay_on_start';
   static const backMinimizesPlayerKey = 'm3ue_tv_back_minimizes_player';
   static const liveUpDownKeysKey = 'm3ue_tv_live_up_down_keys';
+  static const subtitleStyleKey = 'm3ue_tv_subtitle_style';
   static const prebufferLiveKey = 'm3ue_tv_prebuffer_live';
   static const surroundSoundKey = 'm3ue_tv_surround_sound';
   static const audioPassthroughKey = 'm3ue_tv_audio_passthrough';
@@ -1084,6 +1086,28 @@ class ViewSettingsService extends ChangeNotifier {
   ) async {
     await _write(backMinimizesPlayerKey, enabled);
     notifyListeners();
+  }
+
+  /// The subtitle style picked in the player, or null for each backend's
+  /// own look (the default).
+  Future<SubtitleStyle?> subtitleStyle() async =>
+      SubtitleStyle.fromJson(await _read(subtitleStyleKey));
+
+  /// Synchronous access to the in-memory cached subtitle style.
+  SubtitleStyle? get subtitleStyleSync =>
+      SubtitleStyle.fromJson(_memory[subtitleStyleKey]);
+
+  /// Null goes back to each backend's own look.
+  Future<void> setSubtitleStyle(SubtitleStyle? style) async {
+    if (style == null) {
+      _memory.remove(subtitleStyleKey);
+      notifyListeners();
+      await store?.delete(subtitleStyleKey);
+      return;
+    }
+    _memory[subtitleStyleKey] = style.toJson();
+    notifyListeners();
+    await store?.write(subtitleStyleKey, style.toJson());
   }
 
   /// See [LiveUpDownKeys]. Defaults to [LiveUpDownKeys.showControls].

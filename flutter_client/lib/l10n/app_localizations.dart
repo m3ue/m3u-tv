@@ -5193,6 +5193,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More info'**
   String get homeSpotlightMoreInfo;
+
+  /// No description provided for @subtitleStyleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle style'**
+  String get subtitleStyleTitle;
+
+  /// No description provided for @settingsSubtitleStyleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Size, color, edge, background and position'**
+  String get settingsSubtitleStyleSubtitle;
+
+  /// No description provided for @subtitleStyleSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get subtitleStyleSize;
+
+  /// No description provided for @subtitleStyleTextColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Text color'**
+  String get subtitleStyleTextColor;
+
+  /// No description provided for @subtitleStyleTextOpacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Text opacity'**
+  String get subtitleStyleTextOpacity;
+
+  /// No description provided for @subtitleStyleWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get subtitleStyleWeight;
+
+  /// No description provided for @subtitleStyleWeightRegular.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular'**
+  String get subtitleStyleWeightRegular;
+
+  /// No description provided for @subtitleStyleWeightBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get subtitleStyleWeightBold;
+
+  /// No description provided for @subtitleStyleEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'Edge'**
+  String get subtitleStyleEdge;
+
+  /// No description provided for @subtitleStyleEdgeOutline.
+  ///
+  /// In en, this message translates to:
+  /// **'Outline'**
+  String get subtitleStyleEdgeOutline;
+
+  /// No description provided for @subtitleStyleEdgeShadow.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop shadow'**
+  String get subtitleStyleEdgeShadow;
+
+  /// No description provided for @subtitleStyleEdgeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get subtitleStyleEdgeNone;
+
+  /// No description provided for @subtitleStyleBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get subtitleStyleBackground;
+
+  /// No description provided for @subtitleStyleBackgroundOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get subtitleStyleBackgroundOff;
+
+  /// No description provided for @subtitleStyleBackgroundColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Background color'**
+  String get subtitleStyleBackgroundColor;
+
+  /// No description provided for @subtitleStylePosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
+  String get subtitleStylePosition;
+
+  /// No description provided for @subtitleStylePositionDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get subtitleStylePositionDefault;
+
+  /// No description provided for @subtitleStyleColorWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get subtitleStyleColorWhite;
+
+  /// No description provided for @subtitleStyleColorYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get subtitleStyleColorYellow;
+
+  /// No description provided for @subtitleStyleColorCyan.
+  ///
+  /// In en, this message translates to:
+  /// **'Cyan'**
+  String get subtitleStyleColorCyan;
+
+  /// No description provided for @subtitleStyleColorGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get subtitleStyleColorGreen;
+
+  /// No description provided for @subtitleStyleColorBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get subtitleStyleColorBlack;
+
+  /// No description provided for @subtitleStyleColorGray.
+  ///
+  /// In en, this message translates to:
+  /// **'Gray'**
+  String get subtitleStyleColorGray;
+
+  /// No description provided for @subtitleStyleReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get subtitleStyleReset;
+
+  /// No description provided for @subtitleStyleDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get subtitleStyleDone;
+
+  /// No description provided for @subtitleStyleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For text subtitles. Styled subtitles (ASS) keep their own look and take only the size. Reset goes back to the player\'s own look.'**
+  String get subtitleStyleHint;
+
+  /// No description provided for @subtitleStylePreviewSample.
+  ///
+  /// In en, this message translates to:
+  /// **'This is how your subtitles will look.'**
+  String get subtitleStylePreviewSample;
+
+  /// No description provided for @subtitleStylePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String subtitleStylePercent(int percent);
+
+  /// No description provided for @subtitleStylePositionRaised.
+  ///
+  /// In en, this message translates to:
+  /// **'+{percent}%'**
+  String subtitleStylePositionRaised(int percent);
+
+  /// No description provided for @subtitleStyleColorLightGray.
+  ///
+  /// In en, this message translates to:
+  /// **'Light gray'**
+  String get subtitleStyleColorLightGray;
+
+  /// No description provided for @subtitleStyleColorDarkGray.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark gray'**
+  String get subtitleStyleColorDarkGray;
+
+  /// No description provided for @subtitleStyleColorOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get subtitleStyleColorOrange;
+
+  /// No description provided for @subtitleStyleColorRed.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get subtitleStyleColorRed;
+
+  /// No description provided for @subtitleStyleColorMagenta.
+  ///
+  /// In en, this message translates to:
+  /// **'Magenta'**
+  String get subtitleStyleColorMagenta;
+
+  /// No description provided for @subtitleStyleColorBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get subtitleStyleColorBlue;
 }
 
 class _AppLocalizationsDelegate

@@ -75,6 +75,7 @@ class PlaybackControls extends StatelessWidget {
     this.subtitleSyncOffset,
     this.onAdjustAudioSync,
     this.onAdjustSubtitleSync,
+    this.onAdjustSubtitleStyle,
     this.volume = 1.0,
     this.onVolumeChanged,
     this.isFullscreen = false,
@@ -134,6 +135,7 @@ class PlaybackControls extends StatelessWidget {
   final Duration? subtitleSyncOffset;
   final VoidCallback? onAdjustAudioSync;
   final VoidCallback? onAdjustSubtitleSync;
+  final VoidCallback? onAdjustSubtitleStyle;
 
   /// App playback volume (0.0-1.0), independent of system volume. The
   /// slider only renders when [onVolumeChanged] is non-null -- the parent
@@ -510,6 +512,7 @@ class PlaybackControls extends StatelessWidget {
       subtitleSyncOffset: subtitleSyncOffset,
       onAdjustAudioSync: onAdjustAudioSync,
       onAdjustSubtitleSync: onAdjustSubtitleSync,
+      onAdjustSubtitleStyle: onAdjustSubtitleStyle,
     );
   }
 

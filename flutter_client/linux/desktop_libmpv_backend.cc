@@ -1223,6 +1223,33 @@ bool StringProperty(PlayerInstance* player, const char* name,
   return true;
 }
 
+// The mpv options the subtitle style sets (`SubtitleStyle.mpvOptionNames`
+// on the Dart side). setSubtitleStyle accepts only these.
+bool IsSubtitleStyleOption(const std::string& name) {
+  static const char* const kOptions[] = {
+      "sub-scale",         "sub-color",        "sub-bold",
+      "sub-outline-color", "sub-outline-size", "sub-shadow-offset",
+      "sub-shadow-color",  "sub-border-style", "sub-back-color",
+      "sub-margin-y",
+  };
+  for (const char* option : kOptions) {
+    if (name == option) return true;
+  }
+  return false;
+}
+
+// Sets one subtitle style option; an empty value puts back mpv's default.
+void SetSubtitleStyleOption(PlayerInstance* player, const std::string& name,
+                            std::string value) {
+  if (!IsSubtitleStyleOption(name)) return;
+  if (value.empty()) {
+    const std::string default_name = "option-info/" + name + "/default-value";
+    if (!StringProperty(player, default_name.c_str(), &value)) return;
+  }
+  const char* command[] = {"set", name.c_str(), value.c_str(), nullptr};
+  player->api->command(player->handle, command);
+}
+
 FlValue* VideoAspectRatioResult(PlayerInstance* player) {
   g_autoptr(FlValue) result = fl_value_new_map();
   fl_value_set_string_take(result, "ok", fl_value_new_bool(TRUE));
@@ -1927,6 +1954,18 @@ FlMethodResponse* Control(const gchar* method, FlValue* args) {
       const std::string seconds = FormatMillisecondsAsSeconds(IntArg(args, "milliseconds"));
       const char* command[] = {"set", property.c_str(), seconds.c_str(), nullptr};
       player->api->command(player->handle, command);
+    }
+  } else if (g_strcmp0(method, "setSubtitleStyle") == 0) {
+    FlValue* options = args == nullptr ? nullptr : fl_value_lookup_string(args, "options");
+    if (options != nullptr && fl_value_get_type(options) == FL_VALUE_TYPE_MAP) {
+      for (size_t i = 0; i < fl_value_get_length(options); ++i) {
+        FlValue* name = fl_value_get_map_key(options, i);
+        FlValue* value = fl_value_get_map_value(options, i);
+        if (fl_value_get_type(name) != FL_VALUE_TYPE_STRING) continue;
+        SetSubtitleStyleOption(
+            player, fl_value_get_string(name),
+            fl_value_get_type(value) == FL_VALUE_TYPE_STRING ? fl_value_get_string(value) : "");
+      }
     }
   } else if (g_strcmp0(method, "setVolume") == 0) {
     FlValue* value = args == nullptr ? nullptr : fl_value_lookup_string(args, "volume");

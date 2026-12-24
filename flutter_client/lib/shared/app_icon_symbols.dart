@@ -251,6 +251,11 @@ const Map<int, AppSymbol> appIconSymbols = {
     Symbols.filter_list_rounded,
     Symbols.filter_list_sharp,
   ), // filter_list
+  0xe2b3: AppSymbol(
+    Symbols.format_color_text,
+    Symbols.format_color_text_rounded,
+    Symbols.format_color_text_sharp,
+  ), // format_color_text
   0xe2be: AppSymbol(
     Symbols.format_size,
     Symbols.format_size_rounded,

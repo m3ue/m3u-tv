@@ -3039,4 +3039,116 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get homeSpotlightMoreInfo => 'Plus d\'infos';
+
+  @override
+  String get subtitleStyleTitle => 'Style des sous-titres';
+
+  @override
+  String get settingsSubtitleStyleSubtitle =>
+      'Taille, couleur, contour, arrière-plan et position';
+
+  @override
+  String get subtitleStyleSize => 'Taille';
+
+  @override
+  String get subtitleStyleTextColor => 'Couleur du texte';
+
+  @override
+  String get subtitleStyleTextOpacity => 'Opacité du texte';
+
+  @override
+  String get subtitleStyleWeight => 'Graisse';
+
+  @override
+  String get subtitleStyleWeightRegular => 'Normal';
+
+  @override
+  String get subtitleStyleWeightBold => 'Gras';
+
+  @override
+  String get subtitleStyleEdge => 'Contour';
+
+  @override
+  String get subtitleStyleEdgeOutline => 'Contour';
+
+  @override
+  String get subtitleStyleEdgeShadow => 'Ombre portée';
+
+  @override
+  String get subtitleStyleEdgeNone => 'Aucun';
+
+  @override
+  String get subtitleStyleBackground => 'Arrière-plan';
+
+  @override
+  String get subtitleStyleBackgroundOff => 'Désactivé';
+
+  @override
+  String get subtitleStyleBackgroundColor => 'Couleur de l\'arrière-plan';
+
+  @override
+  String get subtitleStylePosition => 'Position';
+
+  @override
+  String get subtitleStylePositionDefault => 'Par défaut';
+
+  @override
+  String get subtitleStyleColorWhite => 'Blanc';
+
+  @override
+  String get subtitleStyleColorYellow => 'Jaune';
+
+  @override
+  String get subtitleStyleColorCyan => 'Cyan';
+
+  @override
+  String get subtitleStyleColorGreen => 'Vert';
+
+  @override
+  String get subtitleStyleColorBlack => 'Noir';
+
+  @override
+  String get subtitleStyleColorGray => 'Gris';
+
+  @override
+  String get subtitleStyleReset => 'Réinitialiser';
+
+  @override
+  String get subtitleStyleDone => 'Terminé';
+
+  @override
+  String get subtitleStyleHint =>
+      'Pour les sous-titres texte. Les sous-titres stylisés (ASS) gardent leur propre apparence et ne prennent que la taille. Réinitialiser revient à l\'apparence du lecteur.';
+
+  @override
+  String get subtitleStylePreviewSample =>
+      'Voici à quoi ressembleront vos sous-titres.';
+
+  @override
+  String subtitleStylePercent(int percent) {
+    return '$percent %';
+  }
+
+  @override
+  String subtitleStylePositionRaised(int percent) {
+    return '+$percent %';
+  }
+
+  @override
+  String get subtitleStyleColorLightGray => 'Gris clair';
+
+  @override
+  String get subtitleStyleColorDarkGray => 'Gris foncé';
+
+  @override
+  String get subtitleStyleColorOrange => 'Orange';
+
+  @override
+  String get subtitleStyleColorRed => 'Rouge';
+
+  @override
+  String get subtitleStyleColorMagenta => 'Magenta';
+
+  @override
+  String get subtitleStyleColorBlue => 'Bleu';
 }

@@ -6,6 +6,7 @@ import 'dart:ui_web' as ui_web;
 import 'package:http/http.dart' as http;
 import 'package:m3u_tv/playback/playback_capabilities.dart';
 import 'package:m3u_tv/playback/player_adapter.dart';
+import 'package:m3u_tv/playback/subtitle_style.dart';
 import 'package:m3u_tv/playback/web_stream_kind.dart';
 import 'package:web/web.dart' as web;
 
@@ -78,7 +79,8 @@ extension type _JsStreamDetails._(JSObject _) implements JSObject {
 /// server redirects, so each load first probes the URL's `Content-Type`
 /// (reading only the response headers, then cancelling the body) before
 /// picking which of the playback paths above to use.
-class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
+class WebVideoBackend
+    implements PlayerAdapter, HtmlViewProvider, SubtitleStyleProvider {
   WebVideoBackend() : platformViewType = 'm3u_tv/web_video_view-$_nextViewId' {
     _nextViewId += 1;
     _video
@@ -253,6 +255,25 @@ class WebVideoBackend implements PlayerAdapter, HtmlViewProvider {
   @override
   Future<void> setSubtitleTrack(String? trackId) async {
     _attached?.setSubtitleTrack(trackId);
+  }
+
+  static const String _subtitleStyleElementId = 'm3u-tv-subtitle-style';
+
+  /// One stylesheet for the page: the browser draws the cues, and a `::cue`
+  /// rule is the only way to style them.
+  @override
+  Future<void> setSubtitleStyle(SubtitleStyle? style) async {
+    final existing = web.document.getElementById(_subtitleStyleElementId);
+    if (style == null) {
+      existing?.remove();
+      return;
+    }
+    final element =
+        (existing ??
+              (web.document.createElement('style')
+                ..id = _subtitleStyleElementId))
+          ..textContent = SubtitleStyle.cueCss(style);
+    if (existing == null) web.document.head?.append(element);
   }
 
   @override

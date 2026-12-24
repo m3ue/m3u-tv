@@ -2888,4 +2888,114 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get homeSpotlightMoreInfo => '更多信息';
+
+  @override
+  String get subtitleStyleTitle => '字幕样式';
+
+  @override
+  String get settingsSubtitleStyleSubtitle => '大小、颜色、边缘、背景和位置';
+
+  @override
+  String get subtitleStyleSize => '大小';
+
+  @override
+  String get subtitleStyleTextColor => '文字颜色';
+
+  @override
+  String get subtitleStyleTextOpacity => '文字不透明度';
+
+  @override
+  String get subtitleStyleWeight => '字重';
+
+  @override
+  String get subtitleStyleWeightRegular => '常规';
+
+  @override
+  String get subtitleStyleWeightBold => '粗体';
+
+  @override
+  String get subtitleStyleEdge => '边缘';
+
+  @override
+  String get subtitleStyleEdgeOutline => '描边';
+
+  @override
+  String get subtitleStyleEdgeShadow => '投影';
+
+  @override
+  String get subtitleStyleEdgeNone => '无';
+
+  @override
+  String get subtitleStyleBackground => '背景';
+
+  @override
+  String get subtitleStyleBackgroundOff => '关闭';
+
+  @override
+  String get subtitleStyleBackgroundColor => '背景颜色';
+
+  @override
+  String get subtitleStylePosition => '位置';
+
+  @override
+  String get subtitleStylePositionDefault => '默认';
+
+  @override
+  String get subtitleStyleColorWhite => '白色';
+
+  @override
+  String get subtitleStyleColorYellow => '黄色';
+
+  @override
+  String get subtitleStyleColorCyan => '青色';
+
+  @override
+  String get subtitleStyleColorGreen => '绿色';
+
+  @override
+  String get subtitleStyleColorBlack => '黑色';
+
+  @override
+  String get subtitleStyleColorGray => '灰色';
+
+  @override
+  String get subtitleStyleReset => '重置';
+
+  @override
+  String get subtitleStyleDone => '完成';
+
+  @override
+  String get subtitleStyleHint =>
+      '适用于文本字幕。带样式的字幕（ASS）保留其自身外观，仅应用大小。重置会恢复播放器自身的外观。';
+
+  @override
+  String get subtitleStylePreviewSample => '你的字幕将显示为这样。';
+
+  @override
+  String subtitleStylePercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String subtitleStylePositionRaised(int percent) {
+    return '+$percent%';
+  }
+
+  @override
+  String get subtitleStyleColorLightGray => '浅灰色';
+
+  @override
+  String get subtitleStyleColorDarkGray => '深灰色';
+
+  @override
+  String get subtitleStyleColorOrange => '橙色';
+
+  @override
+  String get subtitleStyleColorRed => '红色';
+
+  @override
+  String get subtitleStyleColorMagenta => '洋红色';
+
+  @override
+  String get subtitleStyleColorBlue => '蓝色';
 }

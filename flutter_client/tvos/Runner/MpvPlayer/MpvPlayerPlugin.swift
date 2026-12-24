@@ -120,6 +120,13 @@ final class MpvPlayerPlugin: NSObject, FlutterStreamHandler, MpvPlayerCoreDelega
       let milliseconds = (args["milliseconds"] as? NSNumber)?.intValue ?? 0
       core(for: viewId)?.setSyncOffset(property, seconds: Double(milliseconds) / 1000)
       result(nil)
+    case "setSubtitleStyle":
+      var options: [String: String?] = [:]
+      for (name, value) in args["options"] as? [String: Any] ?? [:] {
+        options[name] = value as? String
+      }
+      core(for: viewId)?.setSubtitleStyle(options)
+      result(nil)
     case "setAllowDisplayModeChanges":
       core(for: viewId)?.setAllowDisplayModeChanges(args["allowed"] as? Bool ?? true)
       result(nil)

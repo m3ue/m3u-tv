@@ -578,6 +578,10 @@ class _FakeAndroidMedia3Host implements AndroidMedia3Host {
   }) async => commands.add('setSyncOffset:$property:$milliseconds');
 
   @override
+  Future<void> setSubtitleStyle(Map<String, Object?>? style) async =>
+      commands.add('setSubtitleStyle:$style');
+
+  @override
   Future<void> setVolume(double volume) async =>
       commands.add('setVolume:$volume');
 

@@ -9,6 +9,7 @@ import 'package:m3u_tv/playback/decoder_failure.dart';
 import 'package:m3u_tv/playback/playback_capabilities.dart';
 import 'package:m3u_tv/playback/player_adapter.dart';
 import 'package:m3u_tv/playback/stream_probe_failure.dart';
+import 'package:m3u_tv/playback/subtitle_style.dart';
 import 'package:m3u_tv/transcoding/transcoding.dart';
 
 abstract class PlaybackTranscodeGateway {
@@ -260,6 +261,42 @@ class PlaybackOrchestrator {
     if (_subtitleDelay != Duration.zero) {
       unawaited(provider.setSubtitleDelay(_subtitleDelay).catchError(report));
     }
+  }
+
+  /// The subtitle style, applied to the active backend now and to every
+  /// backend that loads after it. Null puts back each backend's own look.
+  Future<void> setSubtitleStyle(SubtitleStyle? style) async {
+    // Null before any style is set: nothing to undo.
+    if (_subtitleStyleSet ? style == _subtitleStyle : style == null) return;
+    _subtitleStyle = style;
+    _subtitleStyleSet = true;
+    final adapter = _activeAdapter;
+    if (adapter is SubtitleStyleProvider) {
+      await (adapter! as SubtitleStyleProvider).setSubtitleStyle(style);
+    }
+  }
+
+  SubtitleStyle? _subtitleStyle;
+
+  /// Until a style is set, a backend keeps its own look and gets no call.
+  bool _subtitleStyleSet = false;
+
+  void _applySubtitleStyleTo(PlayerAdapter adapter) {
+    if (!_subtitleStyleSet || adapter is! SubtitleStyleProvider) return;
+    unawaited(
+      (adapter as SubtitleStyleProvider)
+          .setSubtitleStyle(_subtitleStyle)
+          .catchError(
+            (Object error) =>
+                _diagnostics.add('subtitle-style:apply-failed:$error'),
+          ),
+    );
+  }
+
+  SubtitleStyleProvider? get activeSubtitleStyleProvider {
+    final adapter = _activeAdapter;
+    if (adapter is! SubtitleStyleProvider) return null;
+    return adapter! as SubtitleStyleProvider;
   }
 
   HdrToggleProvider? get activeHdrToggleProvider {
@@ -553,6 +590,7 @@ class PlaybackOrchestrator {
         await _loadWithDisplayModePolicy(adapter, source);
         _syncNativePlaneComposition();
         _applySyncOffsetsTo(adapter);
+        _applySubtitleStyleTo(adapter);
         break;
       } on PlaybackException catch (error) {
         var effectiveError = error;

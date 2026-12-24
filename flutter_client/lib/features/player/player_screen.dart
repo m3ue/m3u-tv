@@ -17,6 +17,7 @@ import 'package:m3u_tv/features/player/player_skip_prompts.dart';
 import 'package:m3u_tv/features/player/player_skip_segments.dart';
 import 'package:m3u_tv/features/player/player_source_settings.dart';
 import 'package:m3u_tv/features/player/player_sports_scores.dart';
+import 'package:m3u_tv/features/player/subtitle_style_panel.dart';
 import 'package:m3u_tv/features/player/sync_offset_bar.dart';
 import 'package:m3u_tv/features/player/up_next_overlay.dart';
 import 'package:m3u_tv/features/player/wakelock_controller.dart';
@@ -536,6 +537,8 @@ class _PlayerScreenState extends State<PlayerScreen>
     _sportsScores = widget.createSportsScores?.call()
       ?..addListener(_onSportsScoresChanged);
     _syncSportsScoresChannel();
+    widget.viewSettingsService?.addListener(_applySubtitleStyle);
+    _applySubtitleStyle();
     HardwareKeyboard.instance.addHandler(_handleTransportKey);
     if (HostPlatform.isAndroid || HostPlatform.isIOS) {
       _pipChannel.setMethodCallHandler(_handlePipChannelCall);
@@ -1076,6 +1079,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     _sportsScores
       ?..removeListener(_onSportsScoresChanged)
       ..dispose();
+    widget.viewSettingsService?.removeListener(_applySubtitleStyle);
     // A new session's player can mount before this one unmounts, so only
     // detach what is still ours.
     final backController = widget.backController;
@@ -1244,6 +1248,43 @@ class _PlayerScreenState extends State<PlayerScreen>
         _persistSyncOffsets();
         // Back to the OSD it was opened from, with focus on its controls
         // (the button that opened the bar was unmounted with the OSD).
+        if (!_disposed && mounted) _showOverlay();
+      }),
+    );
+  }
+
+  /// The saved style, applied now and on every change (the panel saves as
+  /// it goes, so the video shows each one). The orchestrator ignores a
+  /// style it already has.
+  void _applySubtitleStyle() {
+    final style = widget.viewSettingsService?.subtitleStyleSync;
+    unawaited(
+      widget.orchestrator
+          .setSubtitleStyle(style)
+          .catchError(
+            (Object error) => debugPrint('Subtitle style: set failed: $error'),
+          ),
+    );
+  }
+
+  bool get _supportsSubtitleStyle =>
+      widget.viewSettingsService != null &&
+      widget.orchestrator.activeSubtitleStyleProvider != null;
+
+  void _adjustSubtitleStyle() {
+    final settings = widget.viewSettingsService;
+    if (settings == null) return;
+    _handleTrackDialogVisibilityChanged(true);
+    // Same as the sync bar: the panel replaces the OSD, so the subtitles
+    // it changes stay in view.
+    if (_overlayVisible) setState(() => _overlayVisible = false);
+    unawaited(
+      showSubtitleStylePanel(
+        context,
+        initial: settings.subtitleStyleSync,
+        onChanged: (style) => unawaited(settings.setSubtitleStyle(style)),
+      ).whenComplete(() {
+        _handleTrackDialogVisibilityChanged(false);
         if (!_disposed && mounted) _showOverlay();
       }),
     );
@@ -3098,6 +3139,9 @@ class _PlayerScreenState extends State<PlayerScreen>
                                   : null,
                               onAdjustSubtitleSync: _supportsSyncOffsets
                                   ? () => _adjustSync(SyncOffsetKind.subtitle)
+                                  : null,
+                              onAdjustSubtitleStyle: _supportsSubtitleStyle
+                                  ? _adjustSubtitleStyle
                                   : null,
                               supportsHdrToggle: _supportsHdrToggle,
                               hdrEnabled: _hdrEnabled,

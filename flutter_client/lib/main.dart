@@ -157,6 +157,7 @@ Future<void> main([List<String> args = const []]) async {
     appState.viewSettingsService.hideOverlayOnStart(),
     appState.viewSettingsService.backMinimizesPlayer(),
     appState.viewSettingsService.liveUpDownKeys(),
+    appState.viewSettingsService.subtitleStyle(),
     appState.viewSettingsService.prebufferLive(),
     appState.viewSettingsService.backgroundAudio(),
     appState.viewSettingsService.vodPlayer(),

@@ -195,6 +195,15 @@ class MpvPlayerPlugin(
                 )
                 result.success(null)
             }
+            "setSubtitleStyle" -> {
+                val options = (args["options"] as? Map<*, *>)
+                    ?.entries
+                    ?.mapNotNull { (name, value) -> (name as? String)?.let { it to (value as? String) } }
+                    ?.toMap()
+                    .orEmpty()
+                core(viewId)?.setSubtitleStyle(options)
+                result.success(null)
+            }
             "dispose" -> {
                 val existing = core(viewId)
                 if (existing == null) {

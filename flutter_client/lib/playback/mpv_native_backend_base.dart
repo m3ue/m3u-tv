@@ -7,6 +7,7 @@ import 'package:m3u_tv/playback/mpv_native_event.dart';
 import 'package:m3u_tv/playback/mpv_seek_window.dart';
 import 'package:m3u_tv/playback/playback_capabilities.dart';
 import 'package:m3u_tv/playback/player_adapter.dart';
+import 'package:m3u_tv/playback/subtitle_style.dart';
 
 /// Shared load/play/pause/stop/dispose/event-reduction state machine for a
 /// native mpv `PlatformViewProvider` backend addressed by a Dart-generated
@@ -23,7 +24,8 @@ abstract class MpvNativeBackendBase
         SeekWindowProvider,
         DisplayModeController,
         RuntimeSubtitleProvider,
-        SyncOffsetProvider {
+        SyncOffsetProvider,
+        SubtitleStyleProvider {
   MpvNativeBackendBase({
     required this.viewId,
     required this._channel,
@@ -292,6 +294,12 @@ abstract class MpvNativeBackendBase
       'property': 'sub-delay',
       'milliseconds': delay.inMilliseconds,
     },
+  );
+
+  @override
+  Future<void> setSubtitleStyle(SubtitleStyle? style) => _invokeControl(
+    'setSubtitleStyle',
+    <String, Object?>{'options': SubtitleStyle.mpvOptions(style)},
   );
 
   /// Tears down the native mpv core without closing [onState]/[onError], so

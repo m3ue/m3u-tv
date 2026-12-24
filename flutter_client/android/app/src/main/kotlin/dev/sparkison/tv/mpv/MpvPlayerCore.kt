@@ -585,6 +585,28 @@ class MpvPlayerCore(
         setProperty(property, seconds.toString())
     }
 
+    /**
+     * The subtitle style, as mpv options by name (`SubtitleStyle.mpvOptions`
+     * on the Dart side). A null value puts back mpv's own default. Names
+     * outside [SUBTITLE_STYLE_OPTIONS] are ignored.
+     */
+    fun setSubtitleStyle(options: Map<String, String?>) {
+        scope.launch {
+            mutex.withLock {
+                val current = player ?: return@withLock
+                for ((name, value) in options) {
+                    if (name !in SUBTITLE_STYLE_OPTIONS) continue
+                    try {
+                        val resolved = value ?: current.getString("option-info/$name/default-value") ?: continue
+                        current.setProperty(name, resolved)
+                    } catch (_: Exception) {
+                        // One refused option must not stop the rest.
+                    }
+                }
+            }
+        }
+    }
+
     private fun setProperty(name: String, value: String) {
         scope.launch {
             mutex.withLock {
@@ -921,6 +943,19 @@ class MpvPlayerCore(
             "load-positioning",
             "load-commands",
             "load-context-menu",
+        )
+
+        private val SUBTITLE_STYLE_OPTIONS = setOf(
+            "sub-scale",
+            "sub-color",
+            "sub-bold",
+            "sub-outline-color",
+            "sub-outline-size",
+            "sub-shadow-offset",
+            "sub-shadow-color",
+            "sub-border-style",
+            "sub-back-color",
+            "sub-margin-y",
         )
 
         private const val TAG = "MpvPlayerCore"

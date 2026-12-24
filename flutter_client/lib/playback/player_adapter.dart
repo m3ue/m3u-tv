@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:m3u_tv/playback/playback_capabilities.dart';
+import 'package:m3u_tv/playback/subtitle_style.dart';
 
 abstract class PlayerAdapter {
   PlaybackCapabilities get capabilities;
@@ -114,6 +115,13 @@ abstract class HdrToggleProvider {
 abstract class SyncOffsetProvider {
   Future<void> setAudioDelay(Duration delay);
   Future<void> setSubtitleDelay(Duration delay);
+}
+
+/// A [PlayerAdapter] that draws text subtitles in a [SubtitleStyle], applied
+/// while playing. Null puts back the backend's own look.
+// ignore: one_member_abstracts
+abstract class SubtitleStyleProvider {
+  Future<void> setSubtitleStyle(SubtitleStyle? style);
 }
 
 /// A [PlayerAdapter] that can load a subtitle file during playback, without

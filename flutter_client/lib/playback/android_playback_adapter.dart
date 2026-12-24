@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'package:m3u_tv/playback/playback_capabilities.dart';
 import 'package:m3u_tv/playback/player_adapter.dart';
+import 'package:m3u_tv/playback/subtitle_style.dart';
 
 enum VideoCodec { h264, h265, av1, mpeg2, unknown }
 
@@ -56,7 +57,8 @@ class AndroidPlaybackAdapter
         PlatformViewProvider,
         MultiviewBackend,
         DisplayModeController,
-        SyncOffsetProvider {
+        SyncOffsetProvider,
+        SubtitleStyleProvider {
   AndroidPlaybackAdapter({
     required AndroidPlaybackProbe probe,
     this.playerId = defaultPlayerId,
@@ -275,6 +277,13 @@ class AndroidPlaybackAdapter
   }
 
   @override
+  Future<void> setSubtitleStyle(SubtitleStyle? style) async {
+    if (_activeBackend == PlaybackBackend.androidExoPlayer) {
+      await _media3Host.setSubtitleStyle(SubtitleStyle.media3Arguments(style));
+    }
+  }
+
+  @override
   Future<void> setPlaybackSpeed(double speed) async {
     if (!speed.isFinite || speed <= 0) {
       throw ArgumentError.value(
@@ -432,6 +441,9 @@ abstract class AndroidMedia3Host {
   });
   Future<void> setVolume(double volume);
 
+  /// [SubtitleStyle.media3Arguments]; null puts back the view's own style.
+  Future<void> setSubtitleStyle(Map<String, Object?>? style);
+
   /// See [DisplayModeController].
   Future<void> setAllowDisplayModeChanges(
     bool allowed,
@@ -580,6 +592,13 @@ class MethodChannelAndroidMedia3Host implements AndroidMedia3Host {
     'property': property,
     'milliseconds': milliseconds,
   });
+
+  @override
+  Future<void> setSubtitleStyle(Map<String, Object?>? style) =>
+      _method.invokeMethod<void>('setSubtitleStyle', <String, Object?>{
+        'playerId': playerId,
+        'style': style,
+      });
 
   @override
   Future<void> setVolume(double volume) =>

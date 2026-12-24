@@ -3,6 +3,8 @@ package dev.sparkison.tv
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
 import android.media.MediaFormat
 import android.net.Uri
 import android.os.Handler
@@ -38,6 +40,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener
 import androidx.media3.session.MediaSession
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -89,6 +92,10 @@ class Media3PlaybackPlugin(
     private val states = mutableMapOf<String, PlayerState>()
     private val surfaceViews = mutableMapOf<String, SurfaceView>()
     private val subtitleViews = mutableMapOf<String, SubtitleView>()
+
+    // `SubtitleStyle.media3Arguments` on the Dart side, kept so a view
+    // attached later (a relayout under a live player) takes it too.
+    private val subtitleStyles = mutableMapOf<String, Map<*, *>>()
     private val posterOverlays = mutableMapOf<String, PosterOverlay>()
     private val posterScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -142,6 +149,7 @@ class Media3PlaybackPlugin(
     fun attachSubtitleView(playerId: String, viewContext: Context): SubtitleView {
         val subtitleView = SubtitleView(viewContext)
         subtitleViews[playerId] = subtitleView
+        subtitleStyles[playerId]?.let { applySubtitleStyle(subtitleView, it) }
         pushCurrentCues(playerId, subtitleView)
         return subtitleView
     }
@@ -168,6 +176,47 @@ class Media3PlaybackPlugin(
         if (posterOverlays[playerId]?.view === view) {
             posterOverlays.remove(playerId)
         }
+    }
+
+    private fun setSubtitleStyle(playerId: String, style: Map<*, *>?) {
+        if (style == null) subtitleStyles.remove(playerId) else subtitleStyles[playerId] = style
+        subtitleViews[playerId]?.let { applySubtitleStyle(it, style) }
+    }
+
+    /**
+     * Null puts back the view's own style (white on black, and the stream's
+     * own cue styling). A picked style overrides the stream's, or a colored
+     * caption track would ignore it.
+     */
+    private fun applySubtitleStyle(view: SubtitleView, style: Map<*, *>?) {
+        if (style == null) {
+            view.setStyle(CaptionStyleCompat.DEFAULT)
+            view.setApplyEmbeddedStyles(true)
+            view.setApplyEmbeddedFontSizes(true)
+            view.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION)
+            view.setBottomPaddingFraction(SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION)
+            return
+        }
+        val edgeType = when (style["edgeType"]) {
+            "outline" -> CaptionStyleCompat.EDGE_TYPE_OUTLINE
+            "drop_shadow" -> CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
+            else -> CaptionStyleCompat.EDGE_TYPE_NONE
+        }
+        view.setStyle(
+            CaptionStyleCompat(
+                (style["foregroundColor"] as? Number)?.toInt() ?: Color.WHITE,
+                (style["backgroundColor"] as? Number)?.toInt() ?: Color.TRANSPARENT,
+                Color.TRANSPARENT,
+                edgeType,
+                Color.BLACK,
+                if (style["bold"] == true) Typeface.DEFAULT_BOLD else null,
+            ),
+        )
+        view.setApplyEmbeddedStyles(false)
+        val textScale = (style["textScale"] as? Number)?.toFloat() ?: 1f
+        view.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * textScale)
+        val position = (style["position"] as? Number)?.toFloat() ?: 0f
+        view.setBottomPaddingFraction(SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION + position / 100f)
     }
 
     /**
@@ -261,6 +310,10 @@ class Media3PlaybackPlugin(
                         "audio-delay" -> factory?.audioDelayUs?.set(delayUs)
                         "sub-delay" -> factory?.subtitleDelayUs?.set(delayUs)
                     }
+                    result.success(null)
+                }
+                "setSubtitleStyle" -> {
+                    setSubtitleStyle(playerId, call.argument<Map<*, *>>("style"))
                     result.success(null)
                 }
                 "setAllowDisplayModeChanges" -> {

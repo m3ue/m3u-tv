@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:m3u_tv/playback/mpv_seek_window.dart';
 import 'package:m3u_tv/playback/playback_capabilities.dart';
 import 'package:m3u_tv/playback/player_adapter.dart';
+import 'package:m3u_tv/playback/subtitle_style.dart';
 
 // One handle per loaded stream is already multiplexed over the single
 // method+event channel pair (see `linux/desktop_libmpv_backend.cc`'s
@@ -35,6 +36,7 @@ class DesktopLibmpvBackend
         HdrToggleProvider,
         RuntimeSubtitleProvider,
         SyncOffsetProvider,
+        SubtitleStyleProvider,
         SeekWindowProvider,
         MultiviewBackend,
         DisplayModeController {
@@ -348,6 +350,12 @@ class DesktopLibmpvBackend
       'property': 'sub-delay',
       'milliseconds': delay.inMilliseconds,
     },
+  );
+
+  @override
+  Future<void> setSubtitleStyle(SubtitleStyle? style) => _invokeControl(
+    'setSubtitleStyle',
+    <String, Object?>{'options': SubtitleStyle.mpvOptions(style)},
   );
 
   @override

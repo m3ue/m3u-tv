@@ -573,6 +573,33 @@ final class MpvPlayerCore {
     }
   }
 
+  private static let subtitleStyleOptions: Set<String> = [
+    "sub-scale", "sub-color", "sub-bold", "sub-outline-color", "sub-outline-size",
+    "sub-shadow-offset", "sub-shadow-color", "sub-border-style", "sub-back-color",
+    "sub-margin-y",
+  ]
+
+  /// The subtitle style, as mpv options by name (`SubtitleStyle.mpvOptions`
+  /// on the Dart side). A nil value puts back mpv's own default. Names
+  /// outside `subtitleStyleOptions` are ignored.
+  func setSubtitleStyle(_ options: [String: String?]) {
+    queue.async { [weak self] in
+      guard let self, let handle = self.mpv else { return }
+      for (name, value) in options where Self.subtitleStyleOptions.contains(name) {
+        guard let resolved = value ?? Self.defaultOptionValue(handle, name) else { continue }
+        mpv_set_property_string(handle, name, resolved)
+      }
+    }
+  }
+
+  private static func defaultOptionValue(_ handle: OpaquePointer, _ name: String) -> String? {
+    guard let raw = mpv_get_property_string(handle, "option-info/\(name)/default-value") else {
+      return nil
+    }
+    defer { mpv_free(raw) }
+    return String(cString: raw)
+  }
+
   /// `completion` fires only once `mpv_terminate_destroy` has actually
   /// finished -- that call blocks until mpv's internal render thread has
   /// stopped touching the `AVSampleBufferDisplayLayer` handed to it via

@@ -6,6 +6,7 @@ import 'package:m3u_tv/playback/desktop_libmpv_backend.dart';
 import 'package:m3u_tv/playback/playback_capabilities.dart';
 import 'package:m3u_tv/playback/playback_orchestrator.dart';
 import 'package:m3u_tv/playback/player_adapter.dart';
+import 'package:m3u_tv/playback/subtitle_style.dart';
 import 'package:m3u_tv/transcoding/transcoding.dart';
 
 void main() {
@@ -143,6 +144,87 @@ void main() {
         );
 
         expect(orchestrator.activeSyncOffsetProvider, isNull);
+      });
+    });
+
+    group('subtitle style', () {
+      Future<void> settle() async {
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      const large = SubtitleStyle(size: 1.5);
+
+      test('leaves a backend alone until a style is set', () async {
+        final exoPlayer = _SubtitleStyleFakeAdapter(
+          capabilities: PlaybackCapabilities.androidExoPlayer,
+        );
+        final orchestrator = _orchestrator(
+          adapters: <PlaybackBackend, PlayerAdapter>{
+            PlaybackBackend.androidExoPlayer: exoPlayer,
+          },
+          transcodeGateway: _FakeTranscodeGateway(),
+        );
+
+        await orchestrator.setSubtitleStyle(null);
+        await orchestrator.open(_source(isLive: false));
+        await settle();
+
+        expect(exoPlayer.styles, isEmpty);
+        expect(orchestrator.activeSubtitleStyleProvider, same(exoPlayer));
+      });
+
+      test('applies a style set before loading, and each change after, '
+          'including a reset', () async {
+        final exoPlayer = _SubtitleStyleFakeAdapter(
+          capabilities: PlaybackCapabilities.androidExoPlayer,
+        );
+        final orchestrator = _orchestrator(
+          adapters: <PlaybackBackend, PlayerAdapter>{
+            PlaybackBackend.androidExoPlayer: exoPlayer,
+          },
+          transcodeGateway: _FakeTranscodeGateway(),
+        );
+
+        await orchestrator.setSubtitleStyle(large);
+        await orchestrator.open(_source(isLive: false));
+        await settle();
+        await orchestrator.setSubtitleStyle(large);
+        await orchestrator.setSubtitleStyle(null);
+
+        expect(exoPlayer.styles, [large, null]);
+      });
+
+      test('carries the style over to a fallback backend', () async {
+        final exoPlayer = _SubtitleStyleFakeAdapter(
+          capabilities: PlaybackCapabilities.androidExoPlayer,
+        );
+        final mpv = _SubtitleStyleFakeAdapter(
+          capabilities: PlaybackCapabilities.androidMpv,
+        );
+        final orchestrator = _orchestrator(
+          adapters: <PlaybackBackend, PlayerAdapter>{
+            PlaybackBackend.androidExoPlayer: exoPlayer,
+            PlaybackBackend.androidMpv: mpv,
+          },
+          transcodeGateway: _FakeTranscodeGateway(),
+        );
+
+        await orchestrator.open(_source(isLive: false));
+        await orchestrator.setSubtitleStyle(large);
+        exoPlayer.emitError(
+          const PlaybackError(
+            backend: PlaybackBackend.androidExoPlayer,
+            message: 'Repeated audio timestamp discontinuities',
+            code: 'AUDIO_TIMESTAMP_DISCONTINUITY',
+            recoverable: true,
+            position: Duration(minutes: 3),
+          ),
+        );
+        await settle();
+
+        expect(orchestrator.activeBackend, PlaybackBackend.androidMpv);
+        expect(mpv.styles, [large]);
       });
     });
 
@@ -1584,6 +1666,17 @@ class _SyncOffsetFakeAdapter extends _FakePlayerAdapter
   @override
   Future<void> setSubtitleDelay(Duration delay) async =>
       syncCommands.add('subtitle:${delay.inMilliseconds}');
+}
+
+class _SubtitleStyleFakeAdapter extends _FakePlayerAdapter
+    implements SubtitleStyleProvider {
+  _SubtitleStyleFakeAdapter({required super.capabilities});
+
+  final List<SubtitleStyle?> styles = <SubtitleStyle?>[];
+
+  @override
+  Future<void> setSubtitleStyle(SubtitleStyle? style) async =>
+      styles.add(style);
 }
 
 class _FakePlayerAdapter implements PlayerAdapter {

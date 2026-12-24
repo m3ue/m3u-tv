@@ -19,11 +19,13 @@ class SelectableChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.autofocus = false,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +37,7 @@ class SelectableChip extends StatelessWidget {
         : scheme.onSurfaceVariant;
     return DpadInkWell(
       onTap: onTap,
+      autofocus: autofocus,
       borderRadius: BorderRadius.circular(50),
       color: selected ? scheme.primaryContainer : scheme.surfaceContainerHigh,
       child: Padding(

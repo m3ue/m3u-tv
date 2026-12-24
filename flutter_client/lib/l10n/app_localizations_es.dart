@@ -3032,4 +3032,115 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get homeSpotlightMoreInfo => 'Más info';
+
+  @override
+  String get subtitleStyleTitle => 'Estilo de subtítulos';
+
+  @override
+  String get settingsSubtitleStyleSubtitle =>
+      'Tamaño, color, borde, fondo y posición';
+
+  @override
+  String get subtitleStyleSize => 'Tamaño';
+
+  @override
+  String get subtitleStyleTextColor => 'Color del texto';
+
+  @override
+  String get subtitleStyleTextOpacity => 'Opacidad del texto';
+
+  @override
+  String get subtitleStyleWeight => 'Grosor';
+
+  @override
+  String get subtitleStyleWeightRegular => 'Normal';
+
+  @override
+  String get subtitleStyleWeightBold => 'Negrita';
+
+  @override
+  String get subtitleStyleEdge => 'Borde';
+
+  @override
+  String get subtitleStyleEdgeOutline => 'Contorno';
+
+  @override
+  String get subtitleStyleEdgeShadow => 'Sombra';
+
+  @override
+  String get subtitleStyleEdgeNone => 'Ninguno';
+
+  @override
+  String get subtitleStyleBackground => 'Fondo';
+
+  @override
+  String get subtitleStyleBackgroundOff => 'No';
+
+  @override
+  String get subtitleStyleBackgroundColor => 'Color del fondo';
+
+  @override
+  String get subtitleStylePosition => 'Posición';
+
+  @override
+  String get subtitleStylePositionDefault => 'Predeterminada';
+
+  @override
+  String get subtitleStyleColorWhite => 'Blanco';
+
+  @override
+  String get subtitleStyleColorYellow => 'Amarillo';
+
+  @override
+  String get subtitleStyleColorCyan => 'Cian';
+
+  @override
+  String get subtitleStyleColorGreen => 'Verde';
+
+  @override
+  String get subtitleStyleColorBlack => 'Negro';
+
+  @override
+  String get subtitleStyleColorGray => 'Gris';
+
+  @override
+  String get subtitleStyleReset => 'Restablecer';
+
+  @override
+  String get subtitleStyleDone => 'Listo';
+
+  @override
+  String get subtitleStyleHint =>
+      'Para subtítulos de texto. Los subtítulos con estilo propio (ASS) conservan su aspecto y solo toman el tamaño. Restablecer vuelve al aspecto propio del reproductor.';
+
+  @override
+  String get subtitleStylePreviewSample => 'Así se verán tus subtítulos.';
+
+  @override
+  String subtitleStylePercent(int percent) {
+    return '$percent %';
+  }
+
+  @override
+  String subtitleStylePositionRaised(int percent) {
+    return '+$percent %';
+  }
+
+  @override
+  String get subtitleStyleColorLightGray => 'Gris claro';
+
+  @override
+  String get subtitleStyleColorDarkGray => 'Gris oscuro';
+
+  @override
+  String get subtitleStyleColorOrange => 'Naranja';
+
+  @override
+  String get subtitleStyleColorRed => 'Rojo';
+
+  @override
+  String get subtitleStyleColorMagenta => 'Magenta';
+
+  @override
+  String get subtitleStyleColorBlue => 'Azul';
 }

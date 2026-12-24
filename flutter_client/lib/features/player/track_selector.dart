@@ -32,6 +32,7 @@ class TrackSelector extends StatelessWidget {
     this.subtitleSyncOffset,
     this.onAdjustAudioSync,
     this.onAdjustSubtitleSync,
+    this.onAdjustSubtitleStyle,
     super.key,
   });
 
@@ -93,6 +94,10 @@ class TrackSelector extends StatelessWidget {
   /// subtitles, which hides the row and the long-press shortcut.
   final VoidCallback? onAdjustAudioSync;
   final VoidCallback? onAdjustSubtitleSync;
+
+  /// Open the subtitle style panel. Null when the playing backend can't
+  /// style subtitles, which hides the row.
+  final VoidCallback? onAdjustSubtitleStyle;
 
   bool get _showsSubtitleButton =>
       subtitleTracks.isNotEmpty || onSearchOnlineSubtitles != null;
@@ -224,6 +229,12 @@ class TrackSelector extends StatelessWidget {
               formatSyncOffset(l, subtitleSyncOffset ?? Duration.zero),
             ),
             action: onAdjustSubtitleSync!,
+          ),
+        if (onAdjustSubtitleStyle != null)
+          (
+            icon: Icons.format_color_text,
+            label: l.subtitleStyleTitle,
+            action: onAdjustSubtitleStyle!,
           ),
         if (onSearchOnlineSubtitles != null)
           (

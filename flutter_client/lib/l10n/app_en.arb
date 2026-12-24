@@ -1711,5 +1711,54 @@
   "carPlayNoFavorites": "No favorite channels yet",
   "carPlayNoFavoritesHint": "Favorite channels in M3U TV on your iPhone to see them here.",
   "carPlaySignInHint": "Open M3U TV on your iPhone to sign in.",
-  "homeSpotlightMoreInfo": "More info"
+  "homeSpotlightMoreInfo": "More info",
+  "subtitleStyleTitle": "Subtitle style",
+  "settingsSubtitleStyleSubtitle": "Size, color, edge, background and position",
+  "subtitleStyleSize": "Size",
+  "subtitleStyleTextColor": "Text color",
+  "subtitleStyleTextOpacity": "Text opacity",
+  "subtitleStyleWeight": "Weight",
+  "subtitleStyleWeightRegular": "Regular",
+  "subtitleStyleWeightBold": "Bold",
+  "subtitleStyleEdge": "Edge",
+  "subtitleStyleEdgeOutline": "Outline",
+  "subtitleStyleEdgeShadow": "Drop shadow",
+  "subtitleStyleEdgeNone": "None",
+  "subtitleStyleBackground": "Background",
+  "subtitleStyleBackgroundOff": "Off",
+  "subtitleStyleBackgroundColor": "Background color",
+  "subtitleStylePosition": "Position",
+  "subtitleStylePositionDefault": "Default",
+  "subtitleStyleColorWhite": "White",
+  "subtitleStyleColorYellow": "Yellow",
+  "subtitleStyleColorCyan": "Cyan",
+  "subtitleStyleColorGreen": "Green",
+  "subtitleStyleColorBlack": "Black",
+  "subtitleStyleColorGray": "Gray",
+  "subtitleStyleReset": "Reset",
+  "subtitleStyleDone": "Done",
+  "subtitleStyleHint": "For text subtitles. Styled subtitles (ASS) keep their own look and take only the size. Reset goes back to the player's own look.",
+  "subtitleStylePreviewSample": "This is how your subtitles will look.",
+  "subtitleStylePercent": "{percent}%",
+  "@subtitleStylePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "subtitleStylePositionRaised": "+{percent}%",
+  "@subtitleStylePositionRaised": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "subtitleStyleColorLightGray": "Light gray",
+  "subtitleStyleColorDarkGray": "Dark gray",
+  "subtitleStyleColorOrange": "Orange",
+  "subtitleStyleColorRed": "Red",
+  "subtitleStyleColorMagenta": "Magenta",
+  "subtitleStyleColorBlue": "Blue"
 }

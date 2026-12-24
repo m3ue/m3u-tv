@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:m3u_tv/features/player/subtitle_style_panel.dart';
 import 'package:m3u_tv/features/settings/settings_ui.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/services/comskip_settings.dart';
@@ -382,6 +383,20 @@ class PlayerSettingsGroup extends StatelessWidget {
             value: service.backMinimizesPlayerSync,
             onChanged: service.setBackMinimizesPlayer,
           ),
+        SettingsRow(
+          title: l.subtitleStyleTitle,
+          subtitle: l.settingsSubtitleStyleSubtitle,
+          icon: Icons.format_color_text,
+          trailing: const SettingsChevron(),
+          onTap: () => unawaited(
+            showSubtitleStylePanel(
+              context,
+              initial: service.subtitleStyleSync,
+              onChanged: (style) => unawaited(service.setSubtitleStyle(style)),
+              showPreview: true,
+            ),
+          ),
+        ),
         if (showLiveUpDownKeys)
           SettingsRow(
             title: l.settingsLiveUpDownKeys,
