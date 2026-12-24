@@ -1957,8 +1957,8 @@ void Control(const std::string& method, const flutter::EncodableMap* args) {
   } else if (method == "setSubtitleStyle") {
     const flutter::EncodableMap* options = nullptr;
     if (args != nullptr) {
-      auto it = args->find(flutter::EncodableValue("options"));
-      if (it != args->end()) options = std::get_if<flutter::EncodableMap>(&it->second);
+      auto options_it = args->find(flutter::EncodableValue("options"));
+      if (options_it != args->end()) options = std::get_if<flutter::EncodableMap>(&options_it->second);
     }
     if (options != nullptr) {
       for (const auto& [name, value] : *options) {
