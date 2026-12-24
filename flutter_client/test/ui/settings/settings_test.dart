@@ -754,6 +754,66 @@ void main() {
       expect(find.text('Enter your server URL first'), findsOneWidget);
     });
 
+    testWidgets('an empty redirect response shows a pairing error', (
+      tester,
+    ) async {
+      final notifier = AuthNotifier(
+        xtreamService: XtreamService(transport: _FakeTransport({}).call),
+        secureStorage: InMemorySecureStorage(),
+      );
+      final pairingService = DevicePairingService(
+        transport: (_) async =>
+            const DevicePairingResponse(308, <String, Object?>{}),
+      );
+      addTearDown(pairingService.dispose);
+      await tester.pumpWidget(
+        _settingsApp(notifier, devicePairingService: pairingService),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField).at(0), 'iptv.example');
+      await tester.tap(find.text('Pair with code'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Pairing failed or the code expired. Please try again.'),
+        findsOneWidget,
+      );
+      expect(find.text('Pairing code:'), findsNothing);
+      expect(find.text('Waiting for approval…'), findsNothing);
+    });
+
+    testWidgets('connecting does not display a blank pairing code', (
+      tester,
+    ) async {
+      final notifier = AuthNotifier(
+        xtreamService: XtreamService(transport: _FakeTransport({}).call),
+        secureStorage: InMemorySecureStorage(),
+      );
+      final response = Completer<DevicePairingResponse>();
+      final pairingService = DevicePairingService(
+        transport: (_) => response.future,
+      );
+      addTearDown(pairingService.dispose);
+      await tester.pumpWidget(
+        _settingsApp(notifier, devicePairingService: pairingService),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField).at(0), 'iptv.example');
+      await tester.tap(find.text('Pair with code'));
+      await tester.pump();
+
+      expect(find.text('Pairing code:'), findsNothing);
+      expect(find.text('Waiting for approval…'), findsNothing);
+
+      await tester.tap(find.text('Cancel'));
+      response.complete(const DevicePairingResponse(200, <String, Object?>{}));
+      await tester.pumpAndSettle();
+
+      expect(pairingService.status, DevicePairingStatus.idle);
+    });
+
     testWidgets('shows the pairing code once pairing starts', (tester) async {
       final notifier = AuthNotifier(
         xtreamService: XtreamService(transport: _FakeTransport({}).call),

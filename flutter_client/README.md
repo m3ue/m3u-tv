@@ -10,6 +10,12 @@ flutter pub get
 flutter run
 ```
 
+Pairing accepts a server address without a scheme. It tries HTTPS first and
+uses HTTP if the HTTPS connection fails. An explicit `http://` or `https://`
+address uses that protocol. Pairing errors and invalid server responses show
+an error. A successful pairing saves the selected protocol for subsequent
+connections.
+
 ## Quality gates
 
 Run these from `flutter_client/` before every PR:
