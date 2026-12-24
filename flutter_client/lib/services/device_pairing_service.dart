@@ -61,8 +61,9 @@ typedef DevicePairingTransport =
 /// for the caller to persist via `AuthNotifier.connect()`. This service does
 /// no storage of its own.
 class DevicePairingService extends ChangeNotifier {
-  DevicePairingService({DevicePairingTransport? transport})
-    : _transport = transport;
+  DevicePairingService({DevicePairingTransport? transport, ApiClient? api})
+    : _transport = transport,
+      _apiInstance = api;
 
   final DevicePairingTransport? _transport;
   ApiClient? _apiInstance;
@@ -75,6 +76,7 @@ class DevicePairingService extends ChangeNotifier {
   Timer? _pollTimer;
   Duration _pollInterval = const Duration(seconds: 5);
   DateTime? _codeExpiresAt;
+  String? _server;
   var _attempt = 0;
   var _disposed = false;
 
@@ -94,24 +96,32 @@ class DevicePairingService extends ChangeNotifier {
     _pollTimer?.cancel();
     _pollTimer = null;
     final attempt = ++_attempt;
-    final normalizedServer = normalizeServerUrl(server);
     _pending = null;
     _result = null;
     _paired = const <PairedPlaylist>[];
+    _server = null;
+    _codeExpiresAt = null;
     _status = DevicePairingStatus.pending;
     notifyListeners();
     try {
-      final data = await _post(normalizedServer, '/api/device/code', {});
+      final response = await _requestCode(server, attempt);
+      if (response == null) return;
       if (_disposed || attempt != _attempt) return;
+      final (normalizedServer, data) = response;
+      final userCode = _requiredText(data, 'user_code');
+      final deviceCode = _requiredText(data, 'device_code');
+      final verificationUri = _requiredText(data, 'verification_uri');
+      _validateServerUri(Uri.parse(verificationUri));
+      final interval = _duration(data, 'interval', 5);
+      final expiresIn = _duration(data, 'expires_in', 600);
+      _server = normalizedServer;
       _pending = DevicePairingPending(
-        userCode: '${data['user_code'] ?? ''}',
-        verificationUri: '${data['verification_uri'] ?? ''}',
-        deviceCode: '${data['device_code'] ?? ''}',
+        userCode: userCode,
+        verificationUri: verificationUri,
+        deviceCode: deviceCode,
       );
-      final interval = (data['interval'] as num?)?.toInt() ?? 5;
-      final expiresIn = (data['expires_in'] as num?)?.toInt() ?? 600;
-      _pollInterval = Duration(seconds: interval);
-      _codeExpiresAt = DateTime.now().add(Duration(seconds: expiresIn));
+      _pollInterval = interval;
+      _codeExpiresAt = DateTime.now().add(expiresIn);
       notifyListeners();
       _schedulePoll(attempt, normalizedServer);
     } on Object catch (_) {
@@ -126,6 +136,7 @@ class DevicePairingService extends ChangeNotifier {
     _pollTimer?.cancel();
     _pollTimer = null;
     _pending = null;
+    _server = null;
     _codeExpiresAt = null;
     _status = DevicePairingStatus.idle;
     if (!_disposed) notifyListeners();
@@ -151,7 +162,8 @@ class DevicePairingService extends ChangeNotifier {
   }
 
   @visibleForTesting
-  Future<void> pollForTesting(String server) => _poll(_attempt, server);
+  Future<void> pollForTesting(String server) =>
+      _poll(_attempt, _server ?? normalizeServerUrl(server));
 
   Future<void> _poll(int attempt, String server) async {
     if (_disposed || attempt != _attempt) return;
@@ -180,17 +192,21 @@ class DevicePairingService extends ChangeNotifier {
           _status = DevicePairingStatus.approved;
           notifyListeners();
         case 'slow_down':
-          final interval = (data['interval'] as num?)?.toInt();
-          _pollInterval = interval != null
-              ? Duration(seconds: interval)
+          _pollInterval = data.containsKey('interval')
+              ? _duration(data, 'interval', 5)
               : _pollInterval + const Duration(seconds: 5);
           _schedulePoll(attempt, server);
         case 'expired':
         case 'denied':
           _fail(attempt);
-        default:
+        case 'pending':
+        case 'authorization_pending':
           _schedulePoll(attempt, server);
+        default:
+          _fail(attempt);
       }
+    } on FormatException {
+      _fail(attempt);
     } on Object catch (_) {
       if (!_disposed &&
           attempt == _attempt &&
@@ -200,38 +216,101 @@ class DevicePairingService extends ChangeNotifier {
     }
   }
 
+  Future<(String, Map<String, Object?>)?> _requestCode(
+    String server,
+    int attempt,
+  ) async {
+    final normalized = Uri.parse(normalizeServerUrl(server));
+    _validateServerUri(normalized);
+    if (normalized.hasQuery || normalized.hasFragment) {
+      throw const FormatException('Invalid pairing server URL');
+    }
+    final explicitScheme = RegExp(
+      '^[a-zA-Z][a-zA-Z0-9+.-]*://',
+    ).hasMatch(server.trim());
+    final servers = explicitScheme
+        ? [normalized.toString()]
+        : [
+            normalized.replace(scheme: 'https').toString(),
+            normalized.replace(scheme: 'http').toString(),
+          ];
+    for (final candidate in servers) {
+      if (_disposed || attempt != _attempt) return null;
+      try {
+        return (candidate, await _post(candidate, '/api/device/code', {}));
+      } on Exception catch (error) {
+        // Discovery sends no credentials. Keep a reachable server's response
+        // errors visible instead of changing protocols after a rejection.
+        if (error is FormatException || candidate == servers.last) {
+          rethrow;
+        }
+      }
+    }
+    return null;
+  }
+
+  static void _validateServerUri(Uri uri) {
+    if (!const ['http', 'https'].contains(uri.scheme) ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty) {
+      throw const FormatException('Invalid pairing URL');
+    }
+  }
+
+  static String _requiredText(Map<String, Object?> data, String field) {
+    final value = data[field];
+    if (value is! String || value.trim().isEmpty) {
+      throw FormatException('Missing pairing field: $field');
+    }
+    return value;
+  }
+
+  static Duration _duration(
+    Map<String, Object?> data,
+    String field,
+    int defaultSeconds,
+  ) {
+    final value = data.containsKey(field) ? data[field] : defaultSeconds;
+    if (value is! num || !value.isFinite || value <= 0) {
+      throw FormatException('Invalid pairing duration: $field');
+    }
+    return Duration(
+      microseconds: (value * Duration.microsecondsPerSecond).ceil(),
+    );
+  }
+
   static List<PairedPlaylist> _parsePaired(
     String server,
     Map<String, Object?> data,
   ) {
-    final listed = <PairedPlaylist>[
-      for (final entry
-          in data['playlists'] is List
-              ? data['playlists']! as List
-              : const <Object?>[])
-        if (entry is Map &&
-            '${entry['username'] ?? ''}'.isNotEmpty &&
-            entry['password'] != null)
-          PairedPlaylist(
-            credentials: UserCredentials(
-              server: server,
-              username: '${entry['username']}',
-              password: '${entry['password']}',
-            ),
-            name:
-                entry['name'] is String &&
-                    (entry['name']! as String).trim().isNotEmpty
-                ? (entry['name']! as String).trim()
-                : null,
+    final entries = data['playlists'] ?? const <Object?>[];
+    if (entries is! List<Object?>) {
+      throw const FormatException('Invalid paired playlists');
+    }
+    final listed = <PairedPlaylist>[];
+    for (final entry in entries) {
+      if (entry is! Map<String, Object?>) {
+        throw const FormatException('Invalid paired playlist');
+      }
+      final name = entry['name'];
+      listed.add(
+        PairedPlaylist(
+          credentials: UserCredentials(
+            server: server,
+            username: _requiredText(entry, 'username'),
+            password: _requiredText(entry, 'password'),
           ),
-    ];
+          name: name is String && name.trim().isNotEmpty ? name.trim() : null,
+        ),
+      );
+    }
     if (listed.isNotEmpty) return List<PairedPlaylist>.unmodifiable(listed);
     return <PairedPlaylist>[
       PairedPlaylist(
         credentials: UserCredentials(
           server: server,
-          username: '${data['username'] ?? ''}',
-          password: '${data['password'] ?? ''}',
+          username: _requiredText(data, 'username'),
+          password: _requiredText(data, 'password'),
         ),
       ),
     ];
@@ -251,18 +330,30 @@ class DevicePairingService extends ChangeNotifier {
     Map<String, Object> body,
   ) async {
     final transport = _transport;
+    final DevicePairingResponse response;
     if (transport != null) {
-      final res = await transport(
+      response = await transport(
         DevicePairingRequest(server: server, path: path, body: body),
       );
-      return res.body;
+    } else {
+      final res = await _api.send(
+        'POST',
+        Uri.parse('$server$path'),
+        json: body,
+        headers: const {'accept': 'application/json'},
+      );
+      final data = await res.json();
+      if (data is! Map<String, Object?>) {
+        throw const FormatException('Invalid pairing response');
+      }
+      response = DevicePairingResponse(res.statusCode, data);
     }
-    // Status is deliberately not checked: the poll endpoint reports
-    // `authorization_pending` and friends as 4xx bodies the caller reads.
-    final res = await _api.send('POST', Uri.parse('$server$path'), json: body);
-    return res.bytes.isEmpty
-        ? const <String, Object?>{}
-        : (await res.json())! as Map<String, Object?>;
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        response.body.isEmpty) {
+      throw const FormatException('Invalid pairing response');
+    }
+    return response.body;
   }
 
   @override

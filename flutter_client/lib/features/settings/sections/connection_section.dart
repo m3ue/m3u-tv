@@ -491,6 +491,15 @@ class _DevicePairingBody extends StatelessWidget {
           AppButton(autofocus: true, label: l.cancel, onPressed: onCancel),
         ],
       );
+    } else if (service.pending == null) {
+      body = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const AppLoadingIndicator(),
+          const SizedBox(height: 16),
+          AppButton(autofocus: true, label: l.cancel, onPressed: onCancel),
+        ],
+      );
     } else {
       final pending = service.pending;
       final uri = pending?.verificationUri ?? '';
