@@ -1,8 +1,8 @@
 name: m3u_tv
 description: Flutter rewrite workspace for the M3U TV client.
-publish_to: 'none'
+publish_to: "none"
 
-version: 1.4.0+34
+version: 1.5.0+35
 
 environment:
   sdk: ^3.12.0
@@ -91,7 +91,7 @@ msix_config:
   publisher_display_name: sparkison
   identity_name: sparkison.M3UTV
   publisher: CN=72E1AAD5-EAA8-421E-AEFE-473CFDE56550
-  msix_version: 1.4.0.0
+  msix_version: 1.5.0.0
   logo_path: assets/icons/icon-desktop.png
   capabilities: internetClient
   store: true
