@@ -1,3 +1,10 @@
+## 0.0.4
+
+* Synced to `sqflite_darwin` 2.4.6 (from 2.4.3+1): errors SQLite reports
+  while stepping through results now reach Dart, a transaction SQLite rolled
+  back by itself is reported, and each database's calls keep their order. The
+  `Library/Caches` and privacy manifest fixes are unchanged.
+
 ## 0.0.3
 
 * Re-verified against `sqflite_darwin` 2.4.3+1 (previously 2.4.2). No native

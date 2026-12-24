@@ -542,7 +542,7 @@ packages:
       path: "packages/flutter_secure_storage_tvos"
       relative: true
     source: path
-    version: "0.0.1"
+    version: "0.0.2"
   flutter_secure_storage_web:
     dependency: transitive
     description:
@@ -1166,7 +1166,7 @@ packages:
       path: "packages/sqflite_tvos"
       relative: true
     source: path
-    version: "0.0.3"
+    version: "0.0.4"
   sqlite3:
     dependency: "direct main"
     description:

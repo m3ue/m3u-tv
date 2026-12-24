@@ -20,7 +20,7 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   Flutter: 68bf6d81b6c67f2e91075f69cacafa02643227ac
   sqflite_tvos: ad70d2fd9909389a6ce3bc252d24390b287db14d
-  wakelock_plus: 4d70a9769dc8dad95ca6131e70c46b2d5a5de261
+  wakelock_plus: d4ca1e4e4bc9de42cb55d57b5bdc158af318e3c6
 
 PODFILE CHECKSUM: 0d98f188e13697431f8cff76468fd8545019b097
 

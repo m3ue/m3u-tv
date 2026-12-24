@@ -71,6 +71,8 @@ NSString *const SqfliteParamSql = @"sql";
 NSString *const SqfliteParamSqlArguments = @"arguments";
 NSString *const SqfliteParamInTransactionChange = @"inTransaction";
 NSString *const SqfliteParamTransactionId = @"transactionId"; // int or null
+// Set in the error data when SQLite rolled back the transaction by itself
+NSString *const SqfliteParamTransactionClosed = @"transactionClosed";
 NSString *const SqfliteParamNoResult = @"noResult";
 NSString *const SqfliteParamContinueOnError = @"continueOnError";
 NSString *const SqfliteParamMethod = @"method";
@@ -294,12 +296,20 @@ static NSInteger _databaseOpenCount = 0;
 
 // if cursorPageSize is not null, we limit the result count
 + (NSMutableDictionary*)resultSetToResults:(SqfliteDarwinResultSet*)resultSet cursorPageSize:(NSNumber*)cursorPageSize {
+    return [SqflitePlugin resultSetToResults:resultSet cursorPageSize:cursorPageSize error:NULL];
+}
+
+// Same, error is set if reading stopped on an error: SQLite reports most
+// errors (constraint, busy, integer overflow...) when stepping, not when
+// preparing the statement.
++ (NSMutableDictionary*)resultSetToResults:(SqfliteDarwinResultSet*)resultSet cursorPageSize:(NSNumber*)cursorPageSize error:(NSError**)error {
     NSMutableDictionary* results = [NSMutableDictionary new];
     NSMutableArray* columns = nil;
     NSMutableArray* rows;
     int columnCount = 0;
-    
-    while ([resultSet next]) {
+    NSError* stepError = nil;
+
+    while ([resultSet nextWithError:&stepError]) {
         if (columns == nil) {
             columnCount = [resultSet columnCount];
             columns = [NSMutableArray new];
@@ -322,6 +332,9 @@ static NSInteger _databaseOpenCount = 0;
                 break;
             }
         }
+    }
+    if (error != NULL) {
+        *error = stepError;
     }
     return results;
 }
@@ -536,20 +549,18 @@ static NSInteger _databaseOpenCount = 0;
         return;
     }
     
+    SqfliteDatabase* database = [SqfliteDatabase new];
+    database.fmDatabaseQueue = queue;
     // First call will be to prepare the database.
     // We turn on extended result code, allowing failure
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        [queue inDatabase:^(SqfliteDarwinDatabase *db) {
-            sqlite3_extended_result_codes(db.sqliteHandle, 1);
-        }];
-    });
-    
+    [database inDatabase:^(SqfliteDarwinDatabase *db) {
+        sqlite3_extended_result_codes(db.sqliteHandle, 1);
+    }];
+
     NSNumber* databaseId;
     @synchronized (self.mapLock) {
-        SqfliteDatabase* database = [SqfliteDatabase new];
         databaseId = [NSNumber numberWithInteger:++_lastDatabaseId];
         database.inTransaction = false;
-        database.fmDatabaseQueue = queue;
         database.singleInstance = singleInstance;
         database.databaseId = databaseId;
         database.path = path;
@@ -609,7 +620,8 @@ static NSInteger _databaseOpenCount = 0;
         }
     }
     SqfliteDarwinDatabaseQueue* queue = database.fmDatabaseQueue;
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+    // After the calls already received
+    dispatch_async(database.dispatchQueue, ^{
         // It is safe to call this from a background queue because the function
         // dispatches immediately to its queue synchronously.
         [queue close];
