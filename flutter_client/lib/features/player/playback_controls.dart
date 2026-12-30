@@ -993,7 +993,9 @@ class _SeekBarState extends State<_SeekBar> {
           _adjustScrub(1);
           return true;
         }
-        return false;
+        // A sideways swipe on the Siri Remote easily drifts into an up or
+        // down press, which would drop focus onto the buttons mid-scrub.
+        return isScrubbing;
       },
       effects: const [
         GradientBorderEffect(

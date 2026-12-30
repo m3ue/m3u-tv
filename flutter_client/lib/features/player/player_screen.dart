@@ -1751,7 +1751,9 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   void _startProgressReporting() {
-    _progressTimer?.cancel();
+    // Called on every `playing` tick, many times a second: restarting the
+    // timer each time would keep it from ever firing.
+    if (_progressTimer?.isActive ?? false) return;
     _progressTimer = Timer.periodic(_progressInterval, (_) {
       if (_disposed || !mounted) return;
       _reportProgress(_currentPosition);
@@ -1968,6 +1970,8 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The system may end the app from here without closing the player.
+    if (state == AppLifecycleState.paused) _reportFinalProgress();
     // Android pauses natively when the app stops (Media3PlaybackPlugin
     // .onStop) unless Background audio handed the player to PlaybackService.
     if (!HostPlatform.isIOS) return;
@@ -2173,6 +2177,9 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// key Flutter leaves unhandled goes on to Android's MediaSession, whose
   /// Stop would stop ExoPlayer underneath this screen.
   bool _handleTransportKey(KeyEvent event) {
+    // Seen here rather than in a Focus above the controls, which never gets
+    // the keys the timeline consumes while scrubbing.
+    if (event is! KeyUpEvent && _overlayVisible) _scheduleOverlayHide();
     final command = playerTransportCommandFor(event.logicalKey);
     if (command == null) return false;
     // Only the first press: holding Play/Pause must not flip back and forth.
