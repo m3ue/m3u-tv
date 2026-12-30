@@ -218,6 +218,64 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wiedergabe fehlgeschlagen - zum Wiederholen auswählen';
 
   @override
+  String get multiviewCurrentSelection => 'Aktuelle Auswahl';
+
+  @override
+  String get multiviewNew => 'Neue Multiview…';
+
+  @override
+  String get multiviewSaveSelection => 'Aktuelle Auswahl speichern…';
+
+  @override
+  String get multiviewSaveTo => 'In Multiview speichern…';
+
+  @override
+  String multiviewEdit(String name) {
+    return '$name bearbeiten';
+  }
+
+  @override
+  String get multiviewName => 'Name';
+
+  @override
+  String get multiviewNameTaken =>
+      'Es gibt bereits eine Multiview mit diesem Namen';
+
+  @override
+  String get multiviewRename => 'Umbenennen';
+
+  @override
+  String get multiviewDelete => 'Löschen';
+
+  @override
+  String multiviewDeleteConfirm(String name) {
+    return '$name löschen?';
+  }
+
+  @override
+  String multiviewChannelCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Sender',
+      one: '1 Sender',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get multiviewUnavailableChannel => 'Nicht verfügbarer Sender';
+
+  @override
+  String multiviewMoveUp(String channel) {
+    return '$channel nach oben verschieben';
+  }
+
+  @override
+  String get multiviewNoneAvailable =>
+      'Keiner der Sender dieser Multiview ist verfügbar';
+
+  @override
   String get multiviewManageTitle => 'Multiview verwalten';
 
   @override

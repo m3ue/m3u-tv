@@ -218,6 +218,63 @@ class AppLocalizationsFr extends AppLocalizations {
       'Échec de la lecture - sélectionner pour réessayer';
 
   @override
+  String get multiviewCurrentSelection => 'Sélection actuelle';
+
+  @override
+  String get multiviewNew => 'Nouvelle multivue…';
+
+  @override
+  String get multiviewSaveSelection => 'Enregistrer la sélection actuelle…';
+
+  @override
+  String get multiviewSaveTo => 'Enregistrer dans une multivue…';
+
+  @override
+  String multiviewEdit(String name) {
+    return 'Modifier $name';
+  }
+
+  @override
+  String get multiviewName => 'Nom';
+
+  @override
+  String get multiviewNameTaken => 'Vous avez déjà une multivue portant ce nom';
+
+  @override
+  String get multiviewRename => 'Renommer';
+
+  @override
+  String get multiviewDelete => 'Supprimer';
+
+  @override
+  String multiviewDeleteConfirm(String name) {
+    return 'Supprimer $name ?';
+  }
+
+  @override
+  String multiviewChannelCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chaînes',
+      one: '1 chaîne',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get multiviewUnavailableChannel => 'Chaîne indisponible';
+
+  @override
+  String multiviewMoveUp(String channel) {
+    return 'Monter $channel';
+  }
+
+  @override
+  String get multiviewNoneAvailable =>
+      'Aucune des chaînes de cette multivue n\'est disponible';
+
+  @override
   String get multiviewManageTitle => 'Gérer Multivue';
 
   @override

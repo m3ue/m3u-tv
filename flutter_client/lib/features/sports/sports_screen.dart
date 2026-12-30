@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:m3u_tv/features/multiview/multiview_controller.dart';
 import 'package:m3u_tv/features/multiview/multiview_manage_dialog.dart';
 import 'package:m3u_tv/features/multiview/multiview_screen.dart';
+import 'package:m3u_tv/features/multiview/saved_multiview_dialogs.dart';
 import 'package:m3u_tv/features/sports/sports_fixture_actions.dart';
 import 'package:m3u_tv/features/sports/sports_fixture_card.dart';
 import 'package:m3u_tv/features/sports/sports_fixture_details_screen.dart';
@@ -717,13 +718,23 @@ class _SportsScreenState extends ConsumerState<SportsScreen> {
     onBack: widget.onHandleTopLevelBack,
   );
 
-  Future<void> _openMultiview() async {
+  /// The Multiview button: asks which one when there are saved ones.
+  Future<void> _chooseMultiview() async {
+    final choice = await chooseMultiview(context, ref);
+    if (choice == null || !mounted) return;
+    await _openMultiview(choice);
+  }
+
+  Future<void> _openMultiview(MultiviewChoice choice) async {
     try {
       // Also closes a floating player: Multiview starts its own.
       await widget.onEnterFullScreenDetail?.call();
       if (!mounted) return;
       await Navigator.of(context).push<void>(
-        appPageRoute<void>(builder: (context) => const MultiviewScreen()),
+        appPageRoute<void>(
+          builder: (context) =>
+              MultiviewScreen(channels: choice.channels, title: choice.title),
+        ),
       );
     } finally {
       widget.onExitFullScreenDetail?.call();
@@ -869,13 +880,16 @@ class _SportsScreenState extends ConsumerState<SportsScreen> {
 
   Widget? _buildMultiviewButton(AppLocalizations l10n) {
     final count = ref.watch(multiviewChannelsProvider).length;
-    if (!multiviewSupported || count == 0) return null;
+    final saved = ref.watch(savedMultiviewsProvider).value ?? const [];
+    if (!multiviewSupported || (count == 0 && saved.isEmpty)) return null;
     return AppButton(
       icon: Icons.grid_view,
-      badgeCount: count,
+      badgeCount: count == 0 ? null : count,
       label: l10n.multiviewTitle,
-      onPressed: () => unawaited(_openMultiview()),
-      onLongPress: () => unawaited(showMultiviewManageDialog(context)),
+      onPressed: () => unawaited(_chooseMultiview()),
+      onLongPress: count == 0
+          ? null
+          : () => unawaited(showMultiviewManageDialog(context)),
     );
   }
 

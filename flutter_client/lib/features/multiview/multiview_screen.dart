@@ -40,9 +40,18 @@ enum _LayoutMode { grid, featured, pip }
 /// playback on multiple platforms.
 class MultiviewScreen extends ConsumerStatefulWidget {
   const MultiviewScreen({
+    this.channels,
+    this.title,
     this.wakelockController = const PlatformWakelockController(),
     super.key,
   });
+
+  /// A saved multiview's channels, instead of the current selection. Changes
+  /// made in the grid then last only until it closes.
+  final List<Channel>? channels;
+
+  /// Shown in the header instead of "Multiview".
+  final String? title;
 
   final WakelockController wakelockController;
 
@@ -110,7 +119,8 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
     HardwareKeyboard.instance.addHandler(_handleKeyActivity);
     _openMultiview = ref.read(openMultiviewProvider)..close = _closeForLink;
     _restartChromeHideTimer();
-    for (final channel in ref.read(multiviewChannelsProvider)) {
+    for (final channel
+        in widget.channels ?? ref.read(multiviewChannelsProvider)) {
       _openTile(channel);
     }
   }
@@ -328,7 +338,9 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
 
   Future<void> _removeTile(int index) async {
     final tile = _tiles[index];
-    ref.read(multiviewControllerProvider).toggle(tile.channel);
+    if (widget.channels == null) {
+      ref.read(multiviewControllerProvider).toggle(tile.channel);
+    }
     // Wait for native teardown to actually finish before removing this
     // tile's platform view from the widget tree below -- a platform-view
     // backend's native core can hold an unretained pointer into that
@@ -385,7 +397,9 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
         _reorderingIndex = target;
         if (_focusedIndex == index) _focusedIndex = target;
       });
-      ref.read(multiviewControllerProvider).reorder(index, target);
+      if (widget.channels == null) {
+        ref.read(multiviewControllerProvider).reorder(index, target);
+      }
       return true;
     }
     if (_layoutMode == _LayoutMode.pip && _tiles.length == 2) {
@@ -616,7 +630,7 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
                       ),
                       SizedBox(width: 16 * scale),
                       Text(
-                        l10n.multiviewTitle,
+                        widget.title ?? l10n.multiviewTitle,
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                     ],

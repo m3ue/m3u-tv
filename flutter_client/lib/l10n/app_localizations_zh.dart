@@ -208,6 +208,61 @@ class AppLocalizationsZh extends AppLocalizations {
   String get multiviewRetry => '播放失败，选择以重试';
 
   @override
+  String get multiviewCurrentSelection => '当前选择';
+
+  @override
+  String get multiviewNew => '新建多画面…';
+
+  @override
+  String get multiviewSaveSelection => '保存当前选择…';
+
+  @override
+  String get multiviewSaveTo => '保存到多画面…';
+
+  @override
+  String multiviewEdit(String name) {
+    return '编辑 $name';
+  }
+
+  @override
+  String get multiviewName => '名称';
+
+  @override
+  String get multiviewNameTaken => '已存在同名的多画面';
+
+  @override
+  String get multiviewRename => '重命名';
+
+  @override
+  String get multiviewDelete => '删除';
+
+  @override
+  String multiviewDeleteConfirm(String name) {
+    return '删除 $name？';
+  }
+
+  @override
+  String multiviewChannelCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个频道',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get multiviewUnavailableChannel => '频道不可用';
+
+  @override
+  String multiviewMoveUp(String channel) {
+    return '上移 $channel';
+  }
+
+  @override
+  String get multiviewNoneAvailable => '此多画面中的频道均不可用';
+
+  @override
   String get multiviewManageTitle => '管理多画面';
 
   @override

@@ -216,6 +216,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String get multiviewRetry => 'Couldn\'t play - select to retry';
 
   @override
+  String get multiviewCurrentSelection => 'Current selection';
+
+  @override
+  String get multiviewNew => 'New multiview…';
+
+  @override
+  String get multiviewSaveSelection => 'Save current selection…';
+
+  @override
+  String get multiviewSaveTo => 'Save to a multiview…';
+
+  @override
+  String multiviewEdit(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String get multiviewName => 'Name';
+
+  @override
+  String get multiviewNameTaken =>
+      'You already have a multiview with this name';
+
+  @override
+  String get multiviewRename => 'Rename';
+
+  @override
+  String get multiviewDelete => 'Delete';
+
+  @override
+  String multiviewDeleteConfirm(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String multiviewChannelCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count channels',
+      one: '1 channel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get multiviewUnavailableChannel => 'Unavailable channel';
+
+  @override
+  String multiviewMoveUp(String channel) {
+    return 'Move $channel up';
+  }
+
+  @override
+  String get multiviewNoneAvailable =>
+      'None of this multiview\'s channels are available';
+
+  @override
   String get multiviewManageTitle => 'Manage Multiview';
 
   @override

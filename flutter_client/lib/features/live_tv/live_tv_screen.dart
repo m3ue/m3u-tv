@@ -11,6 +11,7 @@ import 'package:m3u_tv/features/live_tv/catchup_shows_dialog.dart';
 import 'package:m3u_tv/features/multiview/multiview_controller.dart';
 import 'package:m3u_tv/features/multiview/multiview_manage_dialog.dart';
 import 'package:m3u_tv/features/multiview/multiview_screen.dart';
+import 'package:m3u_tv/features/multiview/saved_multiview_dialogs.dart';
 import 'package:m3u_tv/features/player/player_source_settings.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/navigation/app_router.dart'
@@ -898,6 +899,16 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
                         dialogContext,
                       ).pop(_ChannelContextAction.toggleMultiview),
                     ),
+                  if (multiviewSupported)
+                    _ContextMenuOption(
+                      icon: Icons.playlist_add,
+                      label: AppLocalizations.of(
+                        dialogContext,
+                      ).multiviewSaveTo,
+                      onTap: () => Navigator.of(
+                        dialogContext,
+                      ).pop(_ChannelContextAction.saveToMultiview),
+                    ),
                   _ContextMenuOption(
                     icon: Icons.close,
                     label: AppLocalizations.of(dialogContext).cancel,
@@ -974,12 +985,24 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
             ),
           );
         }
+      case _ChannelContextAction.saveToMultiview:
+        await showSaveToMultiviewDialog(context, channel);
       case null:
         break;
     }
   }
 
-  Future<void> _openMultiview(BuildContext context) async {
+  /// The Multiview button: asks which one when there are saved ones.
+  Future<void> _chooseMultiview() async {
+    final choice = await chooseMultiview(context, ref);
+    if (choice == null || !mounted) return;
+    await _openMultiview(context, choice);
+  }
+
+  Future<void> _openMultiview(
+    BuildContext context,
+    MultiviewChoice choice,
+  ) async {
     // Multiview's tiles must not start while the preview's player (or a
     // floating one, closed by onEnterFullScreenDetail) is still alive (see
     // EpgPreviewPlayerController).
@@ -990,7 +1013,10 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
       await widget.onEnterFullScreenDetail?.call();
       if (!context.mounted) return;
       await Navigator.of(context).push<void>(
-        appPageRoute<void>(builder: (context) => const MultiviewScreen()),
+        appPageRoute<void>(
+          builder: (context) =>
+              MultiviewScreen(channels: choice.channels, title: choice.title),
+        ),
       );
     } finally {
       widget.onExitFullScreenDetail?.call();
@@ -1182,13 +1208,18 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
 
   Widget? _buildMultiviewButton() {
     final multiviewCount = ref.watch(multiviewChannelsProvider).length;
-    if (!multiviewSupported || multiviewCount == 0) return null;
+    final saved = ref.watch(savedMultiviewsProvider).value ?? const [];
+    if (!multiviewSupported || (multiviewCount == 0 && saved.isEmpty)) {
+      return null;
+    }
     return AppButton(
       icon: Icons.grid_view,
-      badgeCount: multiviewCount,
+      badgeCount: multiviewCount == 0 ? null : multiviewCount,
       label: AppLocalizations.of(context).multiviewTitle,
-      onPressed: () => unawaited(_openMultiview(context)),
-      onLongPress: () => unawaited(showMultiviewManageDialog(context)),
+      onPressed: () => unawaited(_chooseMultiview()),
+      onLongPress: multiviewCount == 0
+          ? null
+          : () => unawaited(showMultiviewManageDialog(context)),
     );
   }
 
@@ -1435,6 +1466,7 @@ enum _ChannelContextAction {
   toggleFavorite,
   catchupShows,
   toggleMultiview,
+  saveToMultiview,
 }
 
 class _ContextMenuOption extends StatelessWidget {

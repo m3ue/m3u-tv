@@ -218,6 +218,63 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo reproducir - selecciona para reintentar';
 
   @override
+  String get multiviewCurrentSelection => 'Selección actual';
+
+  @override
+  String get multiviewNew => 'Nueva multivista…';
+
+  @override
+  String get multiviewSaveSelection => 'Guardar selección actual…';
+
+  @override
+  String get multiviewSaveTo => 'Guardar en una multivista…';
+
+  @override
+  String multiviewEdit(String name) {
+    return 'Editar $name';
+  }
+
+  @override
+  String get multiviewName => 'Nombre';
+
+  @override
+  String get multiviewNameTaken => 'Ya tienes una multivista con este nombre';
+
+  @override
+  String get multiviewRename => 'Cambiar nombre';
+
+  @override
+  String get multiviewDelete => 'Eliminar';
+
+  @override
+  String multiviewDeleteConfirm(String name) {
+    return '¿Eliminar $name?';
+  }
+
+  @override
+  String multiviewChannelCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count canales',
+      one: '1 canal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get multiviewUnavailableChannel => 'Canal no disponible';
+
+  @override
+  String multiviewMoveUp(String channel) {
+    return 'Subir $channel';
+  }
+
+  @override
+  String get multiviewNoneAvailable =>
+      'Ninguno de los canales de esta multivista está disponible';
+
+  @override
   String get multiviewManageTitle => 'Gestionar Multivista';
 
   @override
