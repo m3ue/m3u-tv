@@ -861,6 +861,57 @@ void main() {
       },
     );
 
+    testWidgets('a channel number shows its channel, not the show results', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _TestApp(
+          channels: const [
+            Channel(
+              id: 1,
+              name: 'BBC One',
+              streamUrl: 'http://example.com/1',
+              channelNumber: 101,
+            ),
+            Channel(
+              id: 2,
+              name: 'CNN',
+              streamUrl: 'http://example.com/2',
+              channelNumber: 202,
+            ),
+          ],
+          categories: const [],
+          onSearchShows: staticResults(const []),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await enterQuery(tester, '202');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+
+      expect(tabBarFinder, findsNothing);
+      expect(find.text('CNN'), findsOneWidget);
+      expect(find.text('BBC One'), findsNothing);
+    });
+
+    testWidgets('a number no channel has still searches shows', (tester) async {
+      await tester.pumpWidget(
+        _TestApp(
+          channels: channels,
+          categories: categories,
+          onSearchShows: staticResults(const []),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await enterQuery(tester, '1923');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+
+      expect(tabBarFinder, findsOneWidget);
+    });
+
     testWidgets(
       'D-pad Right from the nav strip enters the search results, not a '
       'dead grid scope',

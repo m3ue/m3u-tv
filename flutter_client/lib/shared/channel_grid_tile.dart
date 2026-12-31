@@ -33,6 +33,7 @@ class ChannelGridTile extends StatelessWidget {
     required this.channel,
     this.epg,
     this.programme,
+    this.showNumber = false,
     required this.isFavorite,
     required this.isRecording,
     required this.autofocus,
@@ -50,6 +51,9 @@ class ChannelGridTile extends StatelessWidget {
 
   /// Shown in place of [epg]'s current programme when set.
   final ChannelTileProgramme? programme;
+
+  /// Puts the channel number before the name, for a search by number.
+  final bool showNumber;
   final bool isFavorite;
   final bool isRecording;
   final bool autofocus;
@@ -135,7 +139,9 @@ class ChannelGridTile extends StatelessWidget {
                 ],
                 Expanded(
                   child: Text(
-                    channel.name,
+                    showNumber && channel.channelNumber != null
+                        ? '${channel.channelNumber}  ${channel.name}'
+                        : channel.name,
                     style: Theme.of(context).textTheme.labelMedium,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

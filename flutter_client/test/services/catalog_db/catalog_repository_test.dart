@@ -249,6 +249,53 @@ void main() {
     },
   );
 
+  group('searching live channels by number', () {
+    setUp(() async {
+      await repo.replaceItems(
+        sourceKey: 's1',
+        kind: kCatalogKindLive,
+        items: const [
+          Channel(id: 1, name: 'ESPN 12 HD', streamUrl: '', channelNumber: 40),
+          Channel(id: 2, name: 'News', streamUrl: '', channelNumber: 12),
+          Channel(id: 3, name: 'Sports', streamUrl: '', channelNumber: 112),
+          Channel(id: 4, name: 'Unnumbered 12', streamUrl: ''),
+        ],
+      );
+    });
+
+    Future<List<int>> search(String query) async => [
+      for (final channel in await repo.pageItems<Channel>(
+        sourceKey: 's1',
+        kind: kCatalogKindLive,
+        search: query,
+        offset: 0,
+        limit: 50,
+      ))
+        channel.id,
+    ];
+
+    test('puts the exact number first, then names holding it', () async {
+      expect(await search(' 12 '), [2, 1, 4]);
+      expect(await search('112'), [3]);
+    });
+
+    test('counts what it finds', () async {
+      expect(
+        await repo.countItems(
+          sourceKey: 's1',
+          kind: kCatalogKindLive,
+          search: '12',
+        ),
+        3,
+      );
+    });
+
+    test('a name search ignores numbers', () async {
+      expect(await search('news'), [2]);
+      expect(await search('news 12'), isEmpty);
+    });
+  });
+
   group('CatalogSort', () {
     setUp(() async {
       await repo.replaceItems(
