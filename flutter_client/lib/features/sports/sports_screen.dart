@@ -482,6 +482,12 @@ class _SportsScreenState extends ConsumerState<SportsScreen> {
               l10n.liveTvRemoveMultiview,
               const _RemoveFromMultiviewAction(),
             ),
+          if (multiviewSupported && matches.isNotEmpty)
+            (
+              Icons.playlist_add,
+              l10n.multiviewSaveTo,
+              const _SaveToMultiviewAction(),
+            ),
           for (final team in teams)
             if (_settings.isFollowing(team.key))
               (
@@ -551,6 +557,12 @@ class _SportsScreenState extends ConsumerState<SportsScreen> {
         for (final match in inMultiview) {
           multiview.remove(match.channel.id);
         }
+      case _SaveToMultiviewAction():
+        final match = matches.length == 1
+            ? matches.single
+            : await pickSportsChannel(context, fixture, matches);
+        if (match == null || !mounted) return;
+        await showSaveToMultiviewDialog(context, match.channel);
       case _FollowAction(:final team):
         final following = await _settings.toggleFollow(team);
         if (!mounted) return;
@@ -1061,6 +1073,10 @@ class _AddToMultiviewAction extends _FixtureAction {
 
 class _RemoveFromMultiviewAction extends _FixtureAction {
   const _RemoveFromMultiviewAction();
+}
+
+class _SaveToMultiviewAction extends _FixtureAction {
+  const _SaveToMultiviewAction();
 }
 
 class _FollowAction extends _FixtureAction {
