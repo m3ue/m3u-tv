@@ -39,6 +39,7 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
     seconds: ViewSettingsService.defaultEpgPreviewDelaySeconds,
   );
   ChannelColumnLayout _channelColumnLayout = ChannelColumnLayout.logoOnly;
+  MediaBrowseLayout _mediaBrowseLayout = MediaBrowseLayout.list;
   bool _rememberMediaSort = true;
   DefaultStartPage _defaultStartPage = DefaultStartPage.home;
   HomeScreenStyle _homeScreenStyle = HomeScreenStyle.rich;
@@ -85,6 +86,7 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
     final epgPreviewDelay = await widget.service.epgPreviewDelay();
     final guideSyncIndicator = await widget.service.guideSyncIndicator();
     final channelColumnLayout = await widget.service.channelColumnLayout();
+    final mediaBrowseLayout = await widget.service.mediaBrowseLayout();
     final rememberMediaSort = await widget.service.rememberMediaSort();
     final defaultStartPage = await widget.service.defaultStartPage();
     final homeScreenStyle = await widget.service.homeScreenStyle();
@@ -108,6 +110,7 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
       _epgPreviewDelay = epgPreviewDelay;
       _guideSyncIndicator = guideSyncIndicator;
       _channelColumnLayout = channelColumnLayout;
+      _mediaBrowseLayout = mediaBrowseLayout;
       _rememberMediaSort = rememberMediaSort;
       _defaultStartPage = defaultStartPage;
       _homeScreenStyle = homeScreenStyle;
@@ -215,6 +218,31 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
                 ),
               ),
             ),
+            // Touch layouts already stack the filter above the grid.
+            if (_showNavigationSoundToggle)
+              SettingsRow(
+                title: l.settingsMediaBrowseLayout,
+                subtitle: _mediaBrowseLayoutLabel(l, _mediaBrowseLayout),
+                icon: Icons.movie_outlined,
+                trailing: const SettingsChevron(),
+                onTap: () => unawaited(
+                  pushSettingsPicker<MediaBrowseLayout>(
+                    context,
+                    title: (context) =>
+                        AppLocalizations.of(context).settingsMediaBrowseLayout,
+                    onBack: widget.onHandleTopLevelBack,
+                    selected: _mediaBrowseLayout,
+                    options: [
+                      for (final layout in MediaBrowseLayout.values)
+                        SettingsPickerOption(
+                          value: layout,
+                          label: _mediaBrowseLayoutLabel(l, layout),
+                        ),
+                    ],
+                    onSelected: widget.service.setMediaBrowseLayout,
+                  ),
+                ),
+              ),
             SettingsRow(
               title: l.settingsLiveTvLayout,
               locked: widget.service.isEnforced(
@@ -588,6 +616,12 @@ String _liveTvLayoutLabel(AppLocalizations l, LiveTvLayout layout) =>
       LiveTvLayout.list => l.settingsLiveTvLayoutList,
       LiveTvLayout.grid => l.settingsLiveTvLayoutGrid,
       LiveTvLayout.timeline => l.settingsLiveTvLayoutTimeline,
+    };
+
+String _mediaBrowseLayoutLabel(AppLocalizations l, MediaBrowseLayout layout) =>
+    switch (layout) {
+      MediaBrowseLayout.list => l.settingsMediaBrowseLayoutList,
+      MediaBrowseLayout.rows => l.settingsMediaBrowseLayoutRows,
     };
 
 String _channelColumnLabel(AppLocalizations l, ChannelColumnLayout layout) =>

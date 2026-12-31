@@ -1017,6 +1017,10 @@
     }
   },
   "settingsView": "Affichage",
+  "mediaBrowseTab": "Parcourir",
+  "settingsMediaBrowseLayout": "Mise en page des films et séries",
+  "settingsMediaBrowseLayoutList": "Liste des catégories",
+  "settingsMediaBrowseLayoutRows": "Rangées par catégorie",
   "settingsLiveTvLayout": "Mise en page TV en direct",
   "settingsLiveTvLayoutList": "Liste",
   "settingsLiveTvLayoutGrid": "Grille",

@@ -3581,6 +3581,30 @@ abstract class AppLocalizations {
   /// **'View'**
   String get settingsView;
 
+  /// No description provided for @mediaBrowseTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse'**
+  String get mediaBrowseTab;
+
+  /// No description provided for @settingsMediaBrowseLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies and Series layout'**
+  String get settingsMediaBrowseLayout;
+
+  /// No description provided for @settingsMediaBrowseLayoutList.
+  ///
+  /// In en, this message translates to:
+  /// **'Category list'**
+  String get settingsMediaBrowseLayoutList;
+
+  /// No description provided for @settingsMediaBrowseLayoutRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Category rows'**
+  String get settingsMediaBrowseLayoutRows;
+
   /// No description provided for @settingsLiveTvLayout.
   ///
   /// In en, this message translates to:

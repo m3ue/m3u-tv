@@ -1017,6 +1017,10 @@
     }
   },
   "settingsView": "视图",
+  "mediaBrowseTab": "浏览",
+  "settingsMediaBrowseLayout": "电影和剧集布局",
+  "settingsMediaBrowseLayoutList": "分类列表",
+  "settingsMediaBrowseLayoutRows": "分类行",
   "settingsLiveTvLayout": "直播电视布局",
   "settingsLiveTvLayoutList": "列表",
   "settingsLiveTvLayoutGrid": "网格",

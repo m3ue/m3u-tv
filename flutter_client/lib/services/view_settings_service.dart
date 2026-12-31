@@ -163,6 +163,22 @@ enum GuideSyncIndicator {
       );
 }
 
+/// How Movies and Series are browsed on TV and desktop: a category list
+/// beside one grid, or categories along the top over a row of titles each.
+enum MediaBrowseLayout {
+  list('list'),
+  rows('rows');
+
+  const MediaBrowseLayout(this.value);
+  final String value;
+
+  static MediaBrowseLayout fromValue(String? value) =>
+      MediaBrowseLayout.values.firstWhere(
+        (layout) => layout.value == value,
+        orElse: () => MediaBrowseLayout.list,
+      );
+}
+
 /// What to display for each row of the EPG timeline's fixed Channels column.
 enum ChannelColumnLayout {
   logoAndTitle('logoAndTitle'),
@@ -300,6 +316,7 @@ class ViewSettingsService extends ChangeNotifier {
   static const liveTvLayoutKey = 'm3ue_tv_live_layout';
   static const epgStartViewKey = 'm3ue_tv_epg_start_view';
   static const channelColumnLayoutKey = 'm3ue_tv_channel_column_layout';
+  static const mediaBrowseLayoutKey = 'm3ue_tv_media_browse_layout';
   static const epgPreviewPlaybackKey = 'm3ue_tv_epg_preview_playback';
   static const epgPreviewDelayKey = 'm3ue_tv_epg_preview_delay_seconds';
 
@@ -685,6 +702,21 @@ class ViewSettingsService extends ChangeNotifier {
 
   Future<void> setLiveTvLayout(LiveTvLayout layout) async {
     await _write(liveTvLayoutKey, layout.value);
+    notifyListeners();
+  }
+
+  Future<MediaBrowseLayout> mediaBrowseLayout() async {
+    final raw = await _readResolved(mediaBrowseLayoutKey);
+    return MediaBrowseLayout.fromValue(raw as String?);
+  }
+
+  /// Synchronous access to the in-memory cached Movies and Series layout,
+  /// preloaded by `main()`.
+  MediaBrowseLayout get mediaBrowseLayoutSync =>
+      MediaBrowseLayout.fromValue(_cached(mediaBrowseLayoutKey) as String?);
+
+  Future<void> setMediaBrowseLayout(MediaBrowseLayout layout) async {
+    await _write(mediaBrowseLayoutKey, layout.value);
     notifyListeners();
   }
 

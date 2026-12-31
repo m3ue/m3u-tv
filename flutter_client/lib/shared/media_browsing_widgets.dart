@@ -42,6 +42,10 @@ class MediaBrowsingMetrics {
   static const double previewCardHeight = 148;
   static const double posterCardWidth = 180;
   static const double posterCardHeight = 300;
+
+  /// The smaller posters of `MediaBrowseLayout.rows`.
+  static const double compactPosterCardWidth = 124;
+  static const double compactPosterCardHeight = 230;
   // Landscape "Continue Watching" cards: 16:9 thumbnail + text area.
   static const double landscapeCardWidth = 280;
   static const double landscapeCardHeight = 205; // 157.5 (9/16×280) + 47 text
@@ -850,9 +854,13 @@ class CategoryFilterChip extends StatelessWidget {
     required this.label,
     required this.isSelected,
     required this.onTap,
+    this.focusNode,
     super.key,
   });
 
+  static const double horizontalPadding = 16;
+
+  final FocusNode? focusNode;
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
@@ -864,6 +872,7 @@ class CategoryFilterChip extends StatelessWidget {
       Radius.circular(MediaBrowsingMetrics.chipRadius),
     );
     return DpadInkWell(
+      focusNode: focusNode,
       onTap: onTap,
       effects: const [GradientBorderEffect(borderRadius: radius)],
       color: isSelected
@@ -871,7 +880,10 @@ class CategoryFilterChip extends StatelessWidget {
           : colorScheme.surfaceContainerHigh,
       borderRadius: radius,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: horizontalPadding,
+          vertical: 8,
+        ),
         child: Text(
           label,
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -1225,6 +1237,7 @@ class MediaPreviewSection extends StatefulWidget {
     required this.items,
     this.titleIcon,
     this.posterStyle = false,
+    this.compactPosters = false,
     this.landscapeStyle = false,
     this.isLoading = false,
     this.viewAll,
@@ -1262,6 +1275,7 @@ class MediaPreviewSection extends StatefulWidget {
     super.key,
   }) : items = const [],
        posterStyle = false,
+       compactPosters = false,
        landscapeStyle = false;
 
   final String title;
@@ -1269,6 +1283,9 @@ class MediaPreviewSection extends StatefulWidget {
   final String emptyLabel;
   final List<MediaPreviewItem> items;
   final bool posterStyle;
+
+  /// With [posterStyle]: smaller cards, for a page of many rows.
+  final bool compactPosters;
   final bool landscapeStyle;
 
   /// Shows placeholder cards at the row's card size in place of its items,
@@ -1467,8 +1484,12 @@ class _MediaPreviewSectionState extends State<MediaPreviewSection> {
       baseWidth = MediaBrowsingMetrics.landscapeCardWidth;
       baseHeight = MediaBrowsingMetrics.landscapeCardHeight;
     } else if (widget.posterStyle) {
-      baseWidth = MediaBrowsingMetrics.posterCardWidth;
-      baseHeight = MediaBrowsingMetrics.posterCardHeight;
+      baseWidth = widget.compactPosters
+          ? MediaBrowsingMetrics.compactPosterCardWidth
+          : MediaBrowsingMetrics.posterCardWidth;
+      baseHeight = widget.compactPosters
+          ? MediaBrowsingMetrics.compactPosterCardHeight
+          : MediaBrowsingMetrics.posterCardHeight;
     } else {
       baseWidth = MediaBrowsingMetrics.previewCardWidth;
       baseHeight = MediaBrowsingMetrics.previewCardHeight;

@@ -2125,6 +2125,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsView => 'Affichage';
 
   @override
+  String get mediaBrowseTab => 'Parcourir';
+
+  @override
+  String get settingsMediaBrowseLayout => 'Mise en page des films et séries';
+
+  @override
+  String get settingsMediaBrowseLayoutList => 'Liste des catégories';
+
+  @override
+  String get settingsMediaBrowseLayoutRows => 'Rangées par catégorie';
+
+  @override
   String get settingsLiveTvLayout => 'Mise en page TV en direct';
 
   @override

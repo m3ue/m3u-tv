@@ -77,6 +77,16 @@ void main() {
       }
     });
 
+    test(
+      'persists the Movies and Series layout, the list by default',
+      () async {
+        expect(await service.mediaBrowseLayout(), MediaBrowseLayout.list);
+        await service.setMediaBrowseLayout(MediaBrowseLayout.rows);
+        expect(await service.mediaBrowseLayout(), MediaBrowseLayout.rows);
+        expect(service.mediaBrowseLayoutSync, MediaBrowseLayout.rows);
+      },
+    );
+
     test('persists and restores EPG preview playback and delay', () async {
       expect(await service.epgPreviewPlayback(), EpgPreviewPlayback.off);
       expect(await service.epgPreviewDelay(), const Duration(seconds: 5));

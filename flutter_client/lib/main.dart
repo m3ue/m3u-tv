@@ -171,6 +171,7 @@ Future<void> main([List<String> args = const []]) async {
     // remount that lost the initial focus).
     appState.viewSettingsService.homeScreenStyle(),
     appState.viewSettingsService.mobileHomeSpotlight(),
+    appState.viewSettingsService.mediaBrowseLayout(),
     // Same for the nav and Home row order, read synchronously from here on.
     appState.viewSettingsService.navLayout(),
     appState.viewSettingsService.loadHiddenHomeRows(),

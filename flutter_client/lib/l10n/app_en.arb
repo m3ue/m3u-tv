@@ -1269,6 +1269,10 @@
     }
   },
   "settingsView": "View",
+  "mediaBrowseTab": "Browse",
+  "settingsMediaBrowseLayout": "Movies and Series layout",
+  "settingsMediaBrowseLayoutList": "Category list",
+  "settingsMediaBrowseLayoutRows": "Category rows",
   "settingsLiveTvLayout": "Live TV layout",
   "settingsLiveTvLayoutList": "List",
   "settingsLiveTvLayoutGrid": "Grid",

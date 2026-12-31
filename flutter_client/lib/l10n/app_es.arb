@@ -1017,6 +1017,10 @@
     }
   },
   "settingsView": "Vista",
+  "mediaBrowseTab": "Explorar",
+  "settingsMediaBrowseLayout": "Diseño de cine y series",
+  "settingsMediaBrowseLayoutList": "Lista de categorías",
+  "settingsMediaBrowseLayoutRows": "Filas por categoría",
   "settingsLiveTvLayout": "Diseño de TV en vivo",
   "settingsLiveTvLayoutList": "Lista",
   "settingsLiveTvLayoutGrid": "Cuadrícula",

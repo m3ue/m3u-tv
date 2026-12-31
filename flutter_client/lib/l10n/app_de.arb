@@ -1017,6 +1017,10 @@
     }
   },
   "settingsView": "Ansicht",
+  "mediaBrowseTab": "Stöbern",
+  "settingsMediaBrowseLayout": "Layout für Filme und Serien",
+  "settingsMediaBrowseLayoutList": "Kategorieliste",
+  "settingsMediaBrowseLayoutRows": "Kategoriereihen",
   "settingsLiveTvLayout": "Live-TV-Layout",
   "settingsLiveTvLayoutList": "Liste",
   "settingsLiveTvLayoutGrid": "Raster",
