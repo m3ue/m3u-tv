@@ -82,6 +82,8 @@
 			<string>audio</string>
 			<string>remote-notification</string>
 		</array>
+		<key>FlutterDeepLinkingEnabled</key>
+		<false/>
 		<key>CFBundleURLTypes</key>
 		<array>
 			<dict>

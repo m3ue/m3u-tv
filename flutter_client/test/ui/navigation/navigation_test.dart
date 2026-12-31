@@ -11,6 +11,7 @@ import 'package:m3u_tv/app/floating_player_host.dart';
 import 'package:m3u_tv/app/navigation_sidebar.dart';
 import 'package:m3u_tv/app/system_ui_policy.dart';
 import 'package:m3u_tv/features/home/home_spotlight_hero.dart';
+import 'package:m3u_tv/features/multiview/multiview_screen.dart';
 import 'package:m3u_tv/features/player/playback_controls.dart';
 import 'package:m3u_tv/features/player/player_screen.dart';
 import 'package:m3u_tv/features/vod/vod_details_screen.dart';
@@ -1213,6 +1214,103 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  group('m3utv:// deep links', () {
+    Future<void> openLink(WidgetTester tester, String link) async {
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'm3u_tv/deep_link',
+        const StandardMethodCodec().encodeMethodCall(
+          MethodCall('onLink', link),
+        ),
+        (_) {},
+      );
+      // The catalog lookup is real database I/O.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await _pumpAppFrame(tester);
+    }
+
+    Future<void> pumpConnectedApp(WidgetTester tester) async {
+      final appState = _testAppState(xtreamService: _NavigationXtreamService());
+      addTearDown(appState.dispose);
+      await appState.connectXtream(
+        const UserCredentials(
+          server: 'http://example.com',
+          username: 'user',
+          password: 'pass',
+        ),
+      );
+      await tester.pumpWidget(
+        _TestApp(deviceType: DeviceType.tv, appState: appState),
+      );
+      await _pumpAppFrame(tester);
+    }
+
+    testWidgets('a live link plays the channel', (tester) async {
+      await pumpConnectedApp(tester);
+
+      await openLink(tester, 'm3utv://play?type=live&stream_id=101');
+
+      expect(find.text('Player route: Route News'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('a link to an unknown channel says so', (tester) async {
+      await pumpConnectedApp(tester);
+
+      await openLink(tester, 'm3utv://play?type=live&stream_id=999999');
+
+      expect(find.textContaining('Player route:'), findsNothing);
+      expect(find.text("Couldn't open link"), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 30));
+    });
+
+    testWidgets('a link closes an open Multiview grid first', (tester) async {
+      _mockMultiviewPlatform(tester);
+      await pumpConnectedApp(tester);
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .push(
+            MaterialPageRoute<void>(builder: (_) => const MultiviewScreen()),
+          );
+      await _pumpAppFrame(tester);
+      expect(find.byType(MultiviewScreen), findsOneWidget);
+
+      await openLink(tester, 'm3utv://play?stream_id=101');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(find.byType(MultiviewScreen), findsNothing);
+      expect(find.text('Player route: Route News'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 30));
+    });
+
+    // The engine offers a link to the router as a page address too, which
+    // replaced the whole app with go_router's "Page Not Found".
+    testWidgets('a link sent to the router leaves the app up', (tester) async {
+      await pumpConnectedApp(tester);
+
+      const link = 'm3utv://play?stream_id=101';
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        SystemChannels.navigation.name,
+        SystemChannels.navigation.codec.encodeMethodCall(
+          const MethodCall('pushRouteInformation', <String, Object?>{
+            'location': link,
+            'state': null,
+          }),
+        ),
+        (_) {},
+      );
+      await _pumpAppFrame(tester);
+      expect(find.textContaining('GoException'), findsNothing);
+
+      await openLink(tester, link);
+      expect(find.text('Player route: Route News'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  });
 
   testWidgets('Router back dispatch closes active live player', (
     tester,
@@ -3324,6 +3422,48 @@ AppStateController _testAppState({
     viewerService: ViewerService(memory: memory),
     viewSettingsService: ViewSettingsService(memory: memory),
     epgService: epgService,
+  );
+}
+
+/// The grid builds its own players and holds the wake lock, unlike the
+/// player route, which these tests replace.
+void _mockMultiviewPlatform(WidgetTester tester) {
+  final messenger = tester.binding.defaultBinaryMessenger;
+  const wakelock =
+      'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.toggle';
+  messenger.setMockMessageHandler(
+    wakelock,
+    (_) async => const StandardMessageCodec().encodeMessage(<Object?>[null]),
+  );
+  addTearDown(() => messenger.setMockMessageHandler(wakelock, null));
+  for (final backend in ['desktop_libmpv', 'android_media3']) {
+    final methods = MethodChannel('m3u_tv/$backend');
+    final events = EventChannel('m3u_tv/$backend/events');
+    messenger
+      ..setMockMethodCallHandler(
+        methods,
+        (call) async =>
+            call.method == 'load' ? {'ok': true, 'handle': 1} : null,
+      )
+      ..setMockStreamHandler(
+        events,
+        MockStreamHandler.inline(onListen: (_, _) {}),
+      );
+    addTearDown(() {
+      messenger
+        ..setMockMethodCallHandler(methods, null)
+        ..setMockStreamHandler(events, null);
+    });
+  }
+  messenger.setMockMethodCallHandler(
+    SystemChannels.platform_views,
+    (call) async => null,
+  );
+  addTearDown(
+    () => messenger.setMockMethodCallHandler(
+      SystemChannels.platform_views,
+      null,
+    ),
   );
 }
 
