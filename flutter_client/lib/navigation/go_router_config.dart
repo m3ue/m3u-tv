@@ -24,6 +24,7 @@ import 'package:m3u_tv/services/aiostreams_api_service.dart';
 import 'package:m3u_tv/services/app_state_controller.dart';
 import 'package:m3u_tv/services/catalog_db/catalog_codec.dart'
     show kCatalogKindSeries, kCatalogKindVod;
+import 'package:m3u_tv/services/deep_link_service.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/xtream_service.dart' show AIOStreamsCatalog;
 import 'package:m3u_tv/shared/app_loading_indicator.dart';
@@ -415,6 +416,7 @@ GoRouter createGoRouter({
   // Navigator) rather than nested under the shell in the first place.
   final appShellKey = GlobalKey<AppShellState>();
 
+  DeepLinkRouteGuard.install();
   return GoRouter(
     initialLocation: initialLocation,
     routes: [

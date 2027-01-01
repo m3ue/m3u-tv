@@ -316,3 +316,11 @@ final multiviewControllerProvider = ChangeNotifierProvider<MultiviewController>(
 final multiviewChannelsProvider = Provider<List<Channel>>((ref) {
   return ref.watch(multiviewControllerProvider).channels;
 });
+
+/// The Multiview grid on screen, if any, so a link can close it before it
+/// opens something else: its players must not run beneath another one.
+class OpenMultiview {
+  Future<void> Function()? close;
+}
+
+final openMultiviewProvider = Provider<OpenMultiview>((ref) => OpenMultiview());
