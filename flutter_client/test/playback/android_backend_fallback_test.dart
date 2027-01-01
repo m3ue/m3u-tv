@@ -45,6 +45,27 @@ void main() {
       });
     });
 
+    test('load marks only Multiview tiles as tiles', () async {
+      final arguments = <Map<Object?, Object?>>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            arguments.add(call.arguments as Map<Object?, Object?>);
+            return null;
+          });
+      final host = MethodChannelAndroidMedia3Host(
+        playerId: 'primary',
+        methodChannel: channel,
+      );
+      const source = PlaybackSource(uri: 'https://example.com/live.m3u8');
+
+      await host.load(source);
+      await host.load(source, isTile: true, volume: 0);
+
+      expect(arguments.first.containsKey('isTile'), isFalse);
+      expect(arguments.last['isTile'], isTrue);
+      expect(arguments.last['volume'], 0);
+    });
+
     test(
       'dispose forwards preserveDisplayMode so a backend handoff does not '
       'restore-then-reapply Auto Frame Rate (see FrameRateManager)',
@@ -521,6 +542,76 @@ void main() {
       expect(controller.isVisible, isFalse);
     });
   });
+
+  group('AndroidMultiviewAdapter', () {
+    const source = PlaybackSource(
+      uri: 'https://example.com/live.m3u8',
+      isLive: true,
+    );
+
+    AndroidMultiviewAdapter tileOn(AndroidMedia3Host host) =>
+        AndroidMultiviewAdapter(
+          playerId: 'multiview-0',
+          media3Host: host,
+          probe: const AndroidPlaybackProbe(
+            hardwareCodecs: {VideoCodec.h264},
+            passthroughAudioCodecs: {},
+            serverTranscodeAvailable: false,
+          ),
+        );
+
+    test('starts silent and keeps its volume across reloads', () async {
+      final host = _FakeAndroidMedia3Host();
+      final tile = tileOn(host);
+
+      await tile.load(source);
+      await tile.setVolume(1);
+      await tile.load(source);
+
+      expect(host.commands, [
+        'loadTile:${source.uri}:volume=0.0',
+        'setVolume:1.0',
+        'loadTile:${source.uri}:volume=1.0',
+      ]);
+      await tile.dispose();
+    });
+
+    test('a volume set before the first load goes out with it', () async {
+      final host = _FakeAndroidMedia3Host();
+      final tile = tileOn(host);
+
+      await tile.setVolume(1);
+      expect(host.commands, isEmpty);
+      await tile.load(source);
+
+      expect(host.commands, ['loadTile:${source.uri}:volume=1.0']);
+      await tile.dispose();
+    });
+
+    test('draws into the texture its player reports', () async {
+      final host = _FakeAndroidMedia3Host();
+      final tile = tileOn(host);
+      expect(tile, isNot(isA<PlatformViewProvider>()));
+
+      await tile.load(source);
+      expect(tile.textureId, isNull);
+      host.emit(
+        const AndroidMedia3Event(
+          type: AndroidMedia3EventType.buffering,
+          textureId: 7,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(tile.textureId, 7);
+
+      host.emit(
+        const AndroidMedia3Event(type: AndroidMedia3EventType.disposed),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(tile.textureId, isNull);
+      await tile.dispose();
+    });
+  });
 }
 
 class _FakeAndroidMedia3Host implements AndroidMedia3Host {
@@ -537,9 +628,12 @@ class _FakeAndroidMedia3Host implements AndroidMedia3Host {
   @override
   Future<void> load(
     PlaybackSource source, {
-    bool handleAudioFocus = true,
+    bool isTile = false,
+    double volume = 1,
   }) async {
-    commands.add('load:${source.uri}');
+    commands.add(
+      isTile ? 'loadTile:${source.uri}:volume=$volume' : 'load:${source.uri}',
+    );
     loadedSources.add(source);
   }
 

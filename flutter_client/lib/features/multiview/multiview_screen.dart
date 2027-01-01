@@ -11,6 +11,7 @@ import 'package:m3u_tv/features/player/wakelock_controller.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/navigation/app_router.dart';
 import 'package:m3u_tv/navigation/content_actions.dart';
+import 'package:m3u_tv/playback/android_playback_adapter.dart';
 import 'package:m3u_tv/playback/native_video_surface.dart';
 import 'package:m3u_tv/playback/playback_orchestrator.dart';
 import 'package:m3u_tv/playback/player_adapter.dart';
@@ -89,11 +90,16 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
   _LayoutMode _layoutMode = _LayoutMode.grid;
   int _primaryIndex = 0;
   MultiviewPipCorner _pipCorner = MultiviewPipCorner.bottomRight;
-  int _nextPlayerSeq = 0;
+
+  // Shared by every grid: one that just closed is still releasing its players
+  // by id when the next one opens.
+  static int _nextPlayerSeq = 0;
   Future<void>? _closing;
   bool _tileMenuOpen = false;
   late final OpenMultiview _openMultiview;
   bool _muted = false;
+  bool _opened = false;
+  Animation<double>? _routeAnimation;
 
   static const Duration _chromeHideDelay = Duration(seconds: 5);
   static const Duration _chromeFadeDuration = Duration(milliseconds: 250);
@@ -121,8 +127,35 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
     _restartChromeHideTimer();
     for (final channel
         in widget.channels ?? ref.read(multiviewChannelsProvider)) {
-      _openTile(channel);
+      _addTile(channel);
     }
+    // After the first frame: a hero flight shows the route as finished
+    // during it.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openWhenSettled());
+  }
+
+  // Starting several native players takes long enough to stutter the slide
+  // in, so they wait for it to finish.
+  void _openWhenSettled() {
+    if (!mounted) return;
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == null || animation.isCompleted) {
+      _openTiles();
+      return;
+    }
+    _routeAnimation = animation..addStatusListener(_handleRouteStatus);
+  }
+
+  void _handleRouteStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) _openTiles();
+  }
+
+  void _openTiles() {
+    _routeAnimation?.removeStatusListener(_handleRouteStatus);
+    _routeAnimation = null;
+    if (_opened || _closing != null) return;
+    _opened = true;
+    _tiles.forEach(_openTile);
   }
 
   @override
@@ -145,6 +178,7 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
     HardwareKeyboard.instance.removeHandler(_handleKeyActivity);
     if (_openMultiview.close == _closeForLink) _openMultiview.close = null;
     _chromeHideTimer?.cancel();
+    _routeAnimation?.removeStatusListener(_handleRouteStatus);
     _backFocusNode.dispose();
     if (_lockedLandscapeForHandheld) {
       unawaited(
@@ -224,12 +258,24 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
   Future<void> _handleClose() => _closing ??= _close();
 
   Future<void> _close() async {
-    await Future.wait([
-      for (final tile in _tiles)
-        tile.orchestrator?.dispose() ?? Future<void>.value(),
-    ]);
+    await Future.wait([for (final tile in _tiles) _stopForClose(tile)]);
     if (!mounted) return;
     Navigator.of(context).pop();
+  }
+
+  // An Android tile's texture has no native view to outlive, so those stop
+  // behind the closing route instead of holding it up (stopping includes a
+  // request to the server).
+  Future<void> _stopForClose(_MultiviewTile tile) async {
+    final orchestrator = tile.orchestrator;
+    if (orchestrator == null) return;
+    tile.orchestrator = null;
+    final stopped = orchestrator.dispose();
+    if (tile.backend is AndroidMultiviewAdapter) {
+      unawaited(stopped);
+    } else {
+      await stopped;
+    }
   }
 
   PlaybackSource _sourceFor(Channel channel) => PlaybackSource(
@@ -239,7 +285,7 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
     headers: channel.headers,
   );
 
-  void _openTile(Channel channel) {
+  void _addTile(Channel channel) {
     final playerId = 'multiview-${_nextPlayerSeq++}';
     final tile = _MultiviewTile(channel, playerId);
     final built = buildMultiviewTilePlayer(
@@ -271,15 +317,14 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
         setState(() => tile.hasError = true);
       });
     _tiles.add(tile);
-    // Android's native player is only created inside its "load" handler, so
-    // a setVolume sent before this resolves races the player into existing
-    // and silently no-ops -- leaving whichever tile buffers first audible
-    // regardless of focus. Reapplying focus after open() actually finishes
-    // (guaranteed once its Future resolves) is the only fully reliable
-    // point, so this replaces the single eager call this used to make from
-    // initState() right after opening every tile.
+  }
+
+  void _openTile(_MultiviewTile tile) {
+    // A volume set before the native player exists is lost on some backends,
+    // leaving whichever tile buffers first audible regardless of focus, so
+    // it's applied once open() has finished.
     unawaited(
-      built.orchestrator.open(_sourceFor(channel)).then((_) {
+      tile.orchestrator?.open(_sourceFor(tile.channel)).then((_) {
         if (!mounted) return;
         _applyAudioFocus();
       }),
@@ -289,16 +334,20 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
   void _retryTile(int index) {
     final tile = _tiles[index];
     setState(() => tile.hasError = false);
-    unawaited(tile.orchestrator?.open(_sourceFor(tile.channel)));
+    _openTile(tile);
   }
 
+  // Silences the others first: a receiver takes one encoded (AC-3) stream at
+  // a time, so the old tile has to let go of it before the new one starts.
   void _applyAudioFocus() {
+    if (_closing != null) return;
     for (var i = 0; i < _tiles.length; i++) {
-      final backend = _tiles[i].backend;
-      if (backend != null) {
-        unawaited(backend.setVolume(!_muted && i == _focusedIndex ? 1 : 0));
+      if (_muted || i != _focusedIndex) {
+        unawaited(_tiles[i].backend?.setVolume(0));
       }
     }
+    if (_muted || _focusedIndex >= _tiles.length) return;
+    unawaited(_tiles[_focusedIndex].backend?.setVolume(1));
   }
 
   void _handleTileFocusChange(int index, bool focused) {
@@ -606,7 +655,7 @@ class _MultiviewScreenState extends ConsumerState<MultiviewScreen> {
                     children: [
                       DpadFocusable(
                         focusNode: _backFocusNode,
-                        onSelect: () => Navigator.of(context).pop(),
+                        onSelect: () => unawaited(_handleClose()),
                         onDirection: (direction) {
                           if (direction != TraversalDirection.down ||
                               _tiles.isEmpty) {

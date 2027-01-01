@@ -33,6 +33,7 @@ import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
@@ -46,6 +47,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.view.TextureRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -69,6 +71,13 @@ import kotlinx.coroutines.SupervisorJob
  * that arrive first wait for it via [waitForSurfaceView], mirroring
  * MpvPlayerPlugin.kt's `waitForCore`.
  *
+ * Multiview tiles (`isTile` in `load`) are the exception: they render into a
+ * `SurfaceProducer` texture, which Flutter can clip, cover and animate like
+ * anything else. Several `SurfaceView`s on one screen punch holes that show
+ * whatever Flutter drew last (the guide) until their first frame, and make
+ * Flutter composite every label and spinner in step with the main thread. The
+ * cost is HDR, which a texture can't show.
+ *
  * All ExoPlayer creation/control here runs on Flutter's platform (main/UI)
  * thread, the default `MethodChannel` dispatch thread -- an attempt to move
  * this to a dedicated background thread via `ExoPlayer.Builder.setLooper`
@@ -85,11 +94,15 @@ class Media3PlaybackPlugin(
 ) : MethodChannel.MethodCallHandler, EventChannel.StreamHandler, DefaultLifecycleObserver {
     private val methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHOD_CHANNEL)
     private val eventChannel = EventChannel(flutterEngine.dartExecutor.binaryMessenger, EVENT_CHANNEL)
+    private val textures: TextureRegistry = flutterEngine.renderer
     private val nowPlayingChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NOW_PLAYING_CHANNEL)
     private val artworkLoader = LogoFramingBitmapLoader(context)
     private val mainHandler = Handler(Looper.getMainLooper())
     private var events: EventChannel.EventSink? = null
     private val states = mutableMapOf<String, PlayerState>()
+
+    // Tiles already out of [states], waiting for their decoders to close.
+    private val pendingTileReleases = mutableSetOf<Runnable>()
     private val surfaceViews = mutableMapOf<String, SurfaceView>()
     private val subtitleViews = mutableMapOf<String, SubtitleView>()
 
@@ -253,6 +266,11 @@ class Media3PlaybackPlugin(
                 "probe" -> result.success(mapOf("backend" to "media3", "inAppOnly" to true, "externalIntents" to false))
                 "load" -> {
                     val loadArguments = arguments ?: emptyMap()
+                    if (loadArguments["isTile"] == true) {
+                        load(playerId, loadArguments, surfaceView = null)
+                        result.success(mapOf("ok" to true, "backend" to "media3"))
+                        return
+                    }
                     waitForSurfaceView(playerId, attemptsRemaining = 100) { surfaceView ->
                         if (surfaceView == null) {
                             result.error("android-media3-state", "No video surface attached for $playerId", null)
@@ -322,7 +340,9 @@ class Media3PlaybackPlugin(
                 }
                 "setVolume" -> {
                     val volume = (call.argument<Number>("volume"))?.toFloat() ?: 1f
-                    requirePlayer(playerId).volume = volume
+                    val player = requirePlayer(playerId)
+                    player.volume = volume
+                    if (states[playerId]?.texture != null) setTileAudible(player, volume > 0f)
                     result.success(null)
                 }
                 "stop" -> {
@@ -332,8 +352,12 @@ class Media3PlaybackPlugin(
                 }
                 "dispose" -> {
                     val preserveDisplayMode = arguments?.get("preserveDisplayMode") as? Boolean ?: false
-                    releasePlayer(playerId, preserveDisplayMode)
-                    result.success(null)
+                    if (states[playerId]?.texture != null) {
+                        releaseTile(playerId) { result.success(null) }
+                    } else {
+                        releasePlayer(playerId, preserveDisplayMode)
+                        result.success(null)
+                    }
                 }
                 else -> result.notImplemented()
             }
@@ -358,10 +382,24 @@ class Media3PlaybackPlugin(
         }
     }
 
-    override fun onDestroy(owner: LifecycleOwner) {
+    // A tile has no play button to start it again with.
+    override fun onStart(owner: LifecycleOwner) {
+        for (state in states.values) {
+            if (state.texture != null) state.player.play()
+        }
+    }
+
+    override fun onDestroy(owner: LifecycleOwner) = releaseAll()
+
+    private fun releaseAll() {
+        // Every tile's decoder closes at once, not one after another.
+        for (state in states.values) {
+            if (state.texture != null) state.player.stop()
+        }
         for (playerId in states.keys.toList()) {
             releasePlayer(playerId)
         }
+        for (release in pendingTileReleases.toList()) release.run()
     }
 
     fun dispose() {
@@ -369,20 +407,24 @@ class Media3PlaybackPlugin(
         methodChannel.setMethodCallHandler(null)
         nowPlayingChannel.setMethodCallHandler(null)
         eventChannel.setStreamHandler(null)
-        for (playerId in states.keys.toList()) {
-            releasePlayer(playerId)
-        }
+        releaseAll()
     }
 
     @OptIn(UnstableApi::class)
-    private fun load(playerId: String, arguments: Map<String, Any?>, surfaceView: SurfaceView) {
+    private fun load(playerId: String, arguments: Map<String, Any?>, surfaceView: SurfaceView?) {
+        val isTile = surfaceView == null
         // The media session outlives the player it wraps: a reload (channel
         // change, possibly from the notification with the app in the
         // background) swaps the new player in, so PlaybackService and the
         // notification carry on instead of stopping and having to restart
         // from the background, which Android 12+ doesn't allow.
         val previousSessionPlayer = states[playerId]?.sessionPlayer
-        val keptSession = releasePlayer(playerId, keepSession = true)
+        val keptSession = if (isTile) {
+            releaseTile(playerId) {}
+            null
+        } else {
+            releasePlayer(playerId, keepSession = true)
+        }
 
         val source = arguments["source"] as? Map<*, *> ?: emptyMap<String, Any?>()
         val uri = source["uri"] as? String ?: throw IllegalStateException("Missing playback source uri")
@@ -403,7 +445,6 @@ class Media3PlaybackPlugin(
             ?: emptyMap()
         val userAgent = source["userAgent"] as? String
         val startPositionMs = (source["startPositionMs"] as? Number)?.toLong() ?: 0L
-        val handleAudioFocus = arguments["handleAudioFocus"] as? Boolean ?: true
         val matchDisplayRefreshRate = source["matchDisplayRefreshRate"] as? Boolean ?: false
         val allowDisplayModeChanges = source["allowDisplayModeChanges"] as? Boolean ?: true
 
@@ -427,10 +468,15 @@ class Media3PlaybackPlugin(
             context,
             DefaultTrackSelector.Parameters.Builder(context)
                 .setAllowInvalidateSelectionsOnRendererCapabilitiesChange(true)
+                // Nothing draws a tile's subtitles.
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, isTile)
                 .build(),
         )
         // DefaultRenderersFactory plus live audio/subtitle sync offsets.
         val renderersFactory = SyncOffsetRenderersFactory(context)
+        // With more tiles than the device has hardware decoders, the rest use
+        // a software one where there is one.
+        if (isTile) renderersFactory.setEnableDecoderFallback(true)
         val player = ExoPlayer.Builder(context, renderersFactory)
             .setTrackSelector(trackSelector)
             .setMediaSourceFactory(
@@ -441,7 +487,9 @@ class Media3PlaybackPlugin(
                 DefaultMediaSourceFactory(context, AtscCaptionExtractorsFactory())
                     .setDataSourceFactory(DefaultDataSource.Factory(context, httpDataSourceFactory))
             )
-            .setAudioAttributes(audioAttributes, handleAudioFocus)
+            // Tiles don't take audio focus: each one's play() would pause the others.
+            .setAudioAttributes(audioAttributes, !isTile)
+            .apply { if (isTile) setLoadControl(tileLoadControl()) }
             .build()
         val subtitleConfigurations = buildSubtitleConfigurations(source["externalSubtitles"])
         val state = PlayerState(
@@ -453,7 +501,38 @@ class Media3PlaybackPlugin(
             matchDisplayRefreshRate = matchDisplayRefreshRate,
             allowDisplayModeChanges = allowDisplayModeChanges,
         )
-        val sessionPlayer = ChannelSkipPlayer(player) { forward ->
+        if (isTile) {
+            attachTile(state, (arguments["volume"] as? Number)?.toFloat() ?: 0f)
+        } else {
+            attachMediaSession(state, previousSessionPlayer, keptSession)
+            player.setVideoSurfaceView(surfaceView)
+        }
+        states[playerId] = state
+
+        val listener = Media3Listener(playerId)
+        state.listener = listener
+        player.addListener(listener)
+        // A live stream's splices jump the audio clock in normal use, and live has
+        // nothing to resume, so this only watches on-demand content.
+        if (source["isLive"] as? Boolean != true) {
+            player.addAnalyticsListener(AudioDiscontinuityListener(playerId, player))
+        }
+        if (matchDisplayRefreshRate && allowDisplayModeChanges) {
+            frameRateManager.log("ExoPlayer load: Auto Frame Rate on")
+            player.setVideoFrameMetadataListener(FrameRateProbe(playerId, player))
+        }
+        player.setMediaItem(buildMediaItem(uri, source, subtitleConfigurations), startPositionMs)
+        emit(playerId, "buffering", uri = uri, positionMs = startPositionMs, textureId = state.texture?.id())
+        player.prepare()
+        player.play()
+    }
+
+    private fun attachMediaSession(
+        state: PlayerState,
+        previousSessionPlayer: ChannelSkipPlayer?,
+        keptSession: MediaSession?,
+    ) {
+        val sessionPlayer = ChannelSkipPlayer(state.player) { forward ->
             nowPlayingChannel.invokeMethod(
                 "command",
                 mapOf("name" to if (forward) "next" else "previous"),
@@ -465,28 +544,53 @@ class Media3PlaybackPlugin(
         CarMediaService.phonePlaybackStarted(previousSessionPlayer, sessionPlayer)
         state.mediaSession = keptSession?.also { it.player = sessionPlayer }
             ?: MediaSession.Builder(context, sessionPlayer)
-                .setId(playerId)
+                .setId(state.playerId)
                 .setSessionActivity(appLaunchIntent())
                 .setBitmapLoader(artworkLoader)
                 .build()
-        states[playerId] = state
-
-        player.setVideoSurfaceView(surfaceView)
-        player.addListener(Media3Listener(playerId))
-        // A live stream's splices jump the audio clock in normal use, and live has
-        // nothing to resume, so this only watches on-demand content.
-        if (source["isLive"] as? Boolean != true) {
-            player.addAnalyticsListener(AudioDiscontinuityListener(playerId, player))
-        }
-        if (matchDisplayRefreshRate && allowDisplayModeChanges) {
-            frameRateManager.log("ExoPlayer load: Auto Frame Rate on")
-            player.setVideoFrameMetadataListener(FrameRateProbe(playerId, player))
-        }
-        player.setMediaItem(buildMediaItem(uri, source, subtitleConfigurations), startPositionMs)
-        emit(playerId, "buffering", uri = uri, positionMs = startPositionMs)
-        player.prepare()
-        player.play()
     }
+
+    /** A tile's texture and starting volume. No media session: the grid has no single player to show. */
+    private fun attachTile(state: PlayerState, volume: Float) {
+        val player = state.player
+        CarMediaService.phonePlaybackStarted(previous = null, replacement = null)
+        player.volume = volume
+        setTileAudible(player, volume > 0f)
+        val texture = textures.createSurfaceProducer()
+        texture.setSize(TILE_TEXTURE_WIDTH, TILE_TEXTURE_HEIGHT)
+        // Android can take the surface back while the app is in the background.
+        texture.setCallback(object : TextureRegistry.SurfaceProducer.Callback {
+            override fun onSurfaceAvailable() = player.setVideoSurface(texture.surface)
+
+            override fun onSurfaceCleanup() = player.setVideoSurface(null)
+        })
+        state.texture = texture
+        player.setVideoSurface(texture.surface)
+    }
+
+    /**
+     * Turns a tile's audio track on or off. Volume alone can't silence a
+     * stream sent to the receiver still encoded (AC-3, E-AC-3), and such a
+     * stream holds the only encoded audio output, which stalls every other
+     * tile that needs it.
+     */
+    private fun setTileAudible(player: ExoPlayer, audible: Boolean) {
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, !audible)
+            .build()
+    }
+
+    /** ExoPlayer's own limits allow one player over 100 MB, too much times nine. */
+    @OptIn(UnstableApi::class)
+    private fun tileLoadControl() = DefaultLoadControl.Builder()
+        .setBufferDurationsMs(
+            TILE_MIN_BUFFER_MS,
+            TILE_MAX_BUFFER_MS,
+            DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
+            DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
+        )
+        .setTargetBufferBytes(TILE_BUFFER_BYTES)
+        .build()
 
     private fun requirePlayer(playerId: String): ExoPlayer =
         states[playerId]?.player ?: throw IllegalStateException("No Media3 player is loaded for $playerId")
@@ -523,14 +627,46 @@ class Media3PlaybackPlugin(
         // shows up as multi-second main-thread Davey frames right at
         // teardown (see Media3PlaybackPlugin's class doc for why release()
         // must stay on the main thread rather than move off it).
-        state.player.clearVideoSurfaceView(surfaceViews[playerId])
+        if (state.texture == null) state.player.clearVideoSurfaceView(surfaceViews[playerId])
         state.player.release()
+        state.releaseTexture()
         subtitleViews[playerId]?.setCues(null)
-        if (!preserveDisplayMode) {
+        if (!preserveDisplayMode && state.texture == null) {
             frameRateManager.restore()
         }
         emit(playerId, "disposed")
         return if (keepSession) state.mediaSession else null
+    }
+
+    /**
+     * [releasePlayer] for a tile, without holding up the main thread: release()
+     * blocks it until the decoder has closed, and a grid closes several. stop()
+     * closes the decoder on the player's own thread, and the message queued
+     * behind it says when that's done, leaving release() nothing to wait for.
+     */
+    @OptIn(UnstableApi::class)
+    private fun releaseTile(playerId: String, onReleased: () -> Unit) {
+        val state = states.remove(playerId) ?: return onReleased()
+        state.resumeStallRunnable?.let { mainHandler.removeCallbacks(it) }
+        val player = state.player
+        // A reload puts a new player under this id, and the listener reports by id.
+        state.listener?.let(player::removeListener)
+        emit(playerId, "disposed")
+        val release = object : Runnable {
+            override fun run() {
+                if (!pendingTileReleases.remove(this)) return
+                mainHandler.removeCallbacks(this)
+                player.release()
+                state.releaseTexture()
+                onReleased()
+            }
+        }
+        pendingTileReleases.add(release)
+        player.stop()
+        player.createMessage { _, _ -> release.run() }
+            .setLooper(Looper.getMainLooper())
+            .send()
+        mainHandler.postDelayed(release, TILE_RELEASE_TIMEOUT_MS)
     }
 
     private fun appLaunchIntent(): PendingIntent = PendingIntent.getActivity(
@@ -606,6 +742,7 @@ class Media3PlaybackPlugin(
         uri: String? = null,
         positionMs: Long? = null,
         durationMs: Long? = null,
+        textureId: Long? = null,
         videoAspectRatio: Double? = null,
         audioTracks: List<Map<String, Any?>>? = null,
         subtitleTracks: List<Map<String, Any?>>? = null,
@@ -621,6 +758,7 @@ class Media3PlaybackPlugin(
         if (uri != null) event["uri"] = uri
         if (positionMs != null) event["positionMs"] = positionMs
         if (durationMs != null) event["durationMs"] = durationMs
+        if (textureId != null) event["textureId"] = textureId
         if (videoAspectRatio != null) event["videoAspectRatio"] = videoAspectRatio
         if (audioTracks != null) event["audioTracks"] = audioTracks
         if (subtitleTracks != null) event["subtitleTracks"] = subtitleTracks
@@ -1037,6 +1175,9 @@ class Media3PlaybackPlugin(
         var subtitleConfigurations: List<MediaItem.SubtitleConfiguration> = emptyList(),
         var mediaSession: MediaSession? = null,
         var sessionPlayer: ChannelSkipPlayer? = null,
+        // Multiview tiles only (see the class doc).
+        var texture: TextureRegistry.SurfaceProducer? = null,
+        var listener: Player.Listener? = null,
         // Set from Dart's Now Playing updates while Background audio is on:
         // this player keeps going in the background, hosted by PlaybackService.
         var keepPlayingInBackground: Boolean = false,
@@ -1053,6 +1194,11 @@ class Media3PlaybackPlugin(
         var resumeStallRechecksLeft: Int = 0,
         var resumeStallRecoveryCount: Int = 0,
     ) {
+        fun releaseTexture() {
+            texture?.setCallback(null)
+            texture?.release()
+        }
+
         fun retryAsTs(error: PlaybackException): Boolean {
             if (retriedHlsAsProgressive || !error.looksLikeFormatMismatch()) {
                 return false
@@ -1145,6 +1291,13 @@ class Media3PlaybackPlugin(
         const val METHOD_CHANNEL = "m3u_tv/android_media3"
         const val EVENT_CHANNEL = "m3u_tv/android_media3/events"
         const val NOW_PLAYING_CHANNEL = "m3u_tv/now_playing"
+
+        private const val TILE_TEXTURE_WIDTH = 1920
+        private const val TILE_TEXTURE_HEIGHT = 1080
+        private const val TILE_MIN_BUFFER_MS = 10_000
+        private const val TILE_MAX_BUFFER_MS = 15_000
+        private const val TILE_BUFFER_BYTES = 24 * 1024 * 1024
+        private const val TILE_RELEASE_TIMEOUT_MS = 1_500L
 
         /** See `looksLikeAudioTimingFailure` in decoder_failure.dart. */
         const val AUDIO_DISCONTINUITY_ERROR_CODE = "AUDIO_TIMESTAMP_DISCONTINUITY"

@@ -390,13 +390,8 @@ buildMultiviewTilePlayer(
       backend = AppleAvKitBackend(playerId: playerId);
       backendKind = PlaybackBackend.appleAvKit;
     case PlaybackPlatform.android:
-      backend = AndroidPlaybackAdapter(
+      backend = AndroidMultiviewAdapter(
         playerId: playerId,
-        // Multiview runs several concurrent ExoPlayer instances and manages
-        // per-tile audio itself via setVolume; Media3's default audio-focus
-        // handling would otherwise auto-pause every tile except whichever one
-        // most recently called play() and won system audio focus.
-        handleAudioFocus: false,
         probe: const AndroidPlaybackProbe(
           hardwareCodecs: <VideoCodec>{VideoCodec.h264},
           passthroughAudioCodecs: <AudioCodec>{

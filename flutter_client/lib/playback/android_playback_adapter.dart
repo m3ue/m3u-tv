@@ -50,44 +50,17 @@ class AndroidBackendCapabilities {
   }
 }
 
-class AndroidPlaybackAdapter
-    implements
-        PlayerAdapter,
-        RuntimeSubtitleProvider,
-        PlatformViewProvider,
-        MultiviewBackend,
-        DisplayModeController,
-        SyncOffsetProvider,
-        SubtitleStyleProvider {
+/// ExoPlayer drawing into a real `SurfaceView`, which HDR needs.
+class AndroidPlaybackAdapter extends _AndroidExoPlayerAdapter
+    implements PlatformViewProvider {
   AndroidPlaybackAdapter({
-    required AndroidPlaybackProbe probe,
-    this.playerId = defaultPlayerId,
-    this.handleAudioFocus = true,
-    AndroidMedia3Host? media3Host,
-  }) : androidCapabilities = AndroidBackendCapabilities(probe: probe),
-       _media3Host =
-           media3Host ?? MethodChannelAndroidMedia3Host(playerId: playerId) {
-    _eventSubscription = _media3Host.events
-        .where((event) => event.playerId == null || event.playerId == playerId)
-        .listen(_handleNativeEvent);
-  }
+    required super.probe,
+    super.playerId = defaultPlayerId,
+    super.media3Host,
+  });
 
   static const String defaultPlayerId = 'primary';
   static const String platformViewTypeId = 'm3u_tv/android_exo_view';
-
-  final String playerId;
-  final bool handleAudioFocus;
-
-  final AndroidBackendCapabilities androidCapabilities;
-  final AndroidMedia3Host _media3Host;
-  final StreamController<PlaybackState> _stateController =
-      StreamController<PlaybackState>.broadcast();
-  final StreamController<PlaybackError> _errorController =
-      StreamController<PlaybackError>.broadcast();
-  final List<String> _decisionLog = <String>[];
-  StreamSubscription<AndroidMedia3Event>? _eventSubscription;
-
-  PlaybackBackend _activeBackend = PlaybackBackend.androidExoPlayer;
 
   @override
   String get platformViewType => platformViewTypeId;
@@ -104,6 +77,89 @@ class AndroidPlaybackAdapter
   Future<void> releaseNativeView() async {
     await _media3Host.dispose(preserveDisplayMode: true);
   }
+}
+
+/// ExoPlayer for one Multiview tile, drawing into a Flutter texture (see the
+/// native Media3PlaybackPlugin's class doc for why) and silent until
+/// [setVolume] says otherwise.
+class AndroidMultiviewAdapter extends _AndroidExoPlayerAdapter
+    implements VideoTextureProvider {
+  AndroidMultiviewAdapter({
+    required super.probe,
+    required super.playerId,
+    super.media3Host,
+  });
+
+  int? _textureId;
+  bool _loadRequested = false;
+
+  // Every load builds a new native player, including the orchestrator's own
+  // retries, so each one is told.
+  double _volume = 0;
+
+  @override
+  int? get textureId => _textureId;
+
+  @override
+  Future<void> _loadNative(PlaybackSource source) {
+    _loadRequested = true;
+    return _media3Host.load(source, isTile: true, volume: _volume);
+  }
+
+  @override
+  Future<void> setVolume(double volume) async {
+    _volume = volume;
+    if (!_loadRequested) return;
+    try {
+      await super.setVolume(volume);
+    } on PlatformException {
+      // No native player right now: the next load takes the volume.
+    }
+  }
+
+  @override
+  void _handleNativeEvent(AndroidMedia3Event event) {
+    if (event.type == AndroidMedia3EventType.disposed) {
+      _textureId = null;
+    } else if (event.textureId != null) {
+      _textureId = event.textureId;
+    }
+    super._handleNativeEvent(event);
+  }
+}
+
+abstract class _AndroidExoPlayerAdapter
+    implements
+        PlayerAdapter,
+        RuntimeSubtitleProvider,
+        MultiviewBackend,
+        DisplayModeController,
+        SyncOffsetProvider,
+        SubtitleStyleProvider {
+  _AndroidExoPlayerAdapter({
+    required AndroidPlaybackProbe probe,
+    required this.playerId,
+    AndroidMedia3Host? media3Host,
+  }) : androidCapabilities = AndroidBackendCapabilities(probe: probe),
+       _media3Host =
+           media3Host ?? MethodChannelAndroidMedia3Host(playerId: playerId) {
+    _eventSubscription = _media3Host.events
+        .where((event) => event.playerId == null || event.playerId == playerId)
+        .listen(_handleNativeEvent);
+  }
+
+  final String playerId;
+
+  final AndroidBackendCapabilities androidCapabilities;
+  final AndroidMedia3Host _media3Host;
+  final StreamController<PlaybackState> _stateController =
+      StreamController<PlaybackState>.broadcast();
+  final StreamController<PlaybackError> _errorController =
+      StreamController<PlaybackError>.broadcast();
+  final List<String> _decisionLog = <String>[];
+  StreamSubscription<AndroidMedia3Event>? _eventSubscription;
+
+  PlaybackBackend _activeBackend = PlaybackBackend.androidExoPlayer;
 
   PlaybackState _state = const PlaybackState.idle(
     backend: PlaybackBackend.androidExoPlayer,
@@ -148,7 +204,7 @@ class AndroidPlaybackAdapter
         ),
       );
       try {
-        await _media3Host.load(source, handleAudioFocus: handleAudioFocus);
+        await _loadNative(source);
       } on PlatformException catch (error) {
         final exception = PlaybackException(
           message: error.message ?? 'Android Media3 load failed',
@@ -190,6 +246,8 @@ class AndroidPlaybackAdapter
       ),
     );
   }
+
+  Future<void> _loadNative(PlaybackSource source) => _media3Host.load(source);
 
   @override
   Future<void> play() async {
@@ -424,7 +482,12 @@ class AndroidPlaybackAdapter
 abstract class AndroidMedia3Host {
   Stream<AndroidMedia3Event> get events;
 
-  Future<void> load(PlaybackSource source, {bool handleAudioFocus = true});
+  /// [isTile]: a Multiview tile, starting at [volume].
+  Future<void> load(
+    PlaybackSource source, {
+    bool isTile = false,
+    double volume = 1,
+  });
   Future<void> play();
   Future<void> pause();
   Future<void> seek(Duration position);
@@ -499,11 +562,12 @@ class MethodChannelAndroidMedia3Host implements AndroidMedia3Host {
   @override
   Future<void> load(
     PlaybackSource source, {
-    bool handleAudioFocus = true,
+    bool isTile = false,
+    double volume = 1,
   }) async {
     await _method.invokeMethod<Object?>('load', <String, Object?>{
       'playerId': playerId,
-      'handleAudioFocus': handleAudioFocus,
+      if (isTile) ...{'isTile': true, 'volume': volume},
       'source': <String, Object?>{
         'uri': source.uri,
         'title': source.title,
