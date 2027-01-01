@@ -87,9 +87,15 @@ class SavedMultiviewsService extends ChangeNotifier {
   Future<void> rename(String id, String name) =>
       _replace(id, (view) => view.copyWith(name: name.trim()));
 
-  Future<void> setChannels(String id, List<int> channelIds) => _replace(
+  /// Changes a view's channels. [change] gets the ids as they are once every
+  /// edit before this one is saved, so quick edits never undo each other.
+  Future<void> updateChannels(
+    String id,
+    List<int> Function(List<int> channelIds) change,
+  ) => _replace(
     id,
-    (view) => view.copyWith(channelIds: List.unmodifiable(channelIds)),
+    (view) =>
+        view.copyWith(channelIds: List.unmodifiable(change(view.channelIds))),
   );
 
   Future<void> delete(String id) =>

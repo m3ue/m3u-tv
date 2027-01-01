@@ -35,7 +35,7 @@ void main() {
     expect(one.id, isNot(two.id));
 
     await service.rename(one.id, 'First');
-    await service.setChannels(one.id, [1, 9]);
+    await service.updateChannels(one.id, (ids) => [...ids, 9]);
     var views = await service.all();
     expect(views.map((view) => view.name), ['First', 'Two']);
     expect(views.first.channelIds, [1, 9]);

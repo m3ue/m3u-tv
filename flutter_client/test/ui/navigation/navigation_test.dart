@@ -1409,6 +1409,32 @@ void main() {
       },
     );
 
+    // Live TV is built by the link, and its channels load once the grid is up.
+    testWidgets('a multiview link leaves the focus in the grid', (
+      tester,
+    ) async {
+      _mockMultiviewPlatform(tester);
+      final appState = await pumpConnectedApp(tester);
+      await appState.savedMultiviews.create('News Wall', [101]);
+
+      await openLink(tester, 'm3utv://multiview?name=news%20wall');
+      for (var i = 0; i < 3; i++) {
+        await _pumpAppFrame(tester);
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+
+      expect(
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<MultiviewScreen>(),
+        isNotNull,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await _pumpAppFrame(tester);
+      expect(find.textContaining('Player route'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 30));
+    });
+
     testWidgets('a link to an unknown multiview says so', (tester) async {
       await pumpConnectedApp(tester);
 

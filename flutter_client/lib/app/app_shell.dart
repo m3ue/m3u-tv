@@ -1713,12 +1713,11 @@ class AppShellState extends ConsumerState<AppShell>
         ? null
         : await _appState.savedMultiviews.findByName(name);
     if (!mounted) return null;
-    final channels = await resolveMultiviewChannels(
+    final available = await resolveMultiviewChannels(
       ref,
-      (saved?.channelIds ?? link.channelIds)
-          .take(MultiviewController.maxStreams)
-          .toList(),
+      saved?.channelIds ?? link.channelIds,
     );
+    final channels = available.take(MultiviewController.maxStreams).toList();
     return channels.isEmpty ? null : (title: saved?.name, channels: channels);
   }
 

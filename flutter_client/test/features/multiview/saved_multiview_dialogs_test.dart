@@ -227,4 +227,68 @@ void main() {
     await settle(tester);
     expect(await service.all(), isEmpty);
   });
+
+  testWidgets('quick edits all count', (tester) async {
+    start();
+    await service.create('Games', [1, 2, 3, 99]);
+    await pump(tester);
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Edit Games'));
+    await settle(tester);
+
+    // Before the first one is saved and shown.
+    await tester.tap(find.byTooltip('Remove Channel 1'));
+    await tester.tap(find.byTooltip('Remove Channel 2'));
+    await settle(tester);
+
+    expect((await service.all()).single.channelIds, [3, 99]);
+  });
+
+  testWidgets('editing keeps the focus on the channels', (tester) async {
+    start();
+    await service.create('Games', [1, 2, 3]);
+    await pump(tester);
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Edit Games'));
+    await settle(tester);
+
+    void expectFocusOn(String tooltip) {
+      final focus = FocusManager.instance.primaryFocus!;
+      expect(focus, isNot(isA<FocusScopeNode>()));
+      expect(
+        focus.rect.contains(tester.getCenter(find.byTooltip(tooltip))),
+        isTrue,
+      );
+    }
+
+    // At the top it has no up button left to hold the focus.
+    await tester.tap(find.byTooltip('Move Channel 2 up'));
+    await settle(tester);
+    expect((await service.all()).single.channelIds, [2, 1, 3]);
+    expectFocusOn('Remove Channel 2');
+
+    await tester.tap(find.byTooltip('Remove Channel 2'));
+    await settle(tester);
+    expect((await service.all()).single.channelIds, [1, 3]);
+    expectFocusOn('Remove Channel 1');
+  });
+
+  testWidgets('nine channels fit a short screen', (tester) async {
+    tester.view
+      ..physicalSize = const Size(844, 390)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    start();
+    await service.create('Full', [for (var id = 11; id < 20; id++) id]);
+    await pump(tester);
+    await tester.tap(find.text('open'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Edit Full'));
+    await settle(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Unavailable channel'), findsNWidgets(9));
+  });
 }

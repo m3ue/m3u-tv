@@ -207,6 +207,12 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
   String _appliedQuery = '';
   Timer? _searchDebounce;
   final ShowResultChannelLookup _showResultChannels = ShowResultChannelLookup();
+
+  /// Whether nothing covers this screen. A link can open the Multiview grid
+  /// before the channels have loaded, and a first card taking the focus then
+  /// would take it out of the grid.
+  bool _isCurrentRoute = true;
+
   _ViewMode _viewMode = _ViewMode.list;
   ChannelSortOption _sortOption = ChannelSortOption.playlistOrder;
   bool _favoritesFirst = true;
@@ -1049,6 +1055,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
 
   @override
   Widget build(BuildContext context) {
+    _isCurrentRoute = ModalRoute.isCurrentOf(context) ?? true;
     final isBootstrapping = ref.watch(isBootstrappingProvider);
     final isConfigured = ref.watch(isConfiguredProvider);
     final isLoading = ref.watch(isLoadingContentProvider);
@@ -1357,7 +1364,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
             epg: epg,
             isFavorite: isFav,
             isRecording: recordingChannelIds.contains(channel.id),
-            autofocus: index == 0,
+            autofocus: index == 0 && _isCurrentRoute,
             onTap: () {
               widget.onChannelContextChanged?.call(
                 _channelContext(index: index),
@@ -1385,6 +1392,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
       onEdge: _handleGridLeftEdge,
       child: TimelineEpgView(
         key: _timelineEpgViewKey,
+        autofocus: _isCurrentRoute,
         channels: channels,
         epgService: epgService,
         channelColumnLayout: _channelColumnLayout,
@@ -1467,7 +1475,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
             epg: epg,
             isFavorite: isFav,
             isRecording: recordingChannelIds.contains(channel.id),
-            autofocus: index == 0,
+            autofocus: index == 0 && _isCurrentRoute,
             onTap: () {
               widget.onChannelContextChanged?.call(
                 _channelContext(index: index),

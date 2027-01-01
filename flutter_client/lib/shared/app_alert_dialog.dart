@@ -28,6 +28,7 @@ class AppAlertDialog extends StatelessWidget {
     this.message,
     this.content,
     this.memoryKey,
+    this.scrollable = false,
   });
 
   final String title;
@@ -40,11 +41,15 @@ class AppAlertDialog extends StatelessWidget {
   /// The button row's [DpadRegion.memoryKey].
   final String? memoryKey;
 
+  /// For [content] that can be taller than the screen.
+  final bool scrollable;
+
   @override
   Widget build(BuildContext context) {
     final message = this.message;
     final content = this.content;
     return AlertDialog(
+      scrollable: scrollable,
       title: Text(title),
       content: content == null
           ? (message == null ? null : Text(message))

@@ -173,11 +173,20 @@ class _SaveToMultiviewMenu extends ConsumerWidget {
       return;
     }
     unawaited(
-      ref.read(savedMultiviewsServiceProvider).setChannels(view.id, [
-        for (final id in ids)
-          if (id != channel.id) id,
-        if (!holdsIt) channel.id,
-      ]),
+      ref
+          .read(savedMultiviewsServiceProvider)
+          .updateChannels(
+            view.id,
+            (ids) => ids.contains(channel.id)
+                ? [
+                    for (final id in ids)
+                      if (id != channel.id) id,
+                  ]
+                : [
+                    ...ids,
+                    channel.id,
+                  ].take(MultiviewController.maxStreams).toList(),
+          ),
     );
   }
 
@@ -260,10 +269,56 @@ class _EditMultiviewDialog extends ConsumerStatefulWidget {
 class _EditMultiviewDialogState extends ConsumerState<_EditMultiviewDialog> {
   Map<int, Channel>? _channels;
 
+  /// Each channel's remove button, by channel id.
+  final Map<int, FocusNode> _removeNodes = {};
+
   @override
   void initState() {
     super.initState();
     unawaited(_loadChannels());
+  }
+
+  @override
+  void dispose() {
+    for (final node in _removeNodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  FocusNode _removeNode(int id) => _removeNodes.putIfAbsent(id, FocusNode.new);
+
+  void _moveUp(SavedMultiview view, int id) {
+    // The top row has no up button, so the focus would leave the row.
+    if (view.channelIds.indexOf(id) == 1) _removeNode(id).requestFocus();
+    unawaited(
+      ref.read(savedMultiviewsServiceProvider).updateChannels(view.id, (ids) {
+        final index = ids.indexOf(id);
+        if (index < 1) return ids;
+        return [...ids]
+          ..removeAt(index)
+          ..insert(index - 1, id);
+      }),
+    );
+  }
+
+  void _remove(SavedMultiview view, int id) {
+    // This row goes, so hand the focus to the one that takes its place.
+    final shown = view.channelIds;
+    final index = shown.indexOf(id);
+    if (shown.length > 2) {
+      _removeNode(
+        shown[index + 1 < shown.length ? index + 1 : index - 1],
+      ).requestFocus();
+    }
+    unawaited(
+      ref
+          .read(savedMultiviewsServiceProvider)
+          .updateChannels(
+            view.id,
+            (ids) => ids.length > 1 ? ([...ids]..remove(id)) : ids,
+          ),
+    );
   }
 
   Future<void> _loadChannels() async {
@@ -320,7 +375,6 @@ class _EditMultiviewDialogState extends ConsumerState<_EditMultiviewDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scale = FontSizeScope.scaleOf(context);
-    final service = ref.read(savedMultiviewsServiceProvider);
     final view = (ref.watch(savedMultiviewsProvider).value ?? const [])
         .where((view) => view.id == widget.id)
         .firstOrNull;
@@ -332,6 +386,7 @@ class _EditMultiviewDialogState extends ConsumerState<_EditMultiviewDialog> {
     return AppAlertDialog(
       title: view.name,
       memoryKey: 'multiview/edit-actions',
+      scrollable: true,
       content: SizedBox(
         width: 420 * scale,
         child: DpadRegion(
@@ -358,14 +413,7 @@ class _EditMultiviewDialogState extends ConsumerState<_EditMultiviewDialog> {
                           icon: Icons.arrow_upward,
                           dense: true,
                           tooltip: l10n.multiviewMoveUp(nameOf(id)),
-                          onPressed: () => unawaited(
-                            service.setChannels(
-                              view.id,
-                              [...ids]
-                                ..removeAt(index)
-                                ..insert(index - 1, id),
-                            ),
-                          ),
+                          onPressed: () => _moveUp(view, id),
                         ),
                       SizedBox(width: 8 * scale),
                       // The last one stays: an empty view is deleted instead.
@@ -374,13 +422,9 @@ class _EditMultiviewDialogState extends ConsumerState<_EditMultiviewDialog> {
                           icon: Icons.close,
                           dense: true,
                           variant: AppButtonVariant.destructive,
+                          focusNode: _removeNode(id),
                           tooltip: l10n.multiviewRemoveChannel(nameOf(id)),
-                          onPressed: () => unawaited(
-                            service.setChannels(
-                              view.id,
-                              [...ids]..removeAt(index),
-                            ),
-                          ),
+                          onPressed: () => _remove(view, id),
                         ),
                     ],
                   ),
