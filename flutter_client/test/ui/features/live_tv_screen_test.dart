@@ -861,6 +861,95 @@ void main() {
       },
     );
 
+    testWidgets('a channel number shows its channel, not the show results', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _TestApp(
+          channels: const [
+            Channel(
+              id: 1,
+              name: 'BBC One',
+              streamUrl: 'http://example.com/1',
+              channelNumber: 101,
+            ),
+            Channel(
+              id: 2,
+              name: 'CNN',
+              streamUrl: 'http://example.com/2',
+              channelNumber: 202,
+            ),
+          ],
+          categories: const [],
+          onSearchShows: staticResults(const []),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await enterQuery(tester, '202');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+
+      expect(tabBarFinder, findsNothing);
+      expect(find.text('202  CNN'), findsOneWidget);
+      expect(find.text('BBC One'), findsNothing);
+    });
+
+    testWidgets('List view shows the number only for a number search', (
+      tester,
+    ) async {
+      final service = ViewSettingsService(memory: <String, Object?>{});
+      await service.setLiveTvLayout(LiveTvLayout.list);
+      await tester.pumpWidget(
+        _TestApp(
+          channels: const [
+            Channel(
+              id: 2,
+              name: 'CNN 24',
+              streamUrl: 'http://example.com/2',
+              channelNumber: 202,
+            ),
+            Channel(
+              id: 3,
+              name: 'Unnumbered 202',
+              streamUrl: 'http://example.com/3',
+            ),
+          ],
+          categories: const [],
+          viewSettingsService: service,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('CNN 24'), findsOneWidget);
+
+      await enterQuery(tester, '202');
+      await tester.pumpAndSettle();
+      expect(find.text('202  CNN 24'), findsOneWidget);
+      expect(find.text('Unnumbered 202'), findsOneWidget);
+
+      await enterQuery(tester, 'cnn');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.text('CNN 24'), findsOneWidget);
+    });
+
+    testWidgets('a number no channel has still searches shows', (tester) async {
+      await tester.pumpWidget(
+        _TestApp(
+          channels: channels,
+          categories: categories,
+          onSearchShows: staticResults(const []),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await enterQuery(tester, '1923');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+
+      expect(tabBarFinder, findsOneWidget);
+    });
+
     testWidgets(
       'D-pad Right from the nav strip enters the search results, not a '
       'dead grid scope',

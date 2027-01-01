@@ -42,6 +42,7 @@ void main() {
           name: 'CNN International',
           streamUrl: 'http://example.com/2.m3u8',
           categoryId: '11',
+          channelNumber: 1202,
         ),
       ];
       testVodItems = [
@@ -135,6 +136,18 @@ void main() {
       expect(find.text('BBC News'), findsNothing);
       expect(find.text('The Matrix'), findsNothing);
       expect(find.text('Breaking Bad'), findsNothing);
+    });
+
+    testWidgets('a channel number finds its channel and shows the number', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_TestApp(catalogRepository: testRepo));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '1202');
+      await tester.pumpAndSettle();
+
+      expect(find.text('1202  CNN International'), findsOneWidget);
+      expect(find.textContaining('BBC News'), findsNothing);
     });
 
     testWidgets('searching filters results case-insensitively', (tester) async {

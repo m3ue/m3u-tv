@@ -220,6 +220,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
   }
 
   String get _normalizedQuery => _query.trim().toLowerCase();
+  bool get _numberSearch => searchedChannelNumber(_query) != null;
   bool get _hasQuery => _normalizedQuery.isNotEmpty;
 
   /// Kicks off (or skips, if already resolved for [_appliedQuery]) the VOD/
@@ -648,6 +649,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
         entry.channelId: entry,
     };
     return (onTopEdge) => _ChannelResultsRow(
+      showNumbers: _numberSearch,
       title: AppLocalizations.of(context).searchSectionLiveTv,
       channels: channels,
       airingByChannel: airingByChannel,
@@ -700,6 +702,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
       return _buildEmptyState(AppLocalizations.of(context).searchNoResults);
     }
     return _ChannelResultsGrid(
+      showNumbers: _numberSearch,
       channels: channels,
       onChannelTap: (channel) => _selectChannel(channels, channel),
       favoriteIds: _favoriteChannelIds,
@@ -867,6 +870,7 @@ const _recordingsTabIndex = 4;
 /// rebuilds just this row, not the whole search screen.
 class _ChannelResultsRow extends ConsumerWidget {
   const _ChannelResultsRow({
+    required this.showNumbers,
     required this.title,
     required this.channels,
     required this.airingByChannel,
@@ -881,6 +885,7 @@ class _ChannelResultsRow extends ConsumerWidget {
     required this.onTopEdge,
   });
 
+  final bool showNumbers;
   final String title;
   final List<Channel> channels;
   final Set<int> favoriteIds;
@@ -922,6 +927,7 @@ class _ChannelResultsRow extends ConsumerWidget {
           child: ChannelGridTile(
             channel: channel,
             epg: epgService.lookupForChannel(channel),
+            showNumber: showNumbers,
             programme: airing == null
                 ? null
                 : showResultTileProgramme(airing, languageTag, l),
@@ -1018,6 +1024,7 @@ class _ShowResultsRow extends ConsumerWidget {
 /// The Live TV tab: Live TV's Grid view over the matching channels.
 class _ChannelResultsGrid extends ConsumerWidget {
   const _ChannelResultsGrid({
+    required this.showNumbers,
     required this.channels,
     required this.onChannelTap,
     required this.favoriteIds,
@@ -1026,6 +1033,7 @@ class _ChannelResultsGrid extends ConsumerWidget {
     required this.onEdge,
   });
 
+  final bool showNumbers;
   final List<Channel> channels;
   final ValueChanged<Channel> onChannelTap;
   final Set<int> favoriteIds;
@@ -1057,6 +1065,7 @@ class _ChannelResultsGrid extends ConsumerWidget {
           return ChannelGridTile(
             channel: channel,
             epg: epgService.lookupForChannel(channel),
+            showNumber: showNumbers,
             isFavorite: favoriteIds.contains(channel.id),
             isRecording: recordingChannelIds.contains(channel.id),
             autofocus: index == 0,
