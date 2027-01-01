@@ -744,9 +744,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columnCount = posterGridColumnCount(
+        final gridDelegate = posterGridDelegate(
+          context,
           constraints.maxWidth - MediaBrowsingMetrics.contentPadding * 2,
-          FontSizeScope.scaleOf(context),
         );
         return DpadRegion(
           memoryKey: memoryKey,
@@ -754,12 +754,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
           upEdge: DpadEdgeBehavior.stop,
           onEdge: _handleContentEdge,
           child: ScrollbarGridView(
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columnCount,
-              childAspectRatio: 0.6,
-              mainAxisSpacing: MediaBrowsingMetrics.itemGap,
-              crossAxisSpacing: MediaBrowsingMetrics.itemGap,
-            ),
+            gridDelegate: gridDelegate,
             itemCount: itemCount,
             itemBuilder: (context, index) => MediaPreviewCard(
               item: itemAt(index),

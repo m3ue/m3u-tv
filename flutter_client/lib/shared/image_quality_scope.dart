@@ -98,6 +98,31 @@ class FontSizeScope extends InheritedWidget {
       fontSize != oldWidget.fontSize;
 }
 
+/// Provides the current [PosterSize] to the widget tree, for everything that
+/// lays out posters (see `posterGridDelegate`, `MediaPreviewSection`).
+class PosterSizeScope extends InheritedWidget {
+  const PosterSizeScope({
+    required this.posterSize,
+    required super.child,
+    super.key,
+  });
+
+  final PosterSize posterSize;
+
+  /// Returns the poster scale from the nearest [PosterSizeScope], on top of
+  /// [FontSizeScope.scaleOf]. Falls back to 1.0 if no scope is found.
+  static double scaleOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<PosterSizeScope>()
+          ?.posterSize
+          .scale ??
+      1.0;
+
+  @override
+  bool updateShouldNotify(PosterSizeScope oldWidget) =>
+      posterSize != oldWidget.posterSize;
+}
+
 /// Tells descendant image widgets (`ResilientMediaImage`) to skip resolving
 /// and decoding new images while true - set by `ScrollbarGridView` while
 /// `ScrollPosition.recommendDeferredLoading` says the enclosing scroll view

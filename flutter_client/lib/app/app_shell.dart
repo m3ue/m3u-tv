@@ -2352,6 +2352,8 @@ class AppShellState extends ConsumerState<AppShell>
         useSidebarLayout: shouldUseSidebar(widget.deviceType),
         onEntryFocusScopeReady: (node) =>
             _registerContentEntryFocus(RouteNames.vod, node),
+        onBackHandlerReady: (handler) =>
+            _registerContentBackHandler(RouteNames.vod, handler),
       ),
       RouteNames.series => SeriesScreen(
         onSeriesSelect: _openSeries,
@@ -2360,6 +2362,8 @@ class AppShellState extends ConsumerState<AppShell>
         useSidebarLayout: shouldUseSidebar(widget.deviceType),
         onEntryFocusScopeReady: (node) =>
             _registerContentEntryFocus(RouteNames.series, node),
+        onBackHandlerReady: (handler) =>
+            _registerContentBackHandler(RouteNames.series, handler),
       ),
       RouteNames.aiostreams => ListenableBuilder(
         listenable: _appState,

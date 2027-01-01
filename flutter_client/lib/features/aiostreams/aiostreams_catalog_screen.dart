@@ -270,52 +270,52 @@ class _AIOStreamsCatalogScreenState extends State<AIOStreamsCatalogScreen> {
                 padding: const EdgeInsets.symmetric(
                   horizontal: MediaBrowsingMetrics.contentPadding,
                 ),
-                // Poster grid sized to match the Movies / Series listing pages
-                // (see VodScreen / SeriesScreen): cards up to 220 wide at a
-                // 0.6 aspect ratio, rendered with the shared MediaPreviewCard.
-                sliver: SliverGrid(
-                  delegate: SliverChildBuilderDelegate(
-                    childCount: _items.length,
-                    (context, index) {
-                      final item = _items[index];
-                      return MediaPreviewCard(
-                        posterStyle: true,
-                        keepAlive: false,
-                        autofocus: index == 0,
-                        item: MediaPreviewItem(
-                          title: item.name,
-                          imageUrl: item.poster,
-                          subtitle: item.year ?? item.type,
-                          ratingLabel: formatRatingText(item.imdbRating),
-                          fallbackIcon: item.type == 'series'
-                              ? Icons.tv
-                              : Icons.movie,
-                          fallbackTitle: item.name,
-                          isFavorite: _favoriteIds.contains(item.id),
-                          onTap: () => widget.onItemSelect(item),
-                          onFocused: () => _onCardFocused(index),
-                          onLongTap: favoritesService == null
-                              ? null
-                              : () => unawaited(
-                                  favoritesService.toggle(
-                                    AIOStreamsFavoriteItem(
-                                      id: item.id,
-                                      type: item.type,
-                                      name: item.name,
-                                      integrationId: widget.integrationId,
-                                      poster: item.poster,
+                sliver: SliverLayoutBuilder(
+                  builder: (context, constraints) => SliverGrid(
+                    delegate: SliverChildBuilderDelegate(
+                      childCount: _items.length,
+                      (context, index) {
+                        final item = _items[index];
+                        return MediaPreviewCard(
+                          posterStyle: true,
+                          keepAlive: false,
+                          autofocus: index == 0,
+                          item: MediaPreviewItem(
+                            title: item.name,
+                            imageUrl: item.poster,
+                            subtitle: item.year ?? item.type,
+                            ratingLabel: formatRatingText(item.imdbRating),
+                            fallbackIcon: item.type == 'series'
+                                ? Icons.tv
+                                : Icons.movie,
+                            fallbackTitle: item.name,
+                            isFavorite: _favoriteIds.contains(item.id),
+                            onTap: () => widget.onItemSelect(item),
+                            onFocused: () => _onCardFocused(index),
+                            onLongTap: favoritesService == null
+                                ? null
+                                : () => unawaited(
+                                    favoritesService.toggle(
+                                      AIOStreamsFavoriteItem(
+                                        id: item.id,
+                                        type: item.type,
+                                        name: item.name,
+                                        integrationId: widget.integrationId,
+                                        poster: item.poster,
+                                      ),
                                     ),
                                   ),
-                                ),
-                        ),
-                      );
-                    },
-                  ),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 220,
-                    mainAxisSpacing: MediaBrowsingMetrics.itemGap,
-                    crossAxisSpacing: MediaBrowsingMetrics.itemGap,
-                    childAspectRatio: 0.6,
+                          ),
+                        );
+                      },
+                    ),
+                    gridDelegate: posterGridDelegate(
+                      context,
+                      constraints.crossAxisExtent,
+                      // Not following the display size, which would make far fewer columns
+                      // of them on a TV.
+                      displayScale: 1,
+                    ),
                   ),
                 ),
               ),

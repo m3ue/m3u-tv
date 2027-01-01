@@ -163,6 +163,22 @@ enum GuideSyncIndicator {
       );
 }
 
+/// How Movies and Series are browsed on TV and desktop: a category list
+/// beside one grid, or categories along the top over a row of titles each.
+enum MediaBrowseLayout {
+  list('list'),
+  rows('rows');
+
+  const MediaBrowseLayout(this.value);
+  final String value;
+
+  static MediaBrowseLayout fromValue(String? value) =>
+      MediaBrowseLayout.values.firstWhere(
+        (layout) => layout.value == value,
+        orElse: () => MediaBrowseLayout.list,
+      );
+}
+
 /// What to display for each row of the EPG timeline's fixed Channels column.
 enum ChannelColumnLayout {
   logoAndTitle('logoAndTitle'),
@@ -289,6 +305,24 @@ enum AppFontSize {
   }) => stored ?? (isTv ? AppFontSize.veryLarge : AppFontSize.normal);
 }
 
+/// How big Movies and Series posters are, biggest first, on top of the
+/// display size ([AppFontSize]). Only the artwork shrinks: the text under it
+/// keeps its size.
+enum PosterSize {
+  large('large', 1),
+  normal('normal', 0.8),
+  compact('compact', 0.65);
+
+  const PosterSize(this.value, this.scale);
+  final String value;
+  final double scale;
+
+  static PosterSize fromValue(String? value) => PosterSize.values.firstWhere(
+    (size) => size.value == value,
+    orElse: () => PosterSize.large,
+  );
+}
+
 /// Persists non-credential view preferences such as the Live TV default layout
 /// and the EPG default starting view.
 class ViewSettingsService extends ChangeNotifier {
@@ -300,6 +334,7 @@ class ViewSettingsService extends ChangeNotifier {
   static const liveTvLayoutKey = 'm3ue_tv_live_layout';
   static const epgStartViewKey = 'm3ue_tv_epg_start_view';
   static const channelColumnLayoutKey = 'm3ue_tv_channel_column_layout';
+  static const mediaBrowseLayoutKey = 'm3ue_tv_media_browse_layout';
   static const epgPreviewPlaybackKey = 'm3ue_tv_epg_preview_playback';
   static const epgPreviewDelayKey = 'm3ue_tv_epg_preview_delay_seconds';
 
@@ -337,6 +372,7 @@ class ViewSettingsService extends ChangeNotifier {
   static const windowBoundsKey = 'm3ue_tv_window_bounds';
   static const optimizeForKey = 'm3ue_tv_optimize_for';
   static const fontSizeKey = 'm3ue_tv_font_size';
+  static const posterSizeKey = 'm3ue_tv_poster_size';
   static const colorPaletteKey = 'm3ue_tv_color_palette';
   static const navigationSoundEnabledKey = 'm3ue_tv_navigation_sound_enabled';
   static const volumeKey = 'm3ue_tv_volume';
@@ -685,6 +721,21 @@ class ViewSettingsService extends ChangeNotifier {
 
   Future<void> setLiveTvLayout(LiveTvLayout layout) async {
     await _write(liveTvLayoutKey, layout.value);
+    notifyListeners();
+  }
+
+  Future<MediaBrowseLayout> mediaBrowseLayout() async {
+    final raw = await _readResolved(mediaBrowseLayoutKey);
+    return MediaBrowseLayout.fromValue(raw as String?);
+  }
+
+  /// Synchronous access to the in-memory cached Movies and Series layout,
+  /// preloaded by `main()`.
+  MediaBrowseLayout get mediaBrowseLayoutSync =>
+      MediaBrowseLayout.fromValue(_cached(mediaBrowseLayoutKey) as String?);
+
+  Future<void> setMediaBrowseLayout(MediaBrowseLayout layout) async {
+    await _write(mediaBrowseLayoutKey, layout.value);
     notifyListeners();
   }
 
@@ -1291,6 +1342,21 @@ class ViewSettingsService extends ChangeNotifier {
 
   Future<void> setFontSize(AppFontSize value) async {
     await _write(fontSizeKey, value.value);
+    notifyListeners();
+  }
+
+  Future<PosterSize> posterSize() async {
+    final raw = await _readResolved(posterSizeKey);
+    return PosterSize.fromValue(raw as String?);
+  }
+
+  /// Synchronous access to the in-memory cached poster size, preloaded by
+  /// `main()`.
+  PosterSize get posterSizeSync =>
+      PosterSize.fromValue(_cached(posterSizeKey) as String?);
+
+  Future<void> setPosterSize(PosterSize value) async {
+    await _write(posterSizeKey, value.value);
     notifyListeners();
   }
 

@@ -2128,6 +2128,30 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsView => 'Vista';
 
   @override
+  String get mediaBrowseTab => 'Explorar';
+
+  @override
+  String get settingsMediaBrowseLayout => 'Diseño de cine y series';
+
+  @override
+  String get settingsMediaBrowseLayoutList => 'Lista de categorías';
+
+  @override
+  String get settingsMediaBrowseLayoutRows => 'Filas por categoría';
+
+  @override
+  String get settingsPosterSize => 'Tamaño de los pósteres';
+
+  @override
+  String get settingsPosterSizeLarge => 'Grande';
+
+  @override
+  String get settingsPosterSizeNormal => 'Normal';
+
+  @override
+  String get settingsPosterSizeCompact => 'Compacto';
+
+  @override
   String get settingsLiveTvLayout => 'Diseño de TV en vivo';
 
   @override

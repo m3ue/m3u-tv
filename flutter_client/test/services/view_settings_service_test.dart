@@ -77,6 +77,23 @@ void main() {
       }
     });
 
+    test(
+      'persists the Movies and Series layout, the list by default',
+      () async {
+        expect(await service.mediaBrowseLayout(), MediaBrowseLayout.list);
+        await service.setMediaBrowseLayout(MediaBrowseLayout.rows);
+        expect(await service.mediaBrowseLayout(), MediaBrowseLayout.rows);
+        expect(service.mediaBrowseLayoutSync, MediaBrowseLayout.rows);
+      },
+    );
+
+    test('persists the poster size, large by default', () async {
+      expect(await service.posterSize(), PosterSize.large);
+      await service.setPosterSize(PosterSize.compact);
+      expect(await service.posterSize(), PosterSize.compact);
+      expect(service.posterSizeSync, PosterSize.compact);
+    });
+
     test('persists and restores EPG preview playback and delay', () async {
       expect(await service.epgPreviewPlayback(), EpgPreviewPlayback.off);
       expect(await service.epgPreviewDelay(), const Duration(seconds: 5));

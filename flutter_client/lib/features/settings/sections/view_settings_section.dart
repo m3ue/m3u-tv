@@ -39,6 +39,8 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
     seconds: ViewSettingsService.defaultEpgPreviewDelaySeconds,
   );
   ChannelColumnLayout _channelColumnLayout = ChannelColumnLayout.logoOnly;
+  MediaBrowseLayout _mediaBrowseLayout = MediaBrowseLayout.list;
+  PosterSize _posterSize = PosterSize.large;
   bool _rememberMediaSort = true;
   DefaultStartPage _defaultStartPage = DefaultStartPage.home;
   HomeScreenStyle _homeScreenStyle = HomeScreenStyle.rich;
@@ -85,6 +87,8 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
     final epgPreviewDelay = await widget.service.epgPreviewDelay();
     final guideSyncIndicator = await widget.service.guideSyncIndicator();
     final channelColumnLayout = await widget.service.channelColumnLayout();
+    final mediaBrowseLayout = await widget.service.mediaBrowseLayout();
+    final posterSize = await widget.service.posterSize();
     final rememberMediaSort = await widget.service.rememberMediaSort();
     final defaultStartPage = await widget.service.defaultStartPage();
     final homeScreenStyle = await widget.service.homeScreenStyle();
@@ -108,6 +112,8 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
       _epgPreviewDelay = epgPreviewDelay;
       _guideSyncIndicator = guideSyncIndicator;
       _channelColumnLayout = channelColumnLayout;
+      _mediaBrowseLayout = mediaBrowseLayout;
+      _posterSize = posterSize;
       _rememberMediaSort = rememberMediaSort;
       _defaultStartPage = defaultStartPage;
       _homeScreenStyle = homeScreenStyle;
@@ -212,6 +218,54 @@ class _ViewSettingsSectionState extends State<ViewSettingsSection> {
                     service: widget.service,
                     usesRemote: _showNavigationSoundToggle,
                   ),
+                ),
+              ),
+            ),
+            // Touch layouts already stack the filter above the grid.
+            if (_showNavigationSoundToggle)
+              SettingsRow(
+                title: l.settingsMediaBrowseLayout,
+                subtitle: _mediaBrowseLayoutLabel(l, _mediaBrowseLayout),
+                icon: Icons.movie_outlined,
+                trailing: const SettingsChevron(),
+                onTap: () => unawaited(
+                  pushSettingsPicker<MediaBrowseLayout>(
+                    context,
+                    title: (context) =>
+                        AppLocalizations.of(context).settingsMediaBrowseLayout,
+                    onBack: widget.onHandleTopLevelBack,
+                    selected: _mediaBrowseLayout,
+                    options: [
+                      for (final layout in MediaBrowseLayout.values)
+                        SettingsPickerOption(
+                          value: layout,
+                          label: _mediaBrowseLayoutLabel(l, layout),
+                        ),
+                    ],
+                    onSelected: widget.service.setMediaBrowseLayout,
+                  ),
+                ),
+              ),
+            SettingsRow(
+              title: l.settingsPosterSize,
+              subtitle: _posterSizeLabel(l, _posterSize),
+              icon: Icons.grid_view_outlined,
+              trailing: const SettingsChevron(),
+              onTap: () => unawaited(
+                pushSettingsPicker<PosterSize>(
+                  context,
+                  title: (context) =>
+                      AppLocalizations.of(context).settingsPosterSize,
+                  onBack: widget.onHandleTopLevelBack,
+                  selected: _posterSize,
+                  options: [
+                    for (final size in PosterSize.values)
+                      SettingsPickerOption(
+                        value: size,
+                        label: _posterSizeLabel(l, size),
+                      ),
+                  ],
+                  onSelected: widget.service.setPosterSize,
                 ),
               ),
             ),
@@ -588,6 +642,18 @@ String _liveTvLayoutLabel(AppLocalizations l, LiveTvLayout layout) =>
       LiveTvLayout.list => l.settingsLiveTvLayoutList,
       LiveTvLayout.grid => l.settingsLiveTvLayoutGrid,
       LiveTvLayout.timeline => l.settingsLiveTvLayoutTimeline,
+    };
+
+String _posterSizeLabel(AppLocalizations l, PosterSize size) => switch (size) {
+  PosterSize.large => l.settingsPosterSizeLarge,
+  PosterSize.normal => l.settingsPosterSizeNormal,
+  PosterSize.compact => l.settingsPosterSizeCompact,
+};
+
+String _mediaBrowseLayoutLabel(AppLocalizations l, MediaBrowseLayout layout) =>
+    switch (layout) {
+      MediaBrowseLayout.list => l.settingsMediaBrowseLayoutList,
+      MediaBrowseLayout.rows => l.settingsMediaBrowseLayoutRows,
     };
 
 String _channelColumnLabel(AppLocalizations l, ChannelColumnLayout layout) =>
