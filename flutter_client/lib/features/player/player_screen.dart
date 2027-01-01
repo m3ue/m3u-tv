@@ -1755,7 +1755,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     // timer each time would keep it from ever firing.
     if (_progressTimer?.isActive ?? false) return;
     _progressTimer = Timer.periodic(_progressInterval, (_) {
-      if (_disposed || !mounted) return;
+      if (_disposed || !mounted || !_isPlaying) return;
       _reportProgress(_currentPosition);
       if (_scrobbleActive) _scrobble('start', heartbeat: true);
     });

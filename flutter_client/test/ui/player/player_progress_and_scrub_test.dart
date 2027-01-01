@@ -9,6 +9,7 @@ import 'package:m3u_tv/playback/playback_orchestrator.dart';
 import 'package:m3u_tv/playback/player_adapter.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/epg_service.dart';
+import 'package:m3u_tv/services/watch_history_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_player_adapter.dart';
@@ -30,7 +31,10 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> pumpPlayer(WidgetTester tester) async {
+  Future<void> pumpPlayer(
+    WidgetTester tester, {
+    List<WatchHistoryService> watchHistoryServices = const [],
+  }) async {
     reports = <Progress>[];
     adapter = FakePlayerAdapter(
       capabilities: PlaybackCapabilities.desktopLibmpv,
@@ -60,6 +64,7 @@ void main() {
           epgService: EpgService(clock: () => DateTime.utc(2026)),
           viewerId: 'viewer-1',
           progressReporter: reports.add,
+          watchHistoryServices: watchHistoryServices,
         ),
       ),
     );
@@ -100,6 +105,34 @@ void main() {
 
     expect(reports, hasLength(2));
     expect(reports.last.positionSeconds, greaterThanOrEqualTo(19));
+  });
+
+  testWidgets('stops reporting while paused, and carries on once resumed', (
+    tester,
+  ) async {
+    final tracker = _FakeWatchHistory();
+    await pumpPlayer(tester, watchHistoryServices: [tracker]);
+    await emitPlaying(tester, const Duration(seconds: 95));
+    adapter.emitState(
+      const PlaybackState(
+        backend: PlaybackBackend.desktopLibmpv,
+        status: PlaybackStatus.paused,
+        position: Duration(seconds: 95),
+        duration: Duration(hours: 1),
+      ),
+    );
+    await tester.pump();
+    reports.clear();
+    tracker.actions.clear();
+
+    await tester.pump(const Duration(seconds: 35));
+    expect(reports, isEmpty);
+    expect(tracker.actions, isEmpty);
+
+    await emitPlaying(tester, const Duration(seconds: 96));
+    await tester.pump(const Duration(seconds: 10));
+    expect(reports, hasLength(1));
+    expect(tracker.actions, ['start', 'start']);
   });
 
   testWidgets('saves the position when the app goes to the background', (
@@ -160,4 +193,29 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(seekBarFocused(), isFalse);
   });
+}
+
+class _FakeWatchHistory implements WatchHistoryService {
+  final actions = <String>[];
+
+  @override
+  bool get isConnected => true;
+
+  @override
+  bool get wantsProgressHeartbeat => true;
+
+  @override
+  Future<void> scrobble({
+    required String action,
+    required String title,
+    String? seriesTitle,
+    int? season,
+    int? episode,
+    int? tmdbId,
+    String? imdbId,
+    int? year,
+    required double progress,
+  }) async {
+    actions.add(action);
+  }
 }
