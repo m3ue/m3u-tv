@@ -326,6 +326,14 @@ class OpenMultiview {
 
 final openMultiviewProvider = Provider<OpenMultiview>((ref) => OpenMultiview());
 
+/// Channels Live TV should open in the Multiview grid (a deep link). It
+/// clears this when it takes them.
+typedef MultiviewOpenRequest = ({String? title, List<Channel> channels});
+
+final multiviewOpenRequestProvider = StateProvider<MultiviewOpenRequest?>(
+  (ref) => null,
+);
+
 final savedMultiviewsServiceProvider = Provider<SavedMultiviewsService>((ref) {
   return ref.read(appStateControllerProvider).appState.savedMultiviews;
 });

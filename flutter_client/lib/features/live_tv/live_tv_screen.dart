@@ -264,6 +264,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
     WidgetsBinding.instance.addObserver(this);
     _window.addListener(_onWindowChanged);
     listenForCategoryRequests();
+    _listenForMultiviewRequests();
   }
 
   @override
@@ -990,6 +991,29 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
       case null:
         break;
     }
+  }
+
+  void _listenForMultiviewRequests() {
+    ref.listenManual<MultiviewOpenRequest?>(
+      multiviewOpenRequestProvider,
+      (_, request) {
+        if (request == null) return;
+        // After the frame: this screen may still be mounting.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final pending = ref.read(multiviewOpenRequestProvider.notifier);
+          if (pending.state != request) return;
+          pending.state = null;
+          unawaited(
+            _openMultiview(context, (
+              title: request.title,
+              channels: request.channels,
+            )),
+          );
+        });
+      },
+      fireImmediately: true,
+    );
   }
 
   /// The Multiview button: asks which one when there are saved ones.
