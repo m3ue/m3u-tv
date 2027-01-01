@@ -1298,6 +1298,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
           final isFav = _favoriteIds.contains(channel.id);
           return _ChannelRow(
             channel: channel,
+            showNumber: searchedChannelNumber(_query) != null,
             epg: epg,
             isFavorite: isFav,
             isRecording: recordingChannelIds.contains(channel.id),
@@ -1485,6 +1486,7 @@ class _ChannelRowPlaceholder extends StatelessWidget {
 class _ChannelRow extends StatelessWidget {
   const _ChannelRow({
     required this.channel,
+    required this.showNumber,
     this.epg,
     required this.isFavorite,
     required this.isRecording,
@@ -1494,6 +1496,9 @@ class _ChannelRow extends StatelessWidget {
   });
 
   final Channel channel;
+
+  /// Puts the channel number before the name, for a search by number.
+  final bool showNumber;
   final EpgCurrentNext? epg;
   final bool isFavorite;
   final bool isRecording;
@@ -1545,7 +1550,9 @@ class _ChannelRow extends StatelessWidget {
                           ],
                           Expanded(
                             child: Text(
-                              channel.name,
+                              showNumber && channel.channelNumber != null
+                                  ? '${channel.channelNumber}  ${channel.name}'
+                                  : channel.name,
                               style: Theme.of(context).textTheme.titleSmall,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
