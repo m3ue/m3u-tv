@@ -2037,6 +2037,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsMediaBrowseLayoutRows => '分类行';
 
   @override
+  String get settingsPosterSize => '海报大小';
+
+  @override
+  String get settingsPosterSizeLarge => '大';
+
+  @override
+  String get settingsPosterSizeNormal => '标准';
+
+  @override
+  String get settingsPosterSizeCompact => '紧凑';
+
+  @override
   String get settingsLiveTvLayout => '直播电视布局';
 
   @override

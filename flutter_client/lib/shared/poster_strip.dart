@@ -170,7 +170,8 @@ class PosterStripState<T> extends State<PosterStrip<T>> {
   }
 
   double get _scale => FontSizeScope.scaleOf(context);
-  double get _cardWidth => _kCardWidth * _scale;
+  double get _cardWidth =>
+      _kCardWidth * _scale * PosterSizeScope.scaleOf(context);
   double get _cardGap => _kCardGap * _scale;
   double get _itemExtent => _cardWidth + _cardGap;
 

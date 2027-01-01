@@ -467,9 +467,14 @@ class _MediaCategoryRowsState<T> extends State<MediaCategoryRows<T>> {
   void didUpdateWidget(MediaCategoryRows<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.categories, widget.categories)) {
+      // The old rows stay up until they are read again, or a refresh would
+      // take the focused card away. Only of the same categories: an id can be
+      // another one in another playlist.
       _generation++;
-      // The same id can be another category in another playlist.
-      _rows.clear();
+      final kept = widget.categories.toSet();
+      for (final category in oldWidget.categories) {
+        if (!kept.contains(category)) _rows.remove(category.id);
+      }
     } else if (oldWidget.orderKey != widget.orderKey) {
       // The old rows stay up until the reordered ones are read.
       _generation++;
@@ -532,7 +537,6 @@ class _MediaCategoryRowsState<T> extends State<MediaCategoryRows<T>> {
               titleIcon: widget.titleIcon,
               emptyLabel: widget.emptyLabel,
               posterStyle: true,
-              compactPosters: true,
               isLoading: items == null,
               autofocusFirst: widget.autofocus && index == 0,
               items: [

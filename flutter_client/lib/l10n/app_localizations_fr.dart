@@ -2137,6 +2137,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsMediaBrowseLayoutRows => 'Rangées par catégorie';
 
   @override
+  String get settingsPosterSize => 'Taille des affiches';
+
+  @override
+  String get settingsPosterSizeLarge => 'Grand';
+
+  @override
+  String get settingsPosterSizeNormal => 'Normal';
+
+  @override
+  String get settingsPosterSizeCompact => 'Compact';
+
+  @override
   String get settingsLiveTvLayout => 'Mise en page TV en direct';
 
   @override

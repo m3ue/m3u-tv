@@ -172,6 +172,7 @@ Future<void> main([List<String> args = const []]) async {
     appState.viewSettingsService.homeScreenStyle(),
     appState.viewSettingsService.mobileHomeSpotlight(),
     appState.viewSettingsService.mediaBrowseLayout(),
+    appState.viewSettingsService.posterSize(),
     // Same for the nav and Home row order, read synchronously from here on.
     appState.viewSettingsService.navLayout(),
     appState.viewSettingsService.loadHiddenHomeRows(),
@@ -637,36 +638,39 @@ class _MyAppState extends State<MyApp> {
               optimizeFor: optimizeFor,
               child: FontSizeScope(
                 fontSize: fontSize,
-                child: TouchInputScope(
-                  isTouch: isTouchDeviceType(deviceType),
-                  child: Builder(
-                    builder: (context) {
-                      final scale = FontSizeScope.scaleOf(context);
-                      // Floating snackbars span the screen by default; on wide
-                      // screens cap them to the push toasts' width.
-                      final theme = Theme.of(context);
-                      final themedChild =
-                          MediaQuery.sizeOf(context).width >= 720
-                          ? Theme(
-                              data: theme.copyWith(
-                                snackBarTheme: theme.snackBarTheme.copyWith(
-                                  width: 480 * scale,
+                child: PosterSizeScope(
+                  posterSize: viewSettings?.posterSizeSync ?? PosterSize.large,
+                  child: TouchInputScope(
+                    isTouch: isTouchDeviceType(deviceType),
+                    child: Builder(
+                      builder: (context) {
+                        final scale = FontSizeScope.scaleOf(context);
+                        // Floating snackbars span the screen by default; on wide
+                        // screens cap them to the push toasts' width.
+                        final theme = Theme.of(context);
+                        final themedChild =
+                            MediaQuery.sizeOf(context).width >= 720
+                            ? Theme(
+                                data: theme.copyWith(
+                                  snackBarTheme: theme.snackBarTheme.copyWith(
+                                    width: 480 * scale,
+                                  ),
                                 ),
-                              ),
-                              child: routerChild,
-                            )
-                          : routerChild;
-                      final messengerChild = SnackBarTrackingMessenger(
-                        child: themedChild,
-                      );
-                      if (scale == 1) return messengerChild;
-                      return MediaQuery(
-                        data: MediaQuery.of(
-                          context,
-                        ).copyWith(textScaler: TextScaler.linear(scale)),
-                        child: messengerChild,
-                      );
-                    },
+                                child: routerChild,
+                              )
+                            : routerChild;
+                        final messengerChild = SnackBarTrackingMessenger(
+                          child: themedChild,
+                        );
+                        if (scale == 1) return messengerChild;
+                        return MediaQuery(
+                          data: MediaQuery.of(
+                            context,
+                          ).copyWith(textScaler: TextScaler.linear(scale)),
+                          child: messengerChild,
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),

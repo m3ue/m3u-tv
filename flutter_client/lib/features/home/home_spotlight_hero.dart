@@ -41,7 +41,8 @@ class RichHomeLayout extends StatelessWidget {
   /// Pinned above the rows (the offline banner).
   final Widget? header;
 
-  /// Share of the pane the hero's text area takes.
+  /// Share of the pane the hero's text area takes, before what smaller
+  /// posters leave it.
   static const double heroFraction = 0.4;
 
   /// Height of the band where the rows fade into the hero. It overlaps the
@@ -53,10 +54,14 @@ class RichHomeLayout extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final scale = FontSizeScope.scaleOf(context);
-        final heroHeight = (constraints.maxHeight * heroFraction).clamp(
-          180.0 * scale,
-          constraints.maxHeight * 0.55,
-        );
+        // Posters are the tallest cards on Home at every size, so the hero
+        // can take all the height they save and any row still fits below it.
+        double heroHeightWith(double saved) =>
+            (constraints.maxHeight * heroFraction + saved).clamp(
+              180.0 * scale,
+              constraints.maxHeight * 0.55,
+            );
+        final heroHeight = heroHeightWith(posterRowHeightSaved(context));
         // Only the hero layers listen to the spotlight; the rows sit in a
         // sibling layer so a focus change never rebuilds the row list.
         return Stack(
@@ -79,7 +84,10 @@ class RichHomeLayout extends StatelessWidget {
                     left: 0,
                     right: 0,
                     height: heroHeight,
-                    child: _SpotlightInfo(spotlight: spotlight),
+                    child: _SpotlightInfo(
+                      spotlight: spotlight,
+                      extraHeight: heroHeight - heroHeightWith(0),
+                    ),
                   ),
                   Positioned(
                     top: MediaBrowsingMetrics.pagePadding,
@@ -1042,9 +1050,12 @@ class _CrossfadeBackdropState extends State<_CrossfadeBackdrop> {
 }
 
 class _SpotlightInfo extends StatelessWidget {
-  const _SpotlightInfo({required this.spotlight});
+  const _SpotlightInfo({required this.spotlight, required this.extraHeight});
 
   final HomeSpotlight? spotlight;
+
+  /// Height smaller posters gave the hero.
+  final double extraHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -1072,6 +1083,7 @@ class _SpotlightInfo extends StatelessWidget {
                   builder: (context, constraints) => _SpotlightDetails(
                     spotlight: current,
                     maxHeight: constraints.maxHeight,
+                    extraHeight: extraHeight,
                   ),
                 ),
         ),
@@ -1081,10 +1093,18 @@ class _SpotlightInfo extends StatelessWidget {
 }
 
 class _SpotlightDetails extends StatelessWidget {
-  const _SpotlightDetails({required this.spotlight, required this.maxHeight});
+  const _SpotlightDetails({
+    required this.spotlight,
+    required this.maxHeight,
+    required this.extraHeight,
+  });
 
   final HomeSpotlight spotlight;
   final double maxHeight;
+
+  /// The part of [maxHeight] that smaller posters gave the hero. It all goes
+  /// to the plot, so the title keeps its size and less of the plot scrolls.
+  final double extraHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -1092,7 +1112,10 @@ class _SpotlightDetails extends StatelessWidget {
     final scale = FontSizeScope.scaleOf(context);
     final width = MediaQuery.sizeOf(context).width;
     final muted = theme.colorScheme.onSurfaceVariant;
-    final logoMaxHeight = (maxHeight * 0.32).clamp(40.0, 120.0 * scale);
+    final logoMaxHeight = ((maxHeight - extraHeight) * 0.32).clamp(
+      40.0,
+      120.0 * scale,
+    );
     final hasKicker =
         spotlight.badge != null ||
         spotlight.kicker != null ||
@@ -1170,7 +1193,8 @@ class _SpotlightDetails extends StatelessWidget {
               Flexible(
                 child: AutoScrollText(
                   text: spotlight.plot!,
-                  maxLines: 3,
+                  // As many lines as fit once smaller posters leave room.
+                  maxLines: extraHeight > 0 ? null : 3,
                   style: theme.textTheme.bodyLarge?.copyWith(color: muted),
                 ),
               ),

@@ -11,6 +11,7 @@ import 'package:m3u_tv/services/catalog_db/catalog_database.dart';
 import 'package:m3u_tv/services/catalog_db/catalog_repository.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/view_settings_service.dart';
+import 'package:m3u_tv/shared/catalog_window_grid.dart';
 import 'package:m3u_tv/shared/media_browsing_widgets.dart';
 import 'package:m3u_tv/shared/media_category_nav.dart';
 import 'package:m3u_tv/shared/media_rows_layout.dart';
@@ -78,6 +79,7 @@ void main() {
   late ViewSettingsService settings;
   late bool Function() back;
   late int sidebarActivations;
+  late List<Category> shownCategories;
   final selected = <Object>[];
 
   setUp(() async {
@@ -99,13 +101,14 @@ void main() {
       ..physicalSize = const Size(1920, 1080)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    shownCategories = categories;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           isBootstrappingProvider.overrideWith((_) => false),
           isConfiguredProvider.overrideWith((_) => true),
-          vodCategoriesProvider.overrideWith((_) => categories),
-          seriesCategoriesProvider.overrideWith((_) => categories),
+          vodCategoriesProvider.overrideWith((_) => shownCategories),
+          seriesCategoriesProvider.overrideWith((_) => shownCategories),
           viewSettingsServiceProvider.overrideWith((_) => settings),
           catalogRepositoryProvider.overrideWith((_) => repo),
         ],
@@ -165,7 +168,7 @@ void main() {
     expect(_focusedLabel(), _title(0, 0));
   });
 
-  testWidgets('posters are smaller than in the list layout', (tester) async {
+  testWidgets('posters are the size they are everywhere else', (tester) async {
     await pumpMovies(tester);
     Size card() => tester.getSize(
       find.ancestor(
@@ -173,14 +176,22 @@ void main() {
         matching: find.byType(MediaPreviewCard),
       ),
     );
-    expect(card().width, MediaBrowsingMetrics.compactPosterCardWidth);
+    SliverGridDelegateWithFixedCrossAxisCount grid() =>
+        tester
+                .widget<CatalogWindowGrid<VodItem>>(
+                  find.byType(CatalogWindowGrid<VodItem>),
+                )
+                .gridDelegate
+            as SliverGridDelegateWithFixedCrossAxisCount;
+    // As on Home.
+    expect(card().width, MediaBrowsingMetrics.posterCardWidth);
 
     await tester.tap(find.text('All Movies'));
     await tester.pumpAndSettle();
-    final compact = card().width;
+    final shape = grid().childAspectRatio;
     await settings.setMediaBrowseLayout(MediaBrowseLayout.list);
     await tester.pumpAndSettle();
-    expect(compact, lessThan(card().width));
+    expect(shape, grid().childAspectRatio);
   });
 
   testWidgets('a category with nothing in it has no row', (tester) async {
@@ -289,6 +300,32 @@ void main() {
     await tester.enterText(find.byType(TextField), '');
     await tester.pumpAndSettle();
     expect(find.byType(MediaPreviewSection), findsWidgets);
+  });
+
+  testWidgets('a catalog refresh keeps the rows and the focused card', (
+    tester,
+  ) async {
+    await pumpMovies(tester, categories: 10);
+    for (var i = 0; i < 6; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+    }
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusedLabel(), _title(6, 1));
+
+    // Same categories in a new list, less one the refresh dropped.
+    shownCategories = _categories(9);
+    ProviderScope.containerOf(
+      tester.element(find.byType(VodScreen)),
+    ).invalidate(vodCategoriesProvider);
+    await tester.pump();
+    expect(_focusedLabel(), _title(6, 1));
+    await tester.pumpAndSettle();
+    expect(_focusedLabel(), _title(6, 1));
+    for (var i = 0; i < 3; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+    }
+    // The rows after it are still there to move on to.
+    expect(_focusedLabel(), startsWith('G8 '));
   });
 
   testWidgets('selecting a card opens it', (tester) async {

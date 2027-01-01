@@ -42,10 +42,8 @@ class MediaBrowsingMetrics {
   static const double previewCardHeight = 148;
   static const double posterCardWidth = 180;
   static const double posterCardHeight = 300;
-
-  /// The smaller posters of `MediaBrowseLayout.rows`.
-  static const double compactPosterCardWidth = 124;
-  static const double compactPosterCardHeight = 230;
+  // The title and year lines' share of [posterCardHeight].
+  static const double posterCardTextHeight = 48;
   // Landscape "Continue Watching" cards: 16:9 thumbnail + text area.
   static const double landscapeCardWidth = 280;
   static const double landscapeCardHeight = 205; // 157.5 (9/16×280) + 47 text
@@ -70,6 +68,87 @@ int posterGridColumnCount(
   final maximumColumns = ((availableWidth + gap) / (minCardWidth * scale + gap))
       .floor();
   return minimumColumns.clamp(1, maximumColumns.clamp(1, 100));
+}
+
+/// The height of a poster card laid out [width] wide. A smaller poster size
+/// shrinks the artwork but not the text under it, so the card gives the text
+/// back the height it would have lost and the artwork keeps its shape.
+double posterCardHeightFor(BuildContext context, double width) =>
+    width *
+        MediaBrowsingMetrics.posterCardHeight /
+        MediaBrowsingMetrics.posterCardWidth +
+    MediaBrowsingMetrics.posterCardTextHeight *
+        FontSizeScope.scaleOf(context) *
+        (1 - PosterSizeScope.scaleOf(context));
+
+/// The width a [MediaPreviewSection] has for its cards.
+///
+/// Scale off the window width rather than the row's LayoutBuilder
+/// constraints: pushing a full-screen detail route re-parents the content
+/// pane's `left` from 64 to 0 (see AppShell._buildTvLayout), and the row
+/// stays mounted underneath that transition, so a constraints-derived
+/// cardWidth would change the ResizeImage cache key every animation
+/// frame, forcing a fresh decode per frame and flickering the thumbnails.
+/// Subtracting the fixed rail inset and the row's own horizontal page
+/// padding up front keeps the result correct for the sidebar layout's
+/// steady state without reintroducing that per-frame dependency.
+double _previewRowWidth(
+  BuildContext context, {
+  required bool useSidebarLayout,
+}) =>
+    MediaQuery.sizeOf(context).width -
+    (useSidebarLayout
+        ? kSidebarRailInset * FontSizeScope.scaleOf(context)
+        : 0) -
+    MediaBrowsingMetrics.pagePadding * 2;
+
+double _previewCardScale(double availableWidth) {
+  if (availableWidth >= 1600) return 1;
+  return (availableWidth / 1280.0).clamp(1.0, 1.15);
+}
+
+/// How much shorter the poster size setting makes a [MediaPreviewSection] of
+/// posters, in the sidebar layout, than it is at the large size.
+double posterRowHeightSaved(BuildContext context) {
+  final largeWidth =
+      MediaBrowsingMetrics.posterCardWidth *
+      _previewCardScale(_previewRowWidth(context, useSidebarLayout: true)) *
+      FontSizeScope.scaleOf(context);
+  final largeHeight =
+      largeWidth *
+      MediaBrowsingMetrics.posterCardHeight /
+      MediaBrowsingMetrics.posterCardWidth;
+  return largeHeight -
+      posterCardHeightFor(
+        context,
+        largeWidth * PosterSizeScope.scaleOf(context),
+      );
+}
+
+/// The grid of every page of posters, sized by the display and poster size
+/// settings. [availableWidth] is the width left inside the grid's padding;
+/// [displayScale] stands in for the display size when choosing the columns.
+SliverGridDelegateWithFixedCrossAxisCount posterGridDelegate(
+  BuildContext context,
+  double availableWidth, {
+  double? displayScale,
+}) {
+  const gap = MediaBrowsingMetrics.itemGap;
+  final columns = posterGridColumnCount(
+    availableWidth,
+    (displayScale ?? FontSizeScope.scaleOf(context)) *
+        PosterSizeScope.scaleOf(context),
+  );
+  final width = math.max<double>(
+    1,
+    (availableWidth - gap * (columns - 1)) / columns,
+  );
+  return SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: columns,
+    childAspectRatio: width / posterCardHeightFor(context, width),
+    mainAxisSpacing: gap,
+    crossAxisSpacing: gap,
+  );
 }
 
 /// Small icon + label header used above a detail-page row (Cast, Related).
@@ -1237,7 +1316,6 @@ class MediaPreviewSection extends StatefulWidget {
     required this.items,
     this.titleIcon,
     this.posterStyle = false,
-    this.compactPosters = false,
     this.landscapeStyle = false,
     this.isLoading = false,
     this.viewAll,
@@ -1275,7 +1353,6 @@ class MediaPreviewSection extends StatefulWidget {
     super.key,
   }) : items = const [],
        posterStyle = false,
-       compactPosters = false,
        landscapeStyle = false;
 
   final String title;
@@ -1283,9 +1360,6 @@ class MediaPreviewSection extends StatefulWidget {
   final String emptyLabel;
   final List<MediaPreviewItem> items;
   final bool posterStyle;
-
-  /// With [posterStyle]: smaller cards, for a page of many rows.
-  final bool compactPosters;
   final bool landscapeStyle;
 
   /// Shows placeholder cards at the row's card size in place of its items,
@@ -1484,29 +1558,19 @@ class _MediaPreviewSectionState extends State<MediaPreviewSection> {
       baseWidth = MediaBrowsingMetrics.landscapeCardWidth;
       baseHeight = MediaBrowsingMetrics.landscapeCardHeight;
     } else if (widget.posterStyle) {
-      baseWidth = widget.compactPosters
-          ? MediaBrowsingMetrics.compactPosterCardWidth
-          : MediaBrowsingMetrics.posterCardWidth;
-      baseHeight = widget.compactPosters
-          ? MediaBrowsingMetrics.compactPosterCardHeight
-          : MediaBrowsingMetrics.posterCardHeight;
+      baseWidth =
+          MediaBrowsingMetrics.posterCardWidth *
+          PosterSizeScope.scaleOf(context);
+      // Posters' height comes from [posterCardHeightFor] below.
+      baseHeight = MediaBrowsingMetrics.posterCardHeight;
     } else {
       baseWidth = MediaBrowsingMetrics.previewCardWidth;
       baseHeight = MediaBrowsingMetrics.previewCardHeight;
     }
-    // Scale off the window width rather than this row's LayoutBuilder
-    // constraints: pushing a full-screen detail route re-parents the content
-    // pane's `left` from 64 to 0 (see AppShell._buildTvLayout), and this row
-    // stays mounted underneath that transition, so a constraints-derived
-    // cardWidth would change the ResizeImage cache key every animation
-    // frame, forcing a fresh decode per frame and flickering the thumbnails.
-    // Subtracting the fixed rail inset and the row's own horizontal page
-    // padding up front keeps the result correct for the sidebar layout's
-    // steady state without reintroducing that per-frame dependency.
-    final availableWidth =
-        MediaQuery.sizeOf(context).width -
-        (widget.useSidebarLayout ? kSidebarRailInset * fontScale : 0) -
-        MediaBrowsingMetrics.pagePadding * 2;
+    final availableWidth = _previewRowWidth(
+      context,
+      useSidebarLayout: widget.useSidebarLayout,
+    );
     final scale = _previewCardScale(availableWidth);
     final cardWidth = baseWidth * scale;
     // MediaPreviewCard multiplies its own width by FontSizeScope.scaleOf
@@ -1514,7 +1578,9 @@ class _MediaPreviewSectionState extends State<MediaPreviewSection> {
     // must grow by the same factor or a larger font setting overflows the
     // card's Column (bigger image + taller scaled-up text in a row height
     // that never grew to match).
-    final cardHeight = baseHeight * scale * fontScale;
+    final cardHeight = widget.posterStyle
+        ? posterCardHeightFor(context, cardWidth * fontScale)
+        : baseHeight * scale * fontScale;
     // A custom card wider than the row is centred on focus and cut off on
     // both sides (phones); leave room to show the next one is there.
     final customCardWidth = math.min(
@@ -1648,11 +1714,6 @@ class _MediaPreviewSectionState extends State<MediaPreviewSection> {
         ],
       ),
     );
-  }
-
-  double _previewCardScale(double availableWidth) {
-    if (availableWidth >= 1600) return 1;
-    return (availableWidth / 1280.0).clamp(1.0, 1.15);
   }
 }
 
@@ -2182,7 +2243,8 @@ class _MediaPreviewCardState extends State<MediaPreviewCard>
         (widget.landscapeStyle
             ? MediaBrowsingMetrics.landscapeCardWidth
             : widget.posterStyle
-            ? MediaBrowsingMetrics.posterCardWidth
+            ? MediaBrowsingMetrics.posterCardWidth *
+                  PosterSizeScope.scaleOf(context)
             : MediaBrowsingMetrics.previewCardWidth);
     final width = baseWidth * FontSizeScope.scaleOf(context);
 

@@ -2133,6 +2133,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsMediaBrowseLayoutRows => 'Filas por categoría';
 
   @override
+  String get settingsPosterSize => 'Tamaño de los pósteres';
+
+  @override
+  String get settingsPosterSizeLarge => 'Grande';
+
+  @override
+  String get settingsPosterSizeNormal => 'Normal';
+
+  @override
+  String get settingsPosterSizeCompact => 'Compacto';
+
+  @override
   String get settingsLiveTvLayout => 'Diseño de TV en vivo';
 
   @override

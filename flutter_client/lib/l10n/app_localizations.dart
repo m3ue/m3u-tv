@@ -3605,6 +3605,30 @@ abstract class AppLocalizations {
   /// **'Category rows'**
   String get settingsMediaBrowseLayoutRows;
 
+  /// No description provided for @settingsPosterSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster size'**
+  String get settingsPosterSize;
+
+  /// No description provided for @settingsPosterSizeLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get settingsPosterSizeLarge;
+
+  /// No description provided for @settingsPosterSizeNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get settingsPosterSizeNormal;
+
+  /// No description provided for @settingsPosterSizeCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact'**
+  String get settingsPosterSizeCompact;
+
   /// No description provided for @settingsLiveTvLayout.
   ///
   /// In en, this message translates to:

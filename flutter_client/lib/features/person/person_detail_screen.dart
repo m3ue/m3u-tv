@@ -125,9 +125,6 @@ class _PersonDetailBody extends StatefulWidget {
 }
 
 class _PersonDetailBodyState extends State<_PersonDetailBody> {
-  static const double _minPosterCardWidth = 120;
-  static const double _maxPosterCardWidth = 220;
-
   // Owned here (not RowScrollRegion) - this screen is a single plain
   // CustomScrollView, not the locked-row vertical navigation RowScrollRegion
   // is built for (see MovieDetailBody/SeriesDetailBody). Same offset/
@@ -168,20 +165,6 @@ class _PersonDetailBodyState extends State<_PersonDetailBody> {
   String _truncatedBio(String bio) {
     if (bio.length <= _maxBioLength) return bio;
     return '${bio.substring(0, _maxBioLength).trimRight()}...';
-  }
-
-  int _posterColumnCount(double availableWidth, double scale) {
-    final maxCardWidth = _maxPosterCardWidth * scale;
-    final minCardWidth = _minPosterCardWidth * scale;
-    final minimumColumns =
-        ((availableWidth + MediaBrowsingMetrics.itemGap) /
-                (maxCardWidth + MediaBrowsingMetrics.itemGap))
-            .ceil();
-    final maximumColumns =
-        ((availableWidth + MediaBrowsingMetrics.itemGap) /
-                (minCardWidth + MediaBrowsingMetrics.itemGap))
-            .floor();
-    return minimumColumns.clamp(1, maximumColumns.clamp(1, 100));
   }
 
   @override
@@ -299,9 +282,9 @@ class _PersonDetailBodyState extends State<_PersonDetailBody> {
                   final availableWidth =
                       constraints.crossAxisExtent -
                       MediaBrowsingMetrics.contentPadding * 2;
-                  final columnCount = _posterColumnCount(
+                  final gridDelegate = posterGridDelegate(
+                    context,
                     availableWidth,
-                    scale,
                   );
                   return SliverPadding(
                     padding: const EdgeInsets.all(
@@ -314,12 +297,7 @@ class _PersonDetailBodyState extends State<_PersonDetailBody> {
                       memoryKey: 'person/filmography-grid/$filterActive',
                       horizontalEdge: DpadEdgeBehavior.stop,
                       child: SliverGrid(
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: columnCount,
-                          childAspectRatio: 0.6,
-                          mainAxisSpacing: MediaBrowsingMetrics.itemGap,
-                          crossAxisSpacing: MediaBrowsingMetrics.itemGap,
-                        ),
+                        gridDelegate: gridDelegate,
                         delegate: SliverChildBuilderDelegate(
                           (context, index) => _creditCard(
                             credits[index],

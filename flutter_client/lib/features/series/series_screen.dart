@@ -18,7 +18,6 @@ import 'package:m3u_tv/shared/catalog_window.dart';
 import 'package:m3u_tv/shared/catalog_window_grid.dart';
 import 'package:m3u_tv/shared/category_open_request.dart';
 import 'package:m3u_tv/shared/formatters.dart';
-import 'package:m3u_tv/shared/image_quality_scope.dart';
 import 'package:m3u_tv/shared/media_browsing_widgets.dart';
 import 'package:m3u_tv/shared/media_category_nav.dart';
 import 'package:m3u_tv/shared/media_rows_layout.dart';
@@ -72,10 +71,6 @@ class SeriesScreen extends ConsumerStatefulWidget {
 
 class _SeriesScreenState extends ConsumerState<SeriesScreen>
     with CategoryOpenRequestListener, MediaRowsLayout {
-  static const double _minPosterCardWidth = 120;
-  static const double _maxPosterCardWidth = 220;
-  static const double _minCompactPosterCardWidth = 90;
-  static const double _maxCompactPosterCardWidth = 140;
   static const _kFavoritesCategoryId = '__FAVORITES__';
 
   static const _searchDebounce = Duration(milliseconds: 200);
@@ -481,10 +476,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen>
       builder: (context, constraints) {
         final availableWidth =
             constraints.maxWidth - MediaBrowsingMetrics.contentPadding * 2;
-        final columnCount = _posterColumnCount(
-          availableWidth,
-          FontSizeScope.scaleOf(context),
-        );
+        final gridDelegate = posterGridDelegate(context, availableWidth);
 
         return FocusScope(
           node: _gridFocusNode,
@@ -495,15 +487,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen>
             onEdge: _onGridEdge,
             child: ScrollbarGridView(
               key: _gridKey,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columnCount,
-                childAspectRatio: usesRowsLayout
-                    ? MediaBrowsingMetrics.compactPosterCardWidth /
-                          MediaBrowsingMetrics.compactPosterCardHeight
-                    : 0.6,
-                mainAxisSpacing: MediaBrowsingMetrics.itemGap,
-                crossAxisSpacing: MediaBrowsingMetrics.itemGap,
-              ),
+              gridDelegate: gridDelegate,
               itemCount: items.length,
               itemBuilder: (context, index) =>
                   _seriesCard(items[index], autofocus: index == 0),
@@ -571,10 +555,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen>
           builder: (context, constraints) {
             final availableWidth =
                 constraints.maxWidth - MediaBrowsingMetrics.contentPadding * 2;
-            final columnCount = _posterColumnCount(
-              availableWidth,
-              FontSizeScope.scaleOf(context),
-            );
+            final gridDelegate = posterGridDelegate(context, availableWidth);
             return FocusScope(
               node: _gridFocusNode,
               child: DpadRegion(
@@ -585,16 +566,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen>
                 child: CatalogWindowGrid<Series>(
                   key: _gridKey,
                   window: window,
-                  crossAxisCount: columnCount,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columnCount,
-                    childAspectRatio: usesRowsLayout
-                        ? MediaBrowsingMetrics.compactPosterCardWidth /
-                              MediaBrowsingMetrics.compactPosterCardHeight
-                        : 0.6,
-                    mainAxisSpacing: MediaBrowsingMetrics.itemGap,
-                    crossAxisSpacing: MediaBrowsingMetrics.itemGap,
-                  ),
+                  crossAxisCount: gridDelegate.crossAxisCount,
+                  gridDelegate: gridDelegate,
                   itemBuilder: (context, index, item) =>
                       _seriesCard(item, autofocus: index == 0),
                   placeholderBuilder: (context, index) =>
@@ -606,24 +579,6 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen>
         );
       },
     );
-  }
-
-  int _posterColumnCount(double availableWidth, double scale) {
-    final maxCardWidth =
-        (usesRowsLayout ? _maxCompactPosterCardWidth : _maxPosterCardWidth) *
-        scale;
-    final minCardWidth =
-        (usesRowsLayout ? _minCompactPosterCardWidth : _minPosterCardWidth) *
-        scale;
-    final minimumColumns =
-        ((availableWidth + MediaBrowsingMetrics.itemGap) /
-                (maxCardWidth + MediaBrowsingMetrics.itemGap))
-            .ceil();
-    final maximumColumns =
-        ((availableWidth + MediaBrowsingMetrics.itemGap) /
-                (minCardWidth + MediaBrowsingMetrics.itemGap))
-            .floor();
-    return minimumColumns.clamp(1, maximumColumns.clamp(1, 100));
   }
 
   /// Rendered as [MediaCategoryNav.leading] in both layouts - alongside the

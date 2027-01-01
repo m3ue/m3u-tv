@@ -248,41 +248,44 @@ class _AIOStreamsSearchScreenState extends State<AIOStreamsSearchScreen>
         child: Text(l.aiostreamsNoResults, style: theme.textTheme.bodyLarge),
       );
     }
-    // Poster grid sized to match the Movies / Series listing pages (see
-    // VodScreen / SeriesScreen): cards up to 220 wide at a 0.6 aspect ratio,
-    // rendered with the shared MediaPreviewCard.
-    return GridView.builder(
-      padding:
-          const EdgeInsets.all(MediaBrowsingMetrics.contentPadding) +
-          EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 220,
-        mainAxisSpacing: MediaBrowsingMetrics.itemGap,
-        crossAxisSpacing: MediaBrowsingMetrics.itemGap,
-        childAspectRatio: 0.6,
+    return LayoutBuilder(
+      builder: (context, constraints) => GridView.builder(
+        padding:
+            const EdgeInsets.all(MediaBrowsingMetrics.contentPadding) +
+            EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        gridDelegate: posterGridDelegate(
+          context,
+          constraints.maxWidth - MediaBrowsingMetrics.contentPadding * 2,
+          // Not following the display size, which would make far fewer columns
+          // of them on a TV.
+          displayScale: 1,
+        ),
+        itemCount: results.length,
+        itemBuilder: (context, index) {
+          final result = results[index];
+          return MediaPreviewCard(
+            posterStyle: true,
+            keepAlive: false,
+            autofocus: index == 0,
+            item: MediaPreviewItem(
+              title: result.item.name,
+              imageUrl: result.item.poster,
+              subtitle: result.item.year ?? result.item.type,
+              ratingLabel: formatRatingText(result.item.imdbRating),
+              fallbackIcon: result.item.type == 'series'
+                  ? Icons.tv
+                  : Icons.movie,
+              fallbackTitle: result.item.name,
+              isFavorite: _favoriteIds.contains(result.item.id),
+              onTap: () =>
+                  widget.onItemSelect(result.item, result.integrationId),
+              onLongTap: widget.favoritesService == null
+                  ? null
+                  : () => unawaited(_toggleFavorite(result)),
+            ),
+          );
+        },
       ),
-      itemCount: results.length,
-      itemBuilder: (context, index) {
-        final result = results[index];
-        return MediaPreviewCard(
-          posterStyle: true,
-          keepAlive: false,
-          autofocus: index == 0,
-          item: MediaPreviewItem(
-            title: result.item.name,
-            imageUrl: result.item.poster,
-            subtitle: result.item.year ?? result.item.type,
-            ratingLabel: formatRatingText(result.item.imdbRating),
-            fallbackIcon: result.item.type == 'series' ? Icons.tv : Icons.movie,
-            fallbackTitle: result.item.name,
-            isFavorite: _favoriteIds.contains(result.item.id),
-            onTap: () => widget.onItemSelect(result.item, result.integrationId),
-            onLongTap: widget.favoritesService == null
-                ? null
-                : () => unawaited(_toggleFavorite(result)),
-          ),
-        );
-      },
     );
   }
 }
