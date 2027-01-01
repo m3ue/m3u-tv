@@ -27,6 +27,11 @@ const Map<int, AppSymbol> appIconSymbols = {
     Symbols.arrow_forward_rounded,
     Symbols.arrow_forward_sharp,
   ), // arrow_forward
+  0xe0a0: AppSymbol(
+    Symbols.arrow_upward,
+    Symbols.arrow_upward_rounded,
+    Symbols.arrow_upward_sharp,
+  ), // arrow_upward
   0xe0b6: AppSymbol(
     Symbols.audiotrack,
     Symbols.audiotrack_rounded,
@@ -111,6 +116,12 @@ const Map<int, AppSymbol> appIconSymbols = {
     Symbols.circle_rounded,
     Symbols.circle_sharp,
   ), // circle
+  0xef53: AppSymbol(
+    Symbols.circle,
+    Symbols.circle_rounded,
+    Symbols.circle_sharp,
+    filled: false,
+  ), // circle_outlined
   0xe168: AppSymbol(
     Symbols.clear,
     Symbols.clear_rounded,

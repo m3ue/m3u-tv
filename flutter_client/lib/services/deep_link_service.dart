@@ -6,29 +6,20 @@ import 'package:flutter/widgets.dart';
 
 enum DeepLinkContentType { live, vod, series }
 
-/// A parsed `m3utv://play?type=live&stream_id=16777` link. The ids are the
-/// ones the Xtream API hands out (`stream_id`, `series_id`).
+/// A parsed `m3utv://` link.
 @immutable
-class DeepLinkRequest {
-  const DeepLinkRequest({required this.type, required this.id});
+sealed class DeepLink {
+  const DeepLink();
 
   static const scheme = 'm3utv';
 
-  final DeepLinkContentType type;
-  final int id;
-
-  /// Null for anything that isn't a well-formed play link. `type` defaults
-  /// to live; `id` and (for series) `series_id` are accepted for `stream_id`.
-  /// A `url` stands in for both when it is an Xtream stream address, the only
-  /// thing some senders can fill in.
-  static DeepLinkRequest? parse(String link) {
+  /// Null for anything that isn't a well-formed link the app supports.
+  static DeepLink? parse(String link) {
     final uri = Uri.tryParse(link.trim());
     if (uri == null || uri.scheme.toLowerCase() != scheme) return null;
     final action = uri.host.isNotEmpty
         ? uri.host
         : uri.pathSegments.firstOrNull ?? '';
-    if (action.toLowerCase() != 'play') return null;
-
     final Map<String, String> query;
     try {
       query = {
@@ -39,6 +30,59 @@ class DeepLinkRequest {
       // Percent-encoding that isn't UTF-8.
       return null;
     }
+    return switch (action.toLowerCase()) {
+      'play' => DeepLinkRequest._fromQuery(query),
+      'multiview' => MultiviewDeepLink._fromQuery(query),
+      _ => null,
+    };
+  }
+}
+
+/// `m3utv://multiview?name=Sunday%20Football` opens a saved multiview,
+/// `m3utv://multiview?stream_ids=1,2,3` these live channels.
+class MultiviewDeepLink extends DeepLink {
+  const MultiviewDeepLink.named(String this.name) : channelIds = const [];
+
+  const MultiviewDeepLink.channels(this.channelIds) : name = null;
+
+  static MultiviewDeepLink? _fromQuery(Map<String, String> query) {
+    final name = query['name']?.trim() ?? '';
+    if (name.isNotEmpty) return MultiviewDeepLink.named(name);
+    final ids = <int>{
+      for (final raw in (query['stream_ids'] ?? '').split(','))
+        if (int.tryParse(raw.trim()) case final id? when id > 0) id,
+    };
+    return ids.isEmpty ? null : MultiviewDeepLink.channels([...ids]);
+  }
+
+  final String? name;
+  final List<int> channelIds;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MultiviewDeepLink &&
+      other.name == name &&
+      listEquals(other.channelIds, channelIds);
+
+  @override
+  int get hashCode => Object.hash(name, Object.hashAll(channelIds));
+
+  @override
+  String toString() => 'MultiviewDeepLink($name, $channelIds)';
+}
+
+/// A play link, `m3utv://play?type=live&stream_id=16777`. The ids are the
+/// ones the Xtream API hands out (`stream_id`, `series_id`).
+class DeepLinkRequest extends DeepLink {
+  const DeepLinkRequest({required this.type, required this.id});
+
+  final DeepLinkContentType type;
+  final int id;
+
+  /// `type` defaults to live; `id` and (for series) `series_id` are accepted
+  /// for `stream_id`. A `url` stands in for both when it is an Xtream stream
+  /// address, the only thing some senders can fill in.
+  static DeepLinkRequest? _fromQuery(Map<String, String> query) {
     if (query['url'] case final url?) return _fromStreamUrl(url);
     final type = switch ((query['type'] ?? 'live').toLowerCase()) {
       'live' || 'channel' => DeepLinkContentType.live,
@@ -110,7 +154,7 @@ class DeepLinkRouteGuard with WidgetsBindingObserver {
   @override
   Future<bool> didPushRouteInformation(RouteInformation routeInformation) =>
       SynchronousFuture(
-        routeInformation.uri.scheme.toLowerCase() == DeepLinkRequest.scheme,
+        routeInformation.uri.scheme.toLowerCase() == DeepLink.scheme,
       );
 }
 
@@ -130,11 +174,11 @@ class DeepLinkService {
   static final DeepLinkService instance = DeepLinkService();
 
   final MethodChannel _channel;
-  ValueChanged<DeepLinkRequest>? _onLink;
+  ValueChanged<DeepLink>? _onLink;
 
   /// Starts delivering links to [onLink], beginning with the one that
   /// launched the app, if any. One listener at a time.
-  Future<void> start(ValueChanged<DeepLinkRequest> onLink) async {
+  Future<void> start(ValueChanged<DeepLink> onLink) async {
     _onLink = onLink;
     _channel.setMethodCallHandler(_handleCall);
     try {
@@ -146,7 +190,7 @@ class DeepLinkService {
     }
   }
 
-  void stop(ValueChanged<DeepLinkRequest> onLink) {
+  void stop(ValueChanged<DeepLink> onLink) {
     if (_onLink != onLink) return;
     _onLink = null;
     _channel.setMethodCallHandler(null);
@@ -161,7 +205,7 @@ class DeepLinkService {
   void _deliver(String? link) {
     final onLink = _onLink;
     if (link == null || onLink == null) return;
-    final request = DeepLinkRequest.parse(link);
+    final request = DeepLink.parse(link);
     if (request == null) {
       debugPrint('[DeepLink] Ignored unsupported link');
       return;

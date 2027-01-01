@@ -36,6 +36,7 @@ import 'package:m3u_tv/services/push_notification_service.dart';
 import 'package:m3u_tv/services/requests_coordinator.dart';
 import 'package:m3u_tv/services/resume_service.dart';
 import 'package:m3u_tv/services/reverb_service.dart';
+import 'package:m3u_tv/services/saved_multiviews_service.dart';
 import 'package:m3u_tv/services/saved_playlists_service.dart';
 import 'package:m3u_tv/services/secure_storage.dart';
 import 'package:m3u_tv/services/simkl_service.dart';
@@ -94,6 +95,7 @@ class AppStateController extends ChangeNotifier {
     ComskipSettings? comskipSettings,
     ParentalControls? parentalControls,
     SyncOffsetStore? syncOffsetStore,
+    SavedMultiviewsService? savedMultiviews,
     SportsSettings? sportsSettings,
     IntroDbSettings? introDbSettings,
     PushNotificationService? pushNotificationService,
@@ -179,6 +181,7 @@ class AppStateController extends ChangeNotifier {
       parentalControls:
           parentalControls ?? ParentalControls(storage: resolvedSecureStorage),
       syncOffsetStore: syncOffsetStore ?? SyncOffsetStore(store: store),
+      savedMultiviews: savedMultiviews ?? SavedMultiviewsService(store: store),
       sportsSettings: sportsSettings ?? SportsSettings(store: store),
       introDbSettings: introDbSettings ?? IntroDbSettings(store: store),
       pushNotificationService:
@@ -221,6 +224,7 @@ class AppStateController extends ChangeNotifier {
     required this.comskipSettings,
     required this.parentalControls,
     required this.syncOffsetStore,
+    required this.savedMultiviews,
     required this.sportsSettings,
     required this.introDbSettings,
     required this._pushNotificationService,
@@ -265,6 +269,7 @@ class AppStateController extends ChangeNotifier {
     aioFavoritesService.playlistScope = _playlistScope;
     proxyPlaybackSettings.playlistScope = _playlistScope;
     syncOffsetStore.playlistScope = _playlistScope;
+    savedMultiviews.playlistScope = _playlistScope;
     parentalControls.addListener(_onParentalControlsChanged);
     authNotifier.addListener(_registerLogSecrets);
     _registerLogSecrets();
@@ -444,6 +449,7 @@ class AppStateController extends ChangeNotifier {
   /// Locks chosen categories behind a PIN on this device.
   final ParentalControls parentalControls;
   final SyncOffsetStore syncOffsetStore;
+  final SavedMultiviewsService savedMultiviews;
   final SportsSettings sportsSettings;
   final IntroDbSettings introDbSettings;
   final ViewSettingsService viewSettingsService;
@@ -2091,6 +2097,7 @@ class AppStateController extends ChangeNotifier {
       aioFavoritesService.clearPlaylistState(scope),
       proxyPlaybackSettings.clearPlaylistState(scope),
       clientConfigStore.clearPlaylistState(scope),
+      savedMultiviews.clearPlaylistState(scope),
       viewerService.forgetActiveViewer(
         loginKey: _loginKeyFor(credentials, scope),
       ),

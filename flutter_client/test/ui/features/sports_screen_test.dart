@@ -14,6 +14,7 @@ import 'package:m3u_tv/services/catalog_db/catalog_database.dart';
 import 'package:m3u_tv/services/catalog_db/catalog_repository.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/epg_service.dart';
+import 'package:m3u_tv/services/saved_multiviews_service.dart';
 import 'package:m3u_tv/services/sports_models.dart';
 import 'package:m3u_tv/services/sports_service.dart';
 import 'package:m3u_tv/services/sports_settings.dart';
@@ -168,6 +169,7 @@ Future<void> _pumpScreen(
   required SportsCapability? capability,
   XtreamService? editor,
   List<Channel>? opened,
+  SavedMultiviewsService? savedMultiviews,
   bool dpad = false,
 }) async {
   await tester.pumpWidget(
@@ -180,6 +182,8 @@ Future<void> _pumpScreen(
         epgServiceProvider.overrideWith((_) => EpgService()),
         sportsSettingsProvider.overrideWith((_) => settings),
         sportsCapabilityProvider.overrideWith((_) => capability),
+        if (savedMultiviews != null)
+          savedMultiviewsServiceProvider.overrideWith((_) => savedMultiviews),
         if (editor != null)
           sportsServiceProvider.overrideWith((_) => SportsService(editor)),
       ],
@@ -198,6 +202,33 @@ Future<void> _pumpScreen(
 }
 
 void main() {
+  testWidgets("a game's menu saves its channel to a saved multiview", (
+    tester,
+  ) async {
+    final repo = await _buildRepo(tester);
+    final editor = (await tester.runAsync(_editor))!;
+    final saved = SavedMultiviewsService();
+    await saved.create('Game Day', [999]);
+
+    await _pumpScreen(
+      tester,
+      repo: repo,
+      settings: SportsSettings(),
+      capability: _capability,
+      editor: editor,
+      savedMultiviews: saved,
+    );
+
+    await tester.longPress(find.text('Utah Mammoth'));
+    await _settle(tester);
+    await tester.tap(find.text('Save to a multiview…'));
+    await _settle(tester);
+    await tester.tap(find.text('Game Day'));
+    await _settle(tester);
+
+    expect((await saved.all()).single.channelIds, [999, _eventChannel.id]);
+  });
+
   testWidgets(
     'lists a live game with its channel, plays it, and follows a team',
     (tester) async {

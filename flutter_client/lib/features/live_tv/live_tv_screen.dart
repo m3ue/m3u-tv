@@ -11,6 +11,7 @@ import 'package:m3u_tv/features/live_tv/catchup_shows_dialog.dart';
 import 'package:m3u_tv/features/multiview/multiview_controller.dart';
 import 'package:m3u_tv/features/multiview/multiview_manage_dialog.dart';
 import 'package:m3u_tv/features/multiview/multiview_screen.dart';
+import 'package:m3u_tv/features/multiview/saved_multiview_dialogs.dart';
 import 'package:m3u_tv/features/player/player_source_settings.dart';
 import 'package:m3u_tv/l10n/app_localizations.dart';
 import 'package:m3u_tv/navigation/app_router.dart'
@@ -206,6 +207,12 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
   String _appliedQuery = '';
   Timer? _searchDebounce;
   final ShowResultChannelLookup _showResultChannels = ShowResultChannelLookup();
+
+  /// Whether nothing covers this screen. A link can open the Multiview grid
+  /// before the channels have loaded, and a first card taking the focus then
+  /// would take it out of the grid.
+  bool _isCurrentRoute = true;
+
   _ViewMode _viewMode = _ViewMode.list;
   ChannelSortOption _sortOption = ChannelSortOption.playlistOrder;
   bool _favoritesFirst = true;
@@ -263,6 +270,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
     WidgetsBinding.instance.addObserver(this);
     _window.addListener(_onWindowChanged);
     listenForCategoryRequests();
+    _listenForMultiviewRequests();
   }
 
   @override
@@ -898,6 +906,16 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
                         dialogContext,
                       ).pop(_ChannelContextAction.toggleMultiview),
                     ),
+                  if (multiviewSupported)
+                    _ContextMenuOption(
+                      icon: Icons.playlist_add,
+                      label: AppLocalizations.of(
+                        dialogContext,
+                      ).multiviewSaveTo,
+                      onTap: () => Navigator.of(
+                        dialogContext,
+                      ).pop(_ChannelContextAction.saveToMultiview),
+                    ),
                   _ContextMenuOption(
                     icon: Icons.close,
                     label: AppLocalizations.of(dialogContext).cancel,
@@ -974,12 +992,47 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
             ),
           );
         }
+      case _ChannelContextAction.saveToMultiview:
+        await showSaveToMultiviewDialog(context, channel);
       case null:
         break;
     }
   }
 
-  Future<void> _openMultiview(BuildContext context) async {
+  void _listenForMultiviewRequests() {
+    ref.listenManual<MultiviewOpenRequest?>(
+      multiviewOpenRequestProvider,
+      (_, request) {
+        if (request == null) return;
+        // After the frame: this screen may still be mounting.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final pending = ref.read(multiviewOpenRequestProvider.notifier);
+          if (pending.state != request) return;
+          pending.state = null;
+          unawaited(
+            _openMultiview(context, (
+              title: request.title,
+              channels: request.channels,
+            )),
+          );
+        });
+      },
+      fireImmediately: true,
+    );
+  }
+
+  /// The Multiview button: asks which one when there are saved ones.
+  Future<void> _chooseMultiview() async {
+    final choice = await chooseMultiview(context, ref);
+    if (choice == null || !mounted) return;
+    await _openMultiview(context, choice);
+  }
+
+  Future<void> _openMultiview(
+    BuildContext context,
+    MultiviewChoice choice,
+  ) async {
     // Multiview's tiles must not start while the preview's player (or a
     // floating one, closed by onEnterFullScreenDetail) is still alive (see
     // EpgPreviewPlayerController).
@@ -990,7 +1043,10 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
       await widget.onEnterFullScreenDetail?.call();
       if (!context.mounted) return;
       await Navigator.of(context).push<void>(
-        appPageRoute<void>(builder: (context) => const MultiviewScreen()),
+        appPageRoute<void>(
+          builder: (context) =>
+              MultiviewScreen(channels: choice.channels, title: choice.title),
+        ),
       );
     } finally {
       widget.onExitFullScreenDetail?.call();
@@ -999,6 +1055,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
 
   @override
   Widget build(BuildContext context) {
+    _isCurrentRoute = ModalRoute.isCurrentOf(context) ?? true;
     final isBootstrapping = ref.watch(isBootstrappingProvider);
     final isConfigured = ref.watch(isConfiguredProvider);
     final isLoading = ref.watch(isLoadingContentProvider);
@@ -1182,13 +1239,18 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
 
   Widget? _buildMultiviewButton() {
     final multiviewCount = ref.watch(multiviewChannelsProvider).length;
-    if (!multiviewSupported || multiviewCount == 0) return null;
+    final saved = ref.watch(savedMultiviewsProvider).value ?? const [];
+    if (!multiviewSupported || (multiviewCount == 0 && saved.isEmpty)) {
+      return null;
+    }
     return AppButton(
       icon: Icons.grid_view,
-      badgeCount: multiviewCount,
+      badgeCount: multiviewCount == 0 ? null : multiviewCount,
       label: AppLocalizations.of(context).multiviewTitle,
-      onPressed: () => unawaited(_openMultiview(context)),
-      onLongPress: () => unawaited(showMultiviewManageDialog(context)),
+      onPressed: () => unawaited(_chooseMultiview()),
+      onLongPress: multiviewCount == 0
+          ? null
+          : () => unawaited(showMultiviewManageDialog(context)),
     );
   }
 
@@ -1302,7 +1364,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
             epg: epg,
             isFavorite: isFav,
             isRecording: recordingChannelIds.contains(channel.id),
-            autofocus: index == 0,
+            autofocus: index == 0 && _isCurrentRoute,
             onTap: () {
               widget.onChannelContextChanged?.call(
                 _channelContext(index: index),
@@ -1330,6 +1392,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
       onEdge: _handleGridLeftEdge,
       child: TimelineEpgView(
         key: _timelineEpgViewKey,
+        autofocus: _isCurrentRoute,
         channels: channels,
         epgService: epgService,
         channelColumnLayout: _channelColumnLayout,
@@ -1412,7 +1475,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen>
             epg: epg,
             isFavorite: isFav,
             isRecording: recordingChannelIds.contains(channel.id),
-            autofocus: index == 0,
+            autofocus: index == 0 && _isCurrentRoute,
             onTap: () {
               widget.onChannelContextChanged?.call(
                 _channelContext(index: index),
@@ -1435,6 +1498,7 @@ enum _ChannelContextAction {
   toggleFavorite,
   catchupShows,
   toggleMultiview,
+  saveToMultiview,
 }
 
 class _ContextMenuOption extends StatelessWidget {

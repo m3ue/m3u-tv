@@ -21,6 +21,8 @@ import 'package:m3u_tv/features/dvr/dvr_recordings_screen.dart';
 import 'package:m3u_tv/features/epg/epg_preview_player.dart';
 import 'package:m3u_tv/features/home/home_screen.dart';
 import 'package:m3u_tv/features/live_tv/live_tv_screen.dart';
+import 'package:m3u_tv/features/multiview/multiview_controller.dart';
+import 'package:m3u_tv/features/multiview/saved_multiview_dialogs.dart';
 import 'package:m3u_tv/features/notifications/notifications_screen.dart';
 import 'package:m3u_tv/features/player/player_screen.dart';
 import 'package:m3u_tv/features/player/resume_modal.dart';
@@ -1610,11 +1612,11 @@ class AppShellState extends ConsumerState<AppShell>
     }
   }
 
-  void _onDeepLink(DeepLinkRequest link) => unawaited(_openDeepLink(link));
+  void _onDeepLink(DeepLink link) => unawaited(_openDeepLink(link));
 
-  /// Plays what an `m3utv://play` link names. It may arrive at launch,
-  /// before the source has booted, or with the app in the background.
-  Future<void> _openDeepLink(DeepLinkRequest link) async {
+  /// Opens what an `m3utv://` link names. It may arrive at launch, before
+  /// the source has booted, or with the app in the background.
+  Future<void> _openDeepLink(DeepLink link) async {
     // Rapid links each resolve asynchronously; only the latest opens.
     final generation = ++_deepLinkGeneration;
     bool superseded() => !mounted || generation != _deepLinkGeneration;
@@ -1633,7 +1635,7 @@ class AppShellState extends ConsumerState<AppShell>
       final l = AppLocalizations.of(context);
       _enqueueNotificationToast(
         TvNotificationItem(
-          id: 'deep-link-not-found-${link.type.name}-${link.id}',
+          id: 'deep-link-not-found-$link',
           channel: 'general',
           title: l.appDeepLinkNotFoundTitle,
           body: l.appDeepLinkNotFoundBody,
@@ -1684,11 +1686,44 @@ class AppShellState extends ConsumerState<AppShell>
         );
       case Series():
         _openSeries(item);
+      case (:final String? title, :final List<Channel> channels):
+        // Out of any page above the shell, which would cover Live TV.
+        Navigator.of(
+          context,
+          rootNavigator: true,
+        ).popUntil((route) => route.isFirst);
+        ref.read(multiviewOpenRequestProvider.notifier).state = (
+          title: title,
+          channels: channels,
+        );
+        _navigateToRoute(RouteNames.liveTv);
     }
     runFrameIfBackgrounded();
   }
 
-  Future<Object?> _resolveDeepLink(DeepLinkRequest link) {
+  Future<MultiviewOpenRequest?> _resolveMultiviewLink(
+    MultiviewDeepLink link,
+  ) async {
+    if (!multiviewSupported ||
+        !_appState.availableMainRoutes.contains(RouteNames.liveTv)) {
+      return null;
+    }
+    final name = link.name;
+    final saved = name == null
+        ? null
+        : await _appState.savedMultiviews.findByName(name);
+    if (!mounted) return null;
+    final available = await resolveMultiviewChannels(
+      ref,
+      saved?.channelIds ?? link.channelIds,
+    );
+    final channels = available.take(MultiviewController.maxStreams).toList();
+    return channels.isEmpty ? null : (title: saved?.name, channels: channels);
+  }
+
+  Future<Object?> _resolveDeepLink(DeepLink link) {
+    if (link is MultiviewDeepLink) return _resolveMultiviewLink(link);
+    link as DeepLinkRequest;
     final catalog = _appState.catalogRepository;
     return switch (link.type) {
       DeepLinkContentType.live => catalog.activeItemById<Channel>(

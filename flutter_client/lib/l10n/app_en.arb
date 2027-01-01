@@ -99,6 +99,48 @@
   "multiviewUnmute": "Unmute",
   "multiviewRemove": "Remove from Multiview",
   "multiviewRetry": "Couldn't play - select to retry",
+  "multiviewCurrentSelection": "Current selection",
+  "multiviewNew": "New multiview…",
+  "multiviewSaveSelection": "Save current selection…",
+  "multiviewSaveTo": "Save to a multiview…",
+  "multiviewEdit": "Edit {name}",
+  "@multiviewEdit": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "multiviewName": "Name",
+  "multiviewNameTaken": "You already have a multiview with this name",
+  "multiviewRename": "Rename",
+  "multiviewDelete": "Delete",
+  "multiviewDeleteConfirm": "Delete {name}?",
+  "@multiviewDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "multiviewChannelCount": "{count, plural, =1{1 channel} other{{count} channels}}",
+  "@multiviewChannelCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "multiviewUnavailableChannel": "Unavailable channel",
+  "multiviewMoveUp": "Move {channel} up",
+  "@multiviewMoveUp": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "multiviewNoneAvailable": "None of this multiview's channels are available",
   "multiviewManageTitle": "Manage Multiview",
   "multiviewClearAll": "Clear All",
   "multiviewRemoveChannel": "Remove {channel}",

@@ -13,6 +13,7 @@ import 'package:m3u_tv/services/catalog_db/catalog_repository.dart';
 import 'package:m3u_tv/services/domain_models.dart';
 import 'package:m3u_tv/services/epg_service.dart';
 import 'package:m3u_tv/services/favorites_service.dart';
+import 'package:m3u_tv/services/saved_multiviews_service.dart';
 import 'package:m3u_tv/services/sports_models.dart';
 import 'package:m3u_tv/services/sports_service.dart';
 import 'package:m3u_tv/services/sports_settings.dart';
@@ -324,3 +325,27 @@ class OpenMultiview {
 }
 
 final openMultiviewProvider = Provider<OpenMultiview>((ref) => OpenMultiview());
+
+/// Channels Live TV should open in the Multiview grid (a deep link). It
+/// clears this when it takes them.
+typedef MultiviewOpenRequest = ({String? title, List<Channel> channels});
+
+final multiviewOpenRequestProvider = StateProvider<MultiviewOpenRequest?>(
+  (ref) => null,
+);
+
+final savedMultiviewsServiceProvider = Provider<SavedMultiviewsService>((ref) {
+  return ref.read(appStateControllerProvider).appState.savedMultiviews;
+});
+
+/// The shown playlist's saved multiviews.
+final savedMultiviewsProvider = FutureProvider<List<SavedMultiview>>(
+  (ref) {
+    ref.watch(shownPlaylistKeyProvider);
+    final service = ref.watch(savedMultiviewsServiceProvider)
+      ..addListener(ref.invalidateSelf);
+    ref.onDispose(() => service.removeListener(ref.invalidateSelf));
+    return service.all();
+  },
+  retry: (_, _) => null,
+);

@@ -479,6 +479,90 @@ abstract class AppLocalizations {
   /// **'Couldn\'t play - select to retry'**
   String get multiviewRetry;
 
+  /// No description provided for @multiviewCurrentSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Current selection'**
+  String get multiviewCurrentSelection;
+
+  /// No description provided for @multiviewNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New multiview…'**
+  String get multiviewNew;
+
+  /// No description provided for @multiviewSaveSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Save current selection…'**
+  String get multiviewSaveSelection;
+
+  /// No description provided for @multiviewSaveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to a multiview…'**
+  String get multiviewSaveTo;
+
+  /// No description provided for @multiviewEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String multiviewEdit(String name);
+
+  /// No description provided for @multiviewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get multiviewName;
+
+  /// No description provided for @multiviewNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a multiview with this name'**
+  String get multiviewNameTaken;
+
+  /// No description provided for @multiviewRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get multiviewRename;
+
+  /// No description provided for @multiviewDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get multiviewDelete;
+
+  /// No description provided for @multiviewDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String multiviewDeleteConfirm(String name);
+
+  /// No description provided for @multiviewChannelCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 channel} other{{count} channels}}'**
+  String multiviewChannelCount(int count);
+
+  /// No description provided for @multiviewUnavailableChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable channel'**
+  String get multiviewUnavailableChannel;
+
+  /// No description provided for @multiviewMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {channel} up'**
+  String multiviewMoveUp(String channel);
+
+  /// No description provided for @multiviewNoneAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'None of this multiview\'s channels are available'**
+  String get multiviewNoneAvailable;
+
   /// No description provided for @multiviewManageTitle.
   ///
   /// In en, this message translates to:
