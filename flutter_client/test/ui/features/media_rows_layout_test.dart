@@ -281,6 +281,45 @@ void main() {
     expect(back(), isFalse);
   });
 
+  testWidgets('Back while the sidebar has the focus stays out of it', (
+    tester,
+  ) async {
+    await pumpMovies(tester);
+    await tester.tap(find.text(_categoryName(1)).first);
+    await tester.pumpAndSettle();
+
+    // AppShell offers Back here whichever side the focus is on.
+    FocusManager.instance.primaryFocus!.unfocus();
+    final outside = FocusNode();
+    addTearDown(outside.dispose);
+    FocusManager.instance.rootScope.requestFocus(outside);
+    await tester.pumpAndSettle();
+
+    expect(back(), isFalse);
+    await tester.pumpAndSettle();
+    expect(find.text(_title(1, 0)), findsOneWidget);
+    expect(find.text(_title(0, 0)), findsNothing);
+  });
+
+  testWidgets('Back from a searched category keeps the focus on screen', (
+    tester,
+  ) async {
+    await pumpMovies(tester);
+    for (var i = 0; i < MediaPreviewSection.maxVisibleItems; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowRight);
+    }
+    await _press(tester, LogicalKeyboardKey.enter);
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'title');
+    await tester.pumpAndSettle();
+
+    expect(back(), isTrue);
+    await tester.pumpAndSettle();
+    // The search still hides the rows, so the card there can't take it.
+    expect(_focusedLabel(), 'Browse');
+  });
+
   testWidgets('searching from the rows looks through every category', (
     tester,
   ) async {
